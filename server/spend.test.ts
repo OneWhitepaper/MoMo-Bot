@@ -7,8 +7,6 @@ import { assertWithinBudget, monthToDateSpend, noteSpend, resetSpendAlertsForTes
 import { removeTempDir } from "./testing/cleanup.ts";
 import { appendUsage, flushUsageLedger } from "./usage-ledger.ts";
 
-const yes = () => true;
-const no = () => false;
 
 describe("prices", () => {
   const prices: PriceList = {
@@ -63,15 +61,15 @@ describe("spend against a monthly cap", () => {
   it("counts a turn longer than the cache window the moment it is booked, before its row lands", async () => {
     const cfg = { budgets: { monthlyUsd: 1, warnAtPercent: 80 } };
     const start = new Date("2026-09-15T12:00:00Z");
-    expect(spendState(cfg, dataDir, start, yes)).toMatchObject({ spentUsd: 0, exceeded: false });
+    expect(spendState(cfg, dataDir, start, true)).toMatchObject({ spentUsd: 0, exceeded: false });
     const end = new Date(start.getTime() + 60_000);
     const booked = row(end.toISOString(), 1.2);
     const written = appendUsage(dataDir, booked);
     noteSpend(dataDir, booked, written);
-    const crossed = spendState(cfg, dataDir, end, yes);
+    const crossed = spendState(cfg, dataDir, end, true);
     expect(crossed).toMatchObject({ spentUsd: 1.2, exceeded: true, warn: true });
     expect(takeSpendAlert(dataDir, crossed)).toBe("cap");
-    expect(() => assertWithinBudget(cfg, dataDir, new Date(end.getTime() + 1_000), yes)).toThrow(expect.objectContaining({ code: "spend_cap" }));
+    expect(() => assertWithinBudget(cfg, dataDir, new Date(end.getTime() + 1_000), true)).toThrow(expect.objectContaining({ code: "spend_cap" }));
     expect(await written).toBe(true);
     await Promise.resolve();
     expect(monthToDateSpend(dataDir, new Date(end.getTime() + 2_000))).toBeCloseTo(1.2, 9);
@@ -97,26 +95,26 @@ describe("spend against a monthly cap", () => {
     appendUsage(dataDir, row("2026-09-02T00:00:00.000Z", 3));
     appendUsage(dataDir, { ...row("2026-09-03T00:00:00.000Z", 6), driverKind: "codex", model: "gpt-5.5", costSource: "estimated" });
     await flushUsageLedger(dataDir);
-    expect(spendState({ budgets: { monthlyUsd: 10 } }, dataDir, now, yes)).toMatchObject({ spentUsd: 9, percent: 90, warn: true, exceeded: false });
-    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 9 } }, dataDir, now, yes)).toThrow(expect.objectContaining({ code: "spend_cap" }));
+    expect(spendState({ budgets: { monthlyUsd: 10 } }, dataDir, now, true)).toMatchObject({ spentUsd: 9, percent: 90, warn: true, exceeded: false });
+    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 9 } }, dataDir, now, true)).toThrow(expect.objectContaining({ code: "spend_cap" }));
   });
 
-  it("is inert without the entitlement or a cap, warns at the threshold, and refuses at the cap", async () => {
+  it("is inert without the capability or a cap, warns at the threshold, and refuses at the cap", async () => {
     appendUsage(dataDir, row("2026-09-02T00:00:00.000Z", 8));
     await flushUsageLedger(dataDir);
-    expect(spendState({ budgets: { monthlyUsd: 10 } }, dataDir, now, no)).toBeNull();
-    expect(spendState({}, dataDir, now, yes)).toBeNull();
-    expect(spendState({ budgets: { monthlyUsd: 0 } }, dataDir, now, yes)).toBeNull();
-    expect(spendState({ budgets: { monthlyUsd: 10 } }, dataDir, now, yes)).toEqual({
+    expect(spendState({ budgets: { monthlyUsd: 10 } }, dataDir, now, false)).toBeNull();
+    expect(spendState({}, dataDir, now, true)).toBeNull();
+    expect(spendState({ budgets: { monthlyUsd: 0 } }, dataDir, now, true)).toBeNull();
+    expect(spendState({ budgets: { monthlyUsd: 10 } }, dataDir, now, true)).toEqual({
       month: "2026-09", monthlyUsd: 10, spentUsd: 8, percent: 80, warnAtPercent: 80, warn: true, exceeded: false,
     });
-    expect(spendState({ budgets: { monthlyUsd: 10, warnAtPercent: 90 } }, dataDir, now, yes)?.warn).toBe(false);
-    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 10 } }, dataDir, now, yes)).not.toThrow();
-    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 8 } }, dataDir, now, yes)).toThrow(
+    expect(spendState({ budgets: { monthlyUsd: 10, warnAtPercent: 90 } }, dataDir, now, true)?.warn).toBe(false);
+    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 10 } }, dataDir, now, true)).not.toThrow();
+    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 8 } }, dataDir, now, true)).toThrow(
       // resetsAt: a Bot API caller is told when to try again (Retry-After), the start of the next UTC month.
       expect.objectContaining({ status: 409, code: "spend_cap", message: expect.stringContaining("$8.00"), resetsAt: Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) }),
     );
-    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 8 } }, dataDir, now, no)).not.toThrow();
+    expect(() => assertWithinBudget({ budgets: { monthlyUsd: 8 } }, dataDir, now, false)).not.toThrow();
   });
 });
 

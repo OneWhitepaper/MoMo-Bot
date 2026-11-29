@@ -54,6 +54,9 @@ ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # every workspace member's manifest must exist before install resolves the lockfile
 COPY apps/docs/package.json ./apps/docs/package.json
+COPY apps/console/package.json ./apps/console/package.json
+COPY apps/platform/package.json ./apps/platform/package.json
+COPY packages/platform-contracts/package.json ./packages/platform-contracts/package.json
 COPY cloudflare/control-plane/package.json ./cloudflare/control-plane/package.json
 # package.json's `prepare` runs during install. The script itself is written to
 # no-op without a .git (it exits 0 here), but node still has to be able to LOAD

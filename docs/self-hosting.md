@@ -1,13 +1,27 @@
-# Self-hosting the MausBot server
+<a id="self-hosting-the-mausbot-server"></a>
 
-To keep MausBot and its agents on your current computer and use a VPS only as a
-bot’s remote desktop, see [Bring Your Own VPS](byo-vps.md) and the
-[published setup guide](https://docs.openmausbot.com/docs/computers/byo-vps).
+# Self-hosting the MoMo bot server
+
+This checkout uses **MoMo bot's reviewed source, locally built private npm
+tarballs, or an explicitly selected MoMo image**. Updates are performed by the
+operator. This development work has not published a production download or
+qualified every deployment described below; a local candidate is not a public
+release. Obtain the version, source commit and artifact SHA-256 from your own
+release record before installing it. See the [download contract](platform/website-integration.md#固定发行记录).
+
+The npm command in this guide is the installed `momobot` binary. Do not let a
+package runner resolve a similarly named package from the public registry.
+The `OMB_*` settings, some filenames and wire paths retain their existing
+names for compatibility. Existing data is not automatically migrated from an
+upstream installation; use the directory recorded for your MoMo deployment.
+
+To keep MoMo bot and its agents on your current computer and use a VPS only as
+a bot’s remote desktop, see [Bring Your Own VPS](byo-vps.md).
 
 Run the server on a machine you control (a VPS, a home server, a Mac mini in a
 closet). Then connect the desktop app, browsers and phones to it. Every path
 below ends the same way: the server prints **one link**, and you paste it into
-MausBot under **＋ → Connect to a server**.
+MoMo bot under **＋ → Connect to a server**.
 
 > **Security first:** the server listens on `127.0.0.1:8799`, and a program on
 > that machine counts as its owner. Never forward that port yourself. Let one
@@ -23,12 +37,12 @@ For server feature switches, defaults and configuration-file instructions, see
 
 | You have | Run | Link it prints |
 |---|---|---|
-| HTTPS in front already (cloudflared, Caddy, nginx) | `npx openmausbot serve --public-url https://maus.example.com` | `https://maus.example.com/pair#code=…` |
-| A domain name, and ports 80 and 443 open | `npx openmausbot serve --domain maus.example.com` | `https://maus.example.com/pair#code=…` |
-| Tailscale on the server and your devices | `npx openmausbot serve --tailscale` | `https://<machine>.<tailnet>.ts.net/pair#code=…` |
-| Only this network (home or office) | `npx openmausbot serve --lan` | `http://192.168.1.20:8799/pair#code=…` |
-| Nothing at all | `npx openmausbot account login`, then `npx openmausbot serve --tunnel` | `https://c-….openmausbot.com/pair#code=…` |
-| Only the phone app, from anywhere (a machine with no tunnel address, for now) | `npx openmausbot login --relay`, then `npx openmausbot serve --relay` | a QR for the MausBot app ([MausBot Relay](phone-relay-server.md)) |
+| HTTPS in front already (cloudflared, Caddy, nginx) | `momobot serve --public-url https://maus.example.com` | `https://maus.example.com/pair#code=…` |
+| A domain name, and ports 80 and 443 open | `momobot serve --domain maus.example.com` | `https://maus.example.com/pair#code=…` |
+| Tailscale on the server and your devices | `momobot serve --tailscale` | `https://<machine>.<tailnet>.ts.net/pair#code=…` |
+| Only this network (home or office) | `momobot serve --lan` | `http://192.168.1.20:8799/pair#code=…` |
+| A compatible MoMo tunnel service configured by your operator | `momobot account login`, then `momobot serve --tunnel` | The address issued by that deployment |
+| A compatible phone relay configured by your operator | `momobot login --relay`, then `momobot serve --relay` | a QR for the MausBot app ([MausBot Relay](phone-relay-server.md)) |
 
 `--lan` can be added to any of the others. Plain `http://` is only for a
 private network: the desktop app accepts it on LAN addresses, Tailscale
@@ -37,20 +51,51 @@ refuses plain http on the open internet.
 
 ## Golden paths
 
-### With Node (npx or a global install)
+<a id="with-node-npx-or-a-global-install"></a>
 
-On any machine with Node 24 or newer:
+### With Node (a private tarball)
+
+Use Node 24 or newer. In a reviewed MoMo checkout, assemble a local package:
 
 ```sh
-npx openmausbot setup                                        # once: AI access and a default model
-npx openmausbot serve --public-url https://maus.example.com  # or --domain, --tailscale, --lan, --tunnel
+pnpm install --frozen-lockfile
+pnpm build:server
+pnpm exec vite build
+node scripts/build-npm-package.mjs
+(cd release/npm && npm pack)
 ```
 
-In a terminal, `serve` checks the address and prints one pairing block:
+The output is `release/npm/momobot-VERSION.tgz`, with `VERSION` taken from
+`package.json`. Building does not publish or qualify it for production. The
+package is marked `private: true`; no public npm distribution is assumed.
+
+For a tarball supplied by your release process, verify its recorded digest
+before installing. Set these two values to the actual file and independently
+recorded SHA-256, then run this as the service user:
+
+```sh
+MOMO_TARBALL=/absolute/path/to/momobot-VERSION.tgz
+MOMO_SHA256=REPLACE_WITH_THE_64_CHARACTER_RELEASE_DIGEST
+printf '%s  %s\n' "$MOMO_SHA256" "$MOMO_TARBALL" | sha256sum --check - &&
+  npm install -g "$MOMO_TARBALL"
+```
+
+On macOS, use `shasum -a 256 --check -` in place of `sha256sum --check -`.
+Use a user-owned npm prefix on `PATH`; do not replace a live service's package
+while it is running. Keep the previous tarball and its digest for rollback.
+Then configure and start the installed command:
+
+```sh
+momobot setup                                        # once: AI access and a default model
+momobot serve --public-url https://maus.example.com  # or --domain, --tailscale, --lan, --tunnel
+```
+
+In a terminal, `serve` checks the address and prints a pairing block. This
+illustration uses `VERSION` for the installed package version:
 
 ```
-MausBot 0.1.147 · server "hetzner-1"
-data: /home/maus/.openmausbot
+MoMo bot VERSION · server "hetzner-1"
+data: /home/maus/.momobot
 Reach    https://maus.example.com   ✓ answers as this server (11:04)
 
 Pairing code   7KQ2-M9XD-H4TP   works once, until 11:14 · everything
@@ -60,8 +105,8 @@ Link           https://maus.example.com/pair#code=7KQ2-M9XD-H4TP
   Phone         scan with your camera or the MausBot app
 
   ▄▄▄▄▄▄▄ ▄ ▄▄ ▄▄▄▄▄▄▄   (QR of the link)
-For a phone (chat and approvals only)   npx openmausbot pair --phone
-New code later   npx openmausbot pair
+For a phone (chat and approvals only)   momobot pair --phone
+New code later   momobot pair
 Stop with Ctrl+C
 ```
 
@@ -71,14 +116,14 @@ Each way in has its own Reach line:
 - `--tailscale`: `… · your tailnet`
 - `--tunnel`: `… · MausBot web address`
 
-Paste the link into MausBot: **＋ → Connect to a server**. The sheet names the
-server it found ("✓ hetzner-1 · MausBot 0.1.147 · HTTPS"), and **Connect to
+Paste the link into MoMo bot: **＋ → Connect to a server**. The sheet names the
+server it found ("✓ hetzner-1 · MoMo bot VERSION · HTTPS"), and **Connect to
 hetzner-1** finishes. You can also type the address (`maus.example.com`,
 `192.168.1.20:8799`) and the pairing code in their own fields.
 
 `serve` with no way in mints no code. It lists the ways in instead. Every
-command the CLI prints starts the way you started it (`npx openmausbot`,
-`openmausbot`, `pnpm omb`, or `docker compose exec omb openmausbot`), so you
+command the CLI prints starts the way you started it (`momobot`,
+`pnpm omb`, or `docker compose exec omb momobot`), so you
 can paste it as is.
 
 ### Already have cloudflared, Caddy or nginx in front
@@ -89,13 +134,13 @@ and don't buffer the event stream ([details](#putting-a-proxy-in-front)).
 Then:
 
 ```sh
-npx openmausbot serve --public-url https://maus.example.com
+momobot serve --public-url https://maus.example.com
 ```
 
 Setting `OMB_PUBLIC_URL=https://maus.example.com` in the environment works the
 same way. If the Reach line says
 `✗ https://maus.example.com doesn't reach this server`, the tunnel points
-somewhere else. Fix that, then run `npx openmausbot account status` to check again.
+somewhere else. Fix that, then run `momobot account status` to check again.
 
 ### Docker on your computer or home network
 
@@ -103,7 +148,7 @@ From a checkout of the repository:
 
 ```sh
 docker compose up -d --build                  # http://localhost:8080 on this machine
-docker compose exec omb openmausbot pair      # a code, and a sign-in link for this machine's browser
+docker compose exec omb momobot pair      # a code, and a sign-in link for this machine's browser
 ```
 
 To pair from other devices on the same network, publish the port there and
@@ -111,7 +156,7 @@ name the address they use:
 
 ```sh
 OMB_BIND_ADDRESS=0.0.0.0 OMB_PUBLIC_URL=http://192.168.1.20:8080 docker compose up -d
-docker compose exec omb openmausbot pair      # Link http://192.168.1.20:8080/pair#code=…
+docker compose exec omb momobot pair      # Link http://192.168.1.20:8080/pair#code=…
 ```
 
 Do this only on a machine behind your router. A machine with a public address
@@ -120,17 +165,22 @@ would answer the whole internet over plain http. More options are in
 
 ### Docker with your own domain
 
-On a fresh Ubuntu 22.04 or 24.04 server (x86-64), one command checks the
-server, installs MausBot under `/opt/openmausbot` and ends with HTTPS on your
-domain:
+On a fresh Ubuntu 22.04 or 24.04 server (x86-64), run the installer from your
+reviewed MoMo checkout. Supply the accepted server image digest; the placeholder
+below is not a published artifact. Pin the ancillary installer files to this
+same checkout with `OMB_INSTALL_SOURCE`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/milind-soni/OpenMausBot/main/deploy/install.sh | sudo sh -s -- --domain maus.example.com
-cd /opt/openmausbot && sudo docker compose exec omb openmausbot pair   # Link https://<DOMAIN>/pair#code=…
+MOMO_SOURCE=$(pwd)
+MOMO_IMAGE=ghcr.io/onewhitepaper/momo-bot@sha256:REPLACE_WITH_ACCEPTED_DIGEST
+sudo env OMB_INSTALL_IMAGE="$MOMO_IMAGE" OMB_INSTALL_SOURCE="file://$MOMO_SOURCE" \
+  sh deploy/install.sh --domain maus.example.com
+cd /opt/momobot && sudo docker compose exec omb momobot pair
 ```
 
 Add `--check` to only check the server. Running it again repairs;
-`sudo /opt/openmausbot/update.sh` updates, with a copy of the data first;
+`sudo /opt/momobot/update.sh --image "$MOMO_IMAGE"` explicitly updates to
+the chosen release, with a copy of the data first;
 `--uninstall` stops the server and keeps your data. The checks, the files it
 writes and what it contacts are in
 [Deploy on a VPS](deploy-vps.md#quick-start-one-command-on-your-own-domain).
@@ -138,10 +188,14 @@ writes and what it contacts are in
 By hand, on any system with Docker:
 
 ```sh
-git clone https://github.com/milind-soni/OpenMausBot && cd OpenMausBot/deploy
+: "${MOMO_COMMIT:?Set the full reviewed MoMo commit from your release record}"
+git clone --no-checkout https://github.com/OneWhitepaper/MoMo-Bot.git
+cd MoMo-Bot
+git checkout --detach "$MOMO_COMMIT"
+cd deploy
 cp .env.example .env                          # set DOMAIN (and ENGINES)
-docker compose pull omb && docker compose up -d
-docker compose exec omb openmausbot pair      # Link https://<DOMAIN>/pair#code=…
+docker compose up -d --build                 # builds this reviewed checkout
+docker compose exec omb momobot pair      # Link https://<DOMAIN>/pair#code=…
 ```
 
 Caddy gets the certificate. See [Docker (with HTTPS on your own domain)](#docker-with-https-on-your-own-domain).
@@ -149,16 +203,17 @@ Caddy gets the certificate. See [Docker (with HTTPS on your own domain)](#docker
 ### Keep it running (a service)
 
 ```sh
-npx openmausbot service install --public-url https://maus.example.com   # the same way-in options as serve
+momobot service install --public-url https://maus.example.com   # the same way-in options as serve
 ```
 
 This writes a systemd unit (Linux) or a launchd agent (macOS) with the same
-options, and prints the `sudo` lines that install it. Run from npx, it first
-installs a copy of this exact version beside your data, because npm prunes
-its npx cache. The service log never shows a code. Get one with:
+options, and prints the commands that install it. The service points to the
+installed package and Node executable; keep both paths stable. A package-runner
+cache path is refused, so install the local tarball first. The service log never
+shows a code. Get one with:
 
 ```sh
-npx openmausbot pair
+momobot pair
 ```
 
 ### Podman (rootless, as a service)
@@ -177,16 +232,18 @@ npx openmausbot pair
 > Use it on a machine only you sign in to, and put a host firewall in front
 > (`ufw`, `firewalld`) that lets in only what you mean to serve.
 
-It needs Linux and Podman 4.9 or newer. One command run as your own user,
-without `sudo`, installs the published server image as your user's systemd
-service:
+It needs Linux and Podman 4.9 or newer. From the reviewed MoMo checkout,
+select the accepted image digest and run as your own user, without `sudo`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/milind-soni/OpenMausBot/main/deploy/podman/install.sh | sh
-podman exec -it openmausbot openmausbot pair      # a code, and a sign-in link for this machine's browser
+MOMO_SOURCE=$(pwd)
+MOMO_IMAGE=ghcr.io/onewhitepaper/momo-bot@sha256:REPLACE_WITH_ACCEPTED_DIGEST
+OMB_INSTALL_IMAGE="$MOMO_IMAGE" OMB_INSTALL_SOURCE="file://$MOMO_SOURCE" \
+  sh deploy/podman/install.sh
+podman exec -it momobot momobot pair
 ```
 
-It writes a Quadlet unit, `~/.config/containers/systemd/openmausbot.container`,
+It writes a Quadlet unit, `~/.config/containers/systemd/momobot.container`,
 that runs the image pinned by its digest. systemd starts it again when it
 fails or stops answering its health check. It starts at boot once your user
 may run services without being logged in. The installer checks this and
@@ -196,12 +253,12 @@ prints the one line to run as an administrator; it never runs `sudo` itself:
 sudo loginctl enable-linger "$USER"
 ```
 
-The server uses the host's network, as `npx openmausbot serve` does. It
+The server uses the host's network, as `momobot serve` does. It
 listens on `127.0.0.1:8799` only, and a program on this machine counts as its
 owner ([Loopback trust](#loopback-trust-owner-or-service)). Nothing is
 forwarded into a container. `--local` and `--lan` decide only which
 addresses the server's own port answers; they do not limit other ports (see
-the warning above). Options, given after `sh -s --`:
+the warning above). Pass options after `sh deploy/podman/install.sh`:
 
 | Option | Does |
 |---|---|
@@ -217,24 +274,26 @@ folder, the data and your settings. It restarts the server only when
 something changed. Without `--dir` it keeps the folder the service already
 uses; a `--dir` that names another folder is refused. It also refuses while
 `update.sh` is running, or after an update that did not finish: run
-`update.sh` first.
+`update.sh --image "$MOMO_IMAGE"` first, after reviewing its recovery prompt.
 
 | | Where |
 |---|---|
-| Data (chats, settings, engine logins) | `~/.local/share/openmausbot/data`, owned by your user on the host |
-| The server's settings | `~/.local/share/openmausbot/server.env`. Apply a change with `systemctl --user restart openmausbot` |
-| Log | `journalctl --user -u openmausbot -f` |
-| Status | `systemctl --user status openmausbot` |
+| Data (chats, settings, engine logins) | `~/.local/share/momobot/data`, owned by your user on the host |
+| The server's settings | `~/.local/share/momobot/server.env`. Apply a change with `systemctl --user restart momobot` |
+| Log | `journalctl --user -u momobot -f` |
+| Status | `systemctl --user status momobot` |
 
-**Update.** `~/.local/share/openmausbot/update.sh` updates to the stable
-version (`--version X.Y.Z` for another, `--check` to only look). It is
-`deploy/update.sh`, as for Docker installs: it downloads the image by digest,
+**Update.** `~/.local/share/momobot/update.sh --image "$MOMO_IMAGE"`
+updates only when you run it with the selected release tag or digest. Add
+`--check` to preview that target. It is `deploy/update.sh`, as for Docker
+installs: it resolves and downloads the chosen image by digest,
 stops the service, copies the data into a Podman volume and checks the copy,
 points the unit at the new image and restarts the service. Then it waits until
 the server answers and can still start bots. If it cannot, the old image and
 the copy of the data go back. `update.sh --rollback` goes back after an update
 that worked. Run it as your user, without `sudo`. The app's **Update server**
-button does not run it on this install yet: run `update.sh` yourself.
+button does not run it on this install: run `update.sh --image "$MOMO_IMAGE"`
+yourself.
 When a rollback cannot find the old version by its digest, it names the
 copy it kept on this machine, `openmausbot-before-update:local`, in the
 unit and in `.env`. Running the installer again never downloads that name:
@@ -243,13 +302,13 @@ it as it is and says so, until the next `update.sh`.
 
 **Uninstall.** Run the same command with `--uninstall`. The data stays.
 Some of its files can belong to the container's other user ids, so remove
-it through Podman: `podman unshare rm -rf ~/.local/share/openmausbot`. The
+it through Podman: `podman unshare rm -rf ~/.local/share/momobot`. The
 copy of the data the last update kept is a Podman volume:
 `podman volume ls --filter label=com.mausbot.role=update-backup`.
 
 **What rootless does not do.**
 
-- The bots' sandbox (bubblewrap) is off. The published server image does
+- The bots' sandbox (bubblewrap) is off. The base server image recipe does
   not include bubblewrap, so bots run in the server's container, beside its
   data, as with the Docker image. Use this install on a machine only you
   sign in to. Bubblewrap itself can run in a rootless container, with the
@@ -266,8 +325,9 @@ copy of the data the last update kept is a Podman volume:
   install does not mount. [deploy/podman](../deploy/podman/README.md) runs
   the full stack with them.
 
-Tested on Ubuntu 24.04 (x86-64, Podman 4.9.3), with
-`kernel.apparmor_restrict_unprivileged_userns=1`, and nowhere else yet.
+The inherited recipe records tests on Ubuntu 24.04 (x86-64, Podman 4.9.3),
+with `kernel.apparmor_restrict_unprivileged_userns=1`. This is historical
+coverage, not acceptance of the current MoMo image.
 Other distributions with Podman 4.9 or newer (RHEL 9.4, or Podman 5 on
 Debian 13 and Fedora), SELinux hosts and ARM64 have not been tried.
 
@@ -277,24 +337,29 @@ Debian 13 and Fedora), SELinux hosts and ARM64 have not been tried.
 |---|---|---|
 | "That's a pairing code. Also enter the server's address, like http://192.168.1.20:8799." | A code went into the address field. | Type the server's address in the first field; the code moves to its own field. |
 | "http://… is on the open internet and isn't encrypted…" | A plain http link to a public address. | Use its https address, or put HTTPS in front: `--public-url` behind cloudflared or Caddy, `--domain`, or `--tailscale`. |
-| "This points at this computer (127.0.0.1), not at the server." | A link to `127.0.0.1` or `localhost`, which is the computer you're on. | Use the address other devices reach the server at: run `openmausbot pair` on the server, or choose a way in. |
+| "This points at this computer (127.0.0.1), not at the server." | A link to `127.0.0.1` or `localhost`, which is the computer you're on. | Use the address other devices reach the server at: run `momobot pair` on the server, or choose a way in. |
 | "Can't reach 192.168.1.20:8799. Check the server is running and reachable from this computer." | Nothing answers there. | Start it with a way in (`serve --lan` for this network), and check a firewall allows the port. |
 | "maus.example.com doesn't exist yet." / "…certificate isn't valid yet." | DNS or the certificate isn't ready. | Wait for the DNS record, or give a new server a minute. |
 | "That address answers, but it isn't a MausBot server." | Something else answers there, often a proxy pointing at the wrong port. | Point it at `http://127.0.0.1:8799`. |
-| "That's a sign-in code from an email…" / "That code is for the phone app…" / "That's a script key…" | The wrong kind of code. | On the server, run `openmausbot pair` for a 12-character pairing code. |
+| "That's a sign-in code from an email…" / "That code is for the phone app…" / "That's a script key…" | The wrong kind of code. | On the server, run `momobot pair` for a 12-character pairing code. |
 | "Too many wrong codes. Try again at 11:19." | Five wrong codes in five minutes from one address. | Wait until then, or make a new code. |
-| `Reach    ✗ https://… doesn't reach this server (connection refused).` | Your tunnel or proxy doesn't reach port 8799. | Point it at `http://127.0.0.1:8799`, then run `openmausbot account status`. |
+| `Reach    ✗ https://… doesn't reach this server (connection refused).` | Your tunnel or proxy doesn't reach port 8799. | Point it at `http://127.0.0.1:8799`, then run `momobot account status`. |
 | `Reach    ✗ https://… answers as a different server.` | The address leads to another MausBot server. | Point the tunnel at this machine's port. |
 | `Reach    … https://… doesn't answer yet` (`--domain`) | DNS isn't pointing here yet, or ports 80 and 443 are closed. | Fix the A record and open the ports; the certificate follows. |
 | `--lan: this machine has no private network address…` | A VPS with only a public address. | Use `--public-url`, `--domain` or `--tailscale`. |
 | `tailscale: HTTPS certificates are off for this tailnet, so this server listens on http://…` | Tailscale can't serve HTTPS yet, so the server listens on its own tailnet address. It works, and only your tailnet reaches it. | For an `https://` address, turn on HTTPS certificates at https://login.tailscale.com/admin/dns, then run `serve --tailscale` again. |
 | `No MausBot server is running here. Start it: … serve` | `pair` found no server on this port. | Start it, or pass the server's `--port` and `--data-dir`. |
-| `Get a pairing code: openmausbot pair` and no code | The server runs as a service or under `docker compose logs`, where codes stay out of logs. | Run that command in a terminal. |
-| "This shared server takes no pairing commands from this machine." | The server runs with `OMB_LOOPBACK_TRUST=service`. | Let people sign in with their email (`openmausbot access add you@example.com`), or pair from a signed-in admin's Settings. |
+| `Get a pairing code: momobot pair` and no code | The server runs as a service or under `docker compose logs`, where codes stay out of logs. | Run that command in a terminal. |
+| "This shared server takes no pairing commands from this machine." | The server runs with `OMB_LOOPBACK_TRUST=service`. | Let people sign in with their email (`momobot access add you@example.com`), or pair from a signed-in admin's Settings. |
 
 ## Reference
 
-The rest of this page explains each part in detail.
+The rest of this page retains detailed technical reference from the base
+project. It is not a qualification report for every MoMo feature or service.
+Hosted tunnel, relay and account descriptions require the corresponding MoMo
+deployment; any upstream service names in those descriptions are historical
+context, not an instruction to connect a MoMo installation to them. For
+installation and updates, use the MoMo procedures above and [Updating](#updating).
 
 ## What works headless (and what doesn't)
 
@@ -310,7 +375,7 @@ Runs fully on a server:
 - text-to-speech (with a key), the web UI (the server serves it itself)
 
 - a browser for bots, once the engine is installed on the server
-  (`npx openmausbot browser install`, or nothing to do in the Docker image,
+  (`momobot browser install`, or nothing to do in the Docker image,
   which ships it): each bot gets its own isolated, persistent session.
   Watching it live from the app is the next step (docs/plans/browser-engine.md).
   It reaches the public internet and the dev servers a bot starts itself,
@@ -323,7 +388,7 @@ Desktop-only for now (needs the Mac/Linux app):
 
 ## Ways in, in detail
 
-`npx openmausbot start` (or plain `npx openmausbot`) is the guided start. It
+`momobot start` (or plain `momobot`) is the guided start. It
 asks for AI access, an account or API key, and the default model, then opens
 the workspace in this machine's browser. `setup` only configures, and `serve`
 starts without questions from the saved configuration and the flags you give
@@ -331,10 +396,10 @@ it (for services and scripts). The [setup guide](cli-onboarding.md) explains
 the choices. The npm package does not include engine CLIs (`claude`,
 `codex`, …); setup can install and sign in the supported ones. Run setup,
 engine sign-ins and the server as the same unprivileged user: engine
-credentials live in that user's home, not all under `.openmausbot`. For a
+credentials live in that user's home, not all under `.momobot`. For a
 Linux service, the [VPS guide](deploy-vps.md#before-you-start) covers the
 account, engines and browser libraries. After installing browser libraries
-as administrator, run `npx openmausbot browser install` as the service user
+as administrator, run `momobot browser install` as the service user
 too.
 
 - **`--public-url URL`**: you already have HTTPS in front. The address must
@@ -366,7 +431,7 @@ too.
   networks and VPN tunnels are skipped. A machine with no private address
   says so and stays on loopback. Plain http travels in clear, so use it only
   on a network you trust.
-- **`--tunnel`**: `npx openmausbot account login` reserves an address like
+- **`--tunnel`**: `momobot account login` reserves an address like
   `https://c-….openmausbot.com` for this machine (an emailed code signs it
   in). `serve --tunnel` connects it through a Cloudflare tunnel, the same one
   the desktop app uses for its companion. The first run downloads
@@ -375,17 +440,18 @@ too.
   lands on a separate listener that the server treats as "through a proxy",
   never as the owner. That listener gzips JSON replies of 1 KB or more when
   the client accepts gzip; the loopback port never compresses.
-  `npx openmausbot account logout` releases the address. The account credentials
-  live in `~/.openmausbot/tunnel-account.json` (mode 0600). Started from a
-  fleet or a container, where nobody can type an emailed code? Set
-  `OMB_INSTALLATION_CREDENTIAL` to the installation credential the fleet
-  issued and skip `login`. The address and connector token are fetched at
-  every start, and nothing is written to disk. A rejected credential stops
-  the start with a clear message rather than serving locally.
+  `momobot account logout` releases the address. The account credentials
+  live in `~/.momobot/tunnel-account.json` (mode 0600). Started from a
+  container whose operator already supplies a compatible installation
+  credential? Set `OMB_INSTALLATION_CREDENTIAL` to that credential and skip
+  `login`. The current Fleet executor cannot provision this credential.
+  The address and connector token are fetched at every start, and nothing is
+  written to disk. A rejected credential stops the start with a clear message
+  rather than serving locally.
 
-Later: `npx openmausbot pair --label "Kitchen iPad"` for another device
+Later: `momobot pair --label "Kitchen iPad"` for another device
 (`--phone` for one that may chat but not change settings), and
-`npx openmausbot devices` to see or sign them out. `openmausbot serve` is a
+`momobot devices` to see or sign them out. `momobot serve` is a
 plain foreground process. For unattended use, run `service install` (above)
 or follow the [systemd example](deploy-vps.md#keep-it-running). Restarting a
 service never downloads a new release on its own.
@@ -469,7 +535,7 @@ use the [local Compose setup](../deploy/local/README.md). It defaults to
 `http://localhost:8080` and supports optional `.env` overrides.
 
 On Ubuntu, the [installer](deploy-vps.md#quick-start-one-command-on-your-own-domain)
-sets this up with one command, keeping the data in `/opt/openmausbot/data`.
+sets this up with one command, keeping the data in `/opt/momobot/data`.
 The rest of this section is the same setup by hand.
 
 One tenant = one container for the server plus Caddy for HTTPS.
@@ -477,18 +543,21 @@ Requirements: Docker with Compose, a DNS name pointing at the machine, and
 ports 80/443 open.
 
 ```sh
-git clone https://github.com/milind-soni/OpenMausBot && cd OpenMausBot/deploy
+: "${MOMO_COMMIT:?Set the full reviewed MoMo commit from your release record}"
+git clone --no-checkout https://github.com/OneWhitepaper/MoMo-Bot.git
+cd MoMo-Bot
+git checkout --detach "$MOMO_COMMIT"
+cd deploy
 cp .env.example .env            # set DOMAIN
-docker compose pull omb && docker compose up -d
+docker compose up -d --build   # build this reviewed checkout
 ```
 
-That starts the image CI publishes on every `main` push
-(`ghcr.io/milind-soni/openmausbot:latest`; each release is also tagged `v…`,
-and the one our own Clouds have run for 48 hours is `stable`). Move to the
-stable version right away with `./update.sh`, which pins it by digest in
-`.env`. To build from your checkout instead: `docker compose up -d --build`. The
-build needs about 6 GB of memory: on a smaller server, add swap first or use
-the published image.
+That builds the server from the checked-out MoMo source. For an accepted
+prebuilt release, put `OMB_IMAGE=REGISTRY/IMAGE@sha256:DIGEST` in `.env`, using
+its real immutable digest, then run `docker compose pull omb` and
+`docker compose up -d --no-build`. Keep that exact setting for later restarts.
+There is no assumed public MoMo image or automatic publication on `main`.
+Build resource needs depend on the selected engines and target architecture.
 
 Then sign the engine CLIs in **inside the container** (their logins live on
 the `data` volume, so they survive restarts and image upgrades) and mint a
@@ -496,7 +565,7 @@ pairing code for your first device:
 
 ```sh
 docker compose exec omb claude                       # each CLI you listed in ENGINES
-docker compose exec omb openmausbot pair             # prints a code, a link and a QR
+docker compose exec omb momobot pair             # prints a code, a link and a QR
 ```
 
 Paste the link (`https://<DOMAIN>/pair#code=…`) into MausBot under **＋ →
@@ -525,17 +594,18 @@ What the stack does, so you can adapt it:
   refuse clients that send their own `Authorization` header. For a second
   wall, use a tailnet or a firewall.
 
-Update with `git pull && ./update.sh`: it copies the data aside, starts the
-stable version, and puts the old version and the data back if the new one
-does not come up healthy ([what it does, step by step](deploy-vps.md#update)).
-A build from source updates with `git pull && docker compose up -d --build`.
+For an image install, run `./update.sh --image "$MOMO_IMAGE"` with the
+accepted target from your release record. The script backs up data, checks the
+new version and attempts rollback on failure. For a source build, stop the
+service, back up its data, check out the reviewed MoMo commit, and rebuild with
+`docker compose up -d --build`. See [Updating](#updating) for the manual process.
 State (chats, routines, engine logins, paired sessions) is on the `data`
 volume; back that up.
 
-The published image installs the current Chrome for Testing whenever a new
-Stable ships. A build from source keeps the Chrome (and any `ENGINES`) it
-installed first, because those layers sit beneath the app and stay cached
-across code changes. To pick up the current ones, rebuild with a new tag:
+A source build can reuse cached browser and engine layers. Choosing a new
+browser or engine build is a separate release decision; no Chrome release
+triggers a MoMo server update. To intentionally refresh the browser build cache
+while preparing another candidate, use a new cache tag:
 
 ```sh
 docker compose build --build-arg CHROME_CACHE_TAG=$(date +%F) omb && docker compose up -d
@@ -545,7 +615,8 @@ docker compose build --build-arg CHROME_CACHE_TAG=$(date +%F) omb && docker comp
 
 These platforms run the image's own command, with no `--init`, and usually
 with a 64 MB `/dev/shm` and a limit on how many processes the container may
-hold. The server image (`ghcr.io/milind-soni/openmausbot`) is built for that:
+hold. A MoMo image built from this checkout retains the following design;
+verify it on your selected platform before relying on it:
 
 - **It brings its own init.** tini is the image's entrypoint and collects
   the processes that bots' engines, browsers and shell commands leave behind.
@@ -556,8 +627,9 @@ hold. The server image (`ghcr.io/milind-soni/openmausbot`) is built for that:
   starts itself again under the image's tini, which then stays process 1; an
   init of the platform's own on top (`docker run --init`, Compose's
   `init: true`) does no harm. A command you give the container runs as
-  written, so start it with `openmausbot …` or `node …`
-  (`docker run --rm ghcr.io/milind-soni/openmausbot openmausbot --version`):
+  written, so start it with `momobot …` or `node …`
+  (`docker run --rm "$MOMO_IMAGE" momobot --version`, with the fixed image
+  selected above):
   a bare `--version` or `dist-server/openmausbot.js`, which older images
   passed on to Node, no longer starts.
 - **Chrome does not need a larger `/dev/shm`.** Where `/dev/shm` is under
@@ -587,7 +659,7 @@ hold. The server image (`ghcr.io/milind-soni/openmausbot`) is built for that:
     with no forwarding header and a loopback `Host` is taken to be the
     server's owner.
   - A tunnel that dials out, so nothing has to reach the container:
-    `openmausbot serve --tunnel` as the start command ([`--tunnel`](#ways-in-in-detail)).
+    `momobot serve --tunnel` as the start command ([`--tunnel`](#ways-in-in-detail)).
 
 **How many processes and how much memory.** A container's process limit
 (`pids.max`; Docker's `--pids-limit`, Kubernetes' `podPidsLimit`) counts
@@ -746,30 +818,33 @@ Requirements: Node 24+, pnpm, and at least one agent CLI installed and
 signed in on the server.
 
 ```sh
-git clone https://github.com/milind-soni/OpenMausBot && cd OpenMausBot
-pnpm install
+: "${MOMO_COMMIT:?Set the full reviewed MoMo commit from your release record}"
+git clone --no-checkout https://github.com/OneWhitepaper/MoMo-Bot.git
+cd MoMo-Bot
+git checkout --detach "$MOMO_COMMIT"
+pnpm install --frozen-lockfile
 
 # choose where data lives and start the server
-OMB_DATA_DIR="$HOME/.openmausbot" OMB_PORT=8799 \
+OMB_DATA_DIR="$HOME/.momobot" OMB_PORT=8799 \
   node --experimental-strip-types server/index.ts
 ```
 
-For something durable, let the CLI write the service for you:
+For a service tied to this reviewed checkout, let its CLI write the service:
 
 ```sh
-npx openmausbot service install --domain maus.example.com   # or --public-url, --tunnel, --tailscale, --lan
+pnpm omb service install --domain maus.example.com   # or --public-url, --tunnel, --tailscale, --lan
 ```
 
 It renders a systemd unit (Linux) or a launchd agent (macOS) that runs the
-same `openmausbot serve …` with your options, restarts it if it stops, and,
+same `momobot serve …` with your options, restarts it if it stops, and,
 for `--domain`, grants the unit the capability to bind ports 80 and 443
 without root. The file is written next to your data and the two commands
 that install and start it are printed (they need `sudo` on Linux).
-`openmausbot service uninstall` prints the reverse. Run from `npx`, it
-first installs a copy of the same version into `<data dir>/app/<version>`,
-because npm may prune its npx cache. The unit points at that copy. Not being
-a terminal, the service writes no pairing code into its log: run
-`npx openmausbot pair` when you need one.
+`pnpm omb service uninstall` prints the reverse. The service points to this
+checkout and Node executable, so keep those paths stable. For a tarball install,
+use `momobot service install` after installing the reviewed tarball; a package
+runner's temporary cache is refused. The service writes no pairing code into
+its log: run `pnpm omb pair` from the checkout when you need one.
 
 Engine CLIs read their logins from the service user's home: sign them in
 from Settings → Engines (below), or as that user in a terminal, before you
@@ -821,50 +896,40 @@ Providers added with `opencode auth login` work everywhere.
 
 ## Many client workspaces on one server
 
-`openmausbot fleet` runs one workspace per client on a single Linux server,
-each as its own OS user, its own `openmausbot@<name>` service on its own
-loopback ports, its own data folder, brand, sign-in list and provider key,
-reached at `<name>.<your domain>` through the system Caddy. Bots of one
-workspace cannot read another's files or reach its API: the data lives in a
-private home, the unit runs with a private `/tmp`, no new privileges and a
-read-only system, and an nftables rule keeps each workspace's ports to its
-own user, Caddy and root.
+MoMo's Fleet workspace operations are currently unavailable. `momobot fleet`
+refuses `init`, `create`, `list`, `users`, `providers`, `suspend`, `resume`,
+`delete`, `upgrade` and `agent` with exit code 2, including `--dry-run`.
+Requests reaching `/api/fleet` return HTTP 503 after the normal authentication
+and scope checks. Installing an upstream package does not provide a MoMo
+replacement for these operations.
 
-Once, as root, with the package installed permanently and a wildcard DNS
-record (`*.example.com`) pointing at the server:
+The inherited design describes one Linux OS user, private home, service and
+loopback-port pair per workspace, with Caddy sites and an nftables fence.
+Names such as `openmausbot@<name>`, `/var/lib/openmausbot/<name>` and
+`/var/log/openmausbot/fleet.jsonl` are retained compatibility identifiers.
+They do not establish tenant isolation or a running agent in this build.
+Creation, member changes, pause/resume, retention, deletion and rolling
+upgrades still require a qualified replacement executor and lifecycle tests.
 
-```sh
-openmausbot fleet init --domain example.com
-```
+The retained Settings → Installations UI requires both an active Fleet
+capability and an available backend. It refreshes the list on mount, manually
+and after successful actions; it has no periodic refresh timer. Its Upgrade
+all handler targets the unavailable Fleet endpoint. Neither a refresh nor a
+retained form installs an update or enables provisioning.
 
-That writes the template unit, the fence and its unit, the workspace folders,
-and adds `import /etc/caddy/omb.d/*.caddy` to `/etc/caddy/Caddyfile`. Then per
-client:
+The separate `fleet inspect-store` entry is read-only, accepts no options and
+can report unavailable when its exact native artifact or fixed layout is
+absent. An observed `closed` value is a content classification, not permission
+to write, recover or start a service. See
+[MoMo Fleet store observation](verification/momo-fleet-store.md) and the
+[Fleet verification boundaries](verification/fleet.md#recovery-and-boundaries).
+Do not use the inherited lifecycle commands as an installation recipe.
 
-```sh
-openmausbot fleet create acme --admin owner@acme.test --member @acme.test \
-  --brand /root/acme-brand.json --anthropic-key-file /root/acme-anthropic.key \
-  --cap 50 --memory 1G
-openmausbot fleet users acme add bob@acme.test --chat-only
-openmausbot fleet list
-openmausbot fleet suspend acme      # 503 page, service stopped; resume undoes it
-openmausbot fleet upgrade           # new release, then every running workspace restarted in turn
-openmausbot fleet delete acme --yes # add --keep-data to keep the home folder
-```
-
-Give `init` `--operator USER` (the Unix user your own workspace runs as; the
-user behind `sudo` by default) and it also installs the **fleet agent**: a
-root service on a Unix socket only that user may open. Your workspace then
-shows **Settings → Installations** (with the enterprise `admin` feature): create
-an installation, add or remove who may sign in, suspend, resume, delete, upgrade
-all, and see each one's spend this month. Every action goes through the
-agent's audit log at `/var/log/openmausbot/fleet.jsonl`.
-
-`https://acme.example.com` is up when `create` returns; the first admin signs
-in with an emailed code. `OMB_LICENSE_KEY` in the environment (or
-`--license-key`) is carried into every workspace so a partner's white-label
-key covers them all. Not root? Every command prints the exact steps to run as
-root instead, and `--dry-run` always prints.
+The [single-server private-tarball](#with-node-a-private-tarball) and
+[reviewed source](#from-source) installation paths above remain separate from
+Fleet. Choose and verify MoMo versions manually as described in
+[Updating](#updating); this page makes no public-artifact or automatic rolling
+upgrade promise.
 
 ## Signing the engines in without a terminal
 
@@ -891,9 +956,9 @@ Pair once, then use the server from any browser on any machine that can
 reach it. On the server:
 
 ```sh
-npx openmausbot pair                         # npm install
+momobot pair                         # npm install
 pnpm omb pair                                # from a checkout
-docker compose exec omb openmausbot pair     # Docker
+docker compose exec omb momobot pair     # Docker
 ```
 
 It prints a 12-character pairing code (it works once, for 10 minutes, or up
@@ -902,18 +967,18 @@ address the server is reached at (`--public-url`, `--domain`, `--tunnel`,
 `--tailscale`, `--lan`, or `OMB_PUBLIC_URL`). Open the link, or open `/pair`
 on that address and type the code. The browser gets a session cookie (30
 days, renewed on use up to 180 days from pairing, revocable) and the app
-loads. `npx openmausbot devices` lists the paired devices and
+loads. `momobot devices` lists the paired devices and
 `devices revoke ID` signs one out.
 
 From the **desktop app**, choose **＋ → Connect to a server** and paste the
 link. You can also type the address (`maus.example.com`,
 `192.168.1.20:8799`, a `*.ts.net` name) and the pairing code in its own
 field. The sheet looks the address up and names what it found, for example
-"✓ hetzner-1 · MausBot 0.1.147 · HTTPS". A bare address tries https first,
+"✓ hetzner-1 · MoMo bot VERSION · HTTPS". A bare address tries https first,
 then plain http when the address is private. Plain http works only on a
 private network (LAN addresses, Tailscale's 100.64/10 and `*.ts.net`,
 `*.local`); a public http address is refused with what to do instead.
-Generate a fresh code for each device: `npx openmausbot pair --label "My
+Generate a fresh code for each device: `momobot pair --label "My
 desktop"` gives full access, and `--phone` gives chat and approvals only. A
 code already used by your phone cannot also pair your desktop.
 
@@ -1021,7 +1086,7 @@ address of its own:
 
 ```sh
 ssh -L 8799:localhost:8799 you@your-server
-# then run `openmausbot pair` on the server and open the "Browser on this machine" link it prints
+# then run `momobot pair` on the server and open the "Browser on this machine" link it prints
 ```
 
 The browser signs in once through the tunnel, like any browser on the server
@@ -1037,7 +1102,7 @@ server, even when it runs on the same machine. Programs are unaffected: the
 CLI, scripts, `curl` and the companion send neither header.
 
 So the first time you open the web UI in a browser on the server's own
-machine, it shows the sign-in page. With no way in, `openmausbot pair` prints
+machine, it shows the sign-in page. With no way in, `momobot pair` prints
 a link for it:
 
 ```
@@ -1045,7 +1110,7 @@ a link for it:
 ```
 
 Open it and choose **Connect** (or type the code on the sign-in page); the browser
-keeps its session cookie from then on. `openmausbot` (the guided start) prints
+keeps its session cookie from then on. `momobot` (the guided start) prints
 the same link when it opens the browser. The desktop app is unaffected:
 its window adds the app's own per-launch owner header to every request and
 WebSocket it sends to its server, and no other Electron session may reach the
@@ -1083,7 +1148,8 @@ the decision log, fleet, workspace backups, creating or loosening bots, and
 approving or answering any card. The Slack worker (the only session-less
 local caller a hosted workspace has) needs nothing more and keeps working
 unchanged. Sessions — a portal sign-in, an email sign-in or a pairing — work
-exactly as before, with their own scopes.
+exactly as before, with their own scopes. Authentication does not enable Fleet:
+requests that reach its unavailable backend still receive HTTP 503.
 
 Set `OMB_LOOPBACK_TRUST=service` on a self-hosted server people share (with
 an email sign-in list, say), or `OMB_LOOPBACK_TRUST=owner` to opt a hosted
@@ -1094,16 +1160,16 @@ it too and is always `service` (docs/cloud-pro.md).
 
 With `service` on a self-hosted server:
 
-- `openmausbot serve` in a terminal still prints the first pairing code. It
+- `momobot serve` in a terminal still prints the first pairing code. It
   hands the server it starts a one-off secret over the server's stdin (never
   its environment, which every engine inherits), and that secret opens the
   pairing route for that CLI alone. Pass `--no-pair` to skip the code; if
   the server refuses one anyway, `serve` says why and keeps running. Not in
   a terminal (a service), it prints no code and points at email sign-in.
-- `openmausbot pair` and `openmausbot devices`, run later from another
+- `momobot pair` and `momobot devices`, run later from another
   terminal, are refused like any other admin change and say so. Pair from
   the server's Settings while signed in as an admin, or let people sign
-  in with their email (`openmausbot access add you@example.com`, which edits
+  in with their email (`momobot access add you@example.com`, which edits
   the sign-in list on disk).
 - A browser on an SSH tunnel gets the sign-in page instead of the app.
 - The MCP server script works with `OPENMAUSBOT_TOKEN` set to a paired session.
@@ -1140,14 +1206,14 @@ npm package, the same thing from the command line, with the server running
 or not, no restart needed:
 
 ```sh
-npx openmausbot access add her@yourcompany.com
-npx openmausbot access add freelancer@example.com --chat-only
-npx openmausbot access list
+momobot access add her@yourcompany.com
+momobot access add freelancer@example.com --chat-only
+momobot access list
 ```
 
 An entry is an address or `@domain` (everyone at that domain). Admins get
-the same access as a pairing code from `openmausbot serve`; users get the
-chat-only scope, the same as `openmausbot pair --phone`. The same lists live
+the same access as a pairing code from `momobot serve`; users get the
+chat-only scope, the same as `momobot pair --phone`. The same lists live
 in `config.json` under `signIn.admins` and `signIn.members` and can be changed
 through the settings API without a restart. An environment variable that
 names someone wins over its list, which is how a container or a service unit
@@ -1161,7 +1227,7 @@ it to send the code, checks the answer, and then issues its own session
 cookie: the browser only ever talks to your server, and who is welcome is
 decided only by your allow-list. Wrong codes count against a lockout of
 their own: ten in a minute from one address pause sign-in there for a minute. Sessions from a sign-in show the email in
-`openmausbot devices` and can be revoked the same way.
+`momobot devices` and can be revoked the same way.
 
 To send the codes through your own mail server instead, so nobody signs in
 through the account service and no MausBot account is made, give the server
@@ -1379,21 +1445,21 @@ creates a one-time code with a QR right in the browser, and lists every
 paired device with a sign-out button. Nobody needs the command line.
 
 The iOS app pairs with a server the same way a laptop does: scan the QR
-code that `openmausbot serve` (or `openmausbot pair`) prints, paste the
+code that `momobot serve` (or `momobot pair`) prints, paste the
 whole `https://host/pair#code=…` link into the address field on the pairing
 screen, or type the address and then the code. The phone gets a session of
-its own, listed and revocable with `openmausbot devices`. What it may do is
-the code's scope: a code from `openmausbot pair` carries `admin` and the app
-shows everything; a code from `openmausbot pair --phone` (also what the
+its own, listed and revocable with `momobot devices`. What it may do is
+the code's scope: a code from `momobot pair` carries `admin` and the app
+shows everything; a code from `momobot pair --phone` (also what the
 guided phone setup mints) can chat, approve and read, and the app hides
 creating bots and sections, changing models, generating avatars, connecting
 apps and cloud desktops — those stay with the owner. A server reinstalled at
 the same address has a new identity; the app then asks to pair again rather
 than present the old session to it.
 
-Both native apps pair this way. `openmausbot pair --phone android` prints the
+Both native apps pair this way. `momobot pair --phone android` prints the
 app-scheme QR that Android's scanner needs, and the iOS app accepts either
-that QR or the web link, for example `docker compose exec omb openmausbot
+that QR or the web link, for example `docker compose exec omb momobot
 pair --phone android --public-url https://your-domain`. `pair` never asks
 questions, so it works the same from a script. Nothing extra to install, and
 the phone becomes a session like any other.
@@ -1401,7 +1467,7 @@ the phone becomes a session like any other.
 Older way, still supported, and only useful on a LAN or a tailnet: run the
 companion sidecar next to the harness and pair by its own QR. It advertises
 on your private networks (Tailscale-aware) and issues its own per-device
-credentials, which are **not** `openmausbot devices` and are revoked from
+credentials, which are **not** `momobot devices` and are revoked from
 its own page at the `127.0.0.1:8811/#token=…` link it prints. It also serves phones over cleartext HTTP
 on port 8810, so do not expose it from a public server. It ships only in a
 git checkout: neither the npm package nor the Docker image contains it.
@@ -1512,7 +1578,7 @@ unless its status still says signed out.
 
 ### Which engine a new bot uses
 
-A saved default model (Settings, `openmausbot setup`, or the New Bot
+A saved default model (Settings, `momobot setup`, or the New Bot
 defaults) always wins. Without one, new bots get the first engine that can
 run, in this order: a Claude account, a ChatGPT plan, Gemini, Grok, then the
 rest in the order of `instances`; OpenCode running only Zen's free no-login
@@ -1632,7 +1698,7 @@ sessions, webhooks, MCP servers, engines and keys, bots created, deleted or
 given different permissions, spend limits and prices, and who can see a bot.
 Each row names who acted — the session's email or device label, `This
 computer` for the owner, `Command line` for `openmausbot` commands such as
-`openmausbot access add` — and the values before and after. Values are
+`momobot access add` — and the values before and after. Values are
 redacted: anything under a key that names a credential, every value in a
 headers or environment map, the value after a flag such as `--api-key` or
 `-k`, URL parameters such as `?key=`, a token before a URL's host
@@ -1711,8 +1777,8 @@ umask 077
 BOT_ID=your-bot-id
 THREAD_ID=your-existing-thread-id
 TOKEN=$(openssl rand -hex 32)
-printf '{ "%s": {"token":"%s","threadId":"%s"} }\n' "$BOT_ID" "$TOKEN" "$THREAD_ID" > ~/.openmausbot/external-runtimes.json
-chmod 600 ~/.openmausbot/external-runtimes.json
+printf '{ "%s": {"token":"%s","threadId":"%s"} }\n' "$BOT_ID" "$TOKEN" "$THREAD_ID" > ~/.momobot/external-runtimes.json
+chmod 600 ~/.momobot/external-runtimes.json
 ```
 
 Keep the file private (`600` on Unix; restrict its Windows file permissions).
@@ -1915,12 +1981,12 @@ a bot or department that was paused by itself paused.
 From a terminal, to stop spending at once:
 
 ```sh
-openmausbot bots pause --all      # openmausbot bots resume --all undoes it
-openmausbot stop --all            # or only stop the work running now, pausing nothing
+momobot bots pause --all      # momobot bots resume --all undoes it
+momobot stop --all            # or only stop the work running now, pausing nothing
 ```
 
-Both are admin requests, so they need you signed in (`openmausbot login`),
-except on a server you started with `openmausbot serve` whose loopback trust is
+Both are admin requests, so they need you signed in (`momobot login`),
+except on a server you started with `momobot serve` whose loopback trust is
 `owner` (see "Loopback trust: owner or service"). With a token instead:
 
 ```sh
@@ -1933,48 +1999,79 @@ directory and lasts across restarts until it is resumed.
 
 ## Updating
 
-Self-hosted servers follow the **stable** channel: a released version that our
-own Clouds have run for 48 hours, named by the image tag `stable` and by
-[`stable.json`](https://raw.githubusercontent.com/milind-soni/OpenMausBot/channels/stable.json).
-`latest` follows `main` and is not for a server you rely on. The update check
-(`GET /api/updates/check`, **Check for updates** in the app) compares the
-server with the stable version; `OMB_UPDATE_CHANNEL=newest` makes it follow
-every release instead.
+MoMo application releases and upstream source changes are integrated manually.
+Review the upstream changes in your MoMo checkout, choose a commit, build and
+verify the resulting artifacts, then record their version and digests before
+updating a server. No upstream release feed or moving image tag selects the
+version for you. A service manager restarting an existing process is not a
+software update.
 
-A server installed with the [installer](deploy-vps.md#quick-start-one-command-on-your-own-domain)
-updates with `sudo /opt/openmausbot/update.sh`, which the installer puts there.
-Its admins can also press **Update server** in **Settings → Updates**, which runs
-that same script on the server; a Docker checkout gets the button with
-`sudo deploy/update-runner.sh --install`. Until the bots' sandbox is on for
-self-hosted servers, a bot can ask for the same update, so the runner allows only
-the standard forward update, once per stable release, and never removes your own
-copy of the data. [How it works and
-what it can and cannot do](deploy-vps.md#from-the-app-update-server).
+The desktop's update settings open the MoMo release page for a manual download.
+The current server endpoint `GET /api/updates/check` returns the running version
+with `available: false` and does not query a release source. Without a
+reported release version, the UI indicates manual maintenance; it does not
+confirm that the running version is the newest. Use your release record to
+decide whether to upgrade.
+The application's server-update button is not connected to an updater in this
+build. Do not install an inherited update runner to work around that boundary.
+
+**Private npm tarball.** Verify the new tarball as described in
+[With Node](#with-node-a-private-tarball), and retain the old tarball. Stop the
+actual service or foreground process before replacing files, then make a
+consistent backup of its data and settings. On Linux, a service generated by
+this checkout is named `momobot.service`:
 
 ```sh
-cd deploy && git pull && ./update.sh                                    # Docker: copy the data, update, roll back on failure
-git pull && pnpm install && sudo systemctl restart openmausbot          # from source
+sudo systemctl stop momobot
+# Back up the actual data directory now, while the server is stopped.
+# MOMO_TARBALL and MOMO_SHA256 name the reviewed new artifact and its digest.
+printf '%s  %s\n' "$MOMO_SHA256" "$MOMO_TARBALL" | sha256sum --check - &&
+  npm install -g "$MOMO_TARBALL"
 ```
 
-`deploy/update.sh` is the whole routine for a Docker Compose install: the
-stable image by digest, a copy of `/data` first, a health check that includes
-"an engine can still start a bot", and the old image and the copy put back
-when the check fails. It is safe to interrupt and to run twice, carries on
-when the terminal closes, never goes to an older version unless told to
-(`--allow-older`; a server on `latest` moves to stable once the stable version
-is newer than the one it reports), and asks before it puts back data from an
-update an earlier run left unfinished.
-[Every step, the rollback and the exit codes](deploy-vps.md#update).
+Run the install as the same service user and npm prefix used initially. If the
+Node or package path changed, regenerate the service with `momobot service
+install` and the same options, and apply its printed commands. Otherwise start
+`momobot.service` again. On macOS use the launchd commands for the actual
+installed label; for a foreground server restart the original `momobot serve`
+command. Confirm the reported version, health and a representative workflow.
+If acceptance fails, stop it and restore the old tarball and compatible data
+backup before restarting. Do not run a second server against the same data.
 
-For the npm service there is no one-command updater yet:
-[do the same steps by hand](deploy-vps.md#paths-a-and-c-npm-with-the-service-above-the-same-steps-by-hand),
-as the service user while the server is stopped. For a foreground invocation,
-`npx --yes openmausbot@X.Y.Z serve --tunnel` selects a particular published
-release; replace `X.Y.Z` with that version.
+**Fixed server image.** Set `MOMO_IMAGE` to the accepted immutable image from
+your release record. Preview it, then run the update from the installed Compose
+folder (or use the full installed script path):
 
-The desktop and phone apps work with any server version that was the stable
-one within the last 90 days. An older server keeps running, but the app says
-it is behind, and newer features may not work until it is updated.
+```sh
+./update.sh --check --image "$MOMO_IMAGE"
+./update.sh --image "$MOMO_IMAGE"
+```
+
+The Docker installer defaults to `/opt/momobot/update.sh` and may require
+`sudo`; the rootless Podman installer defaults to
+`~/.local/share/momobot/update.sh` and runs as its owner. The script resolves
+the selected image, backs up data, performs health checks and attempts rollback
+if those checks fail. Retain its log and confirm the resulting state. Use
+`--rollback` only after reviewing the saved version and data backup.
+
+With no target, the default script refuses to update. `--version X.Y.Z` selects
+`ghcr.io/onewhitepaper/momo-bot:vX.Y.Z` only if your publisher has actually
+released it. Moving image tags are rejected. `OMB_STABLE_URL` and
+`OMB_NEWEST_URL` are empty by default; leave them unset for explicit target
+selection. No production image publication or upgrade acceptance is implied by
+these command examples.
+
+**Source checkout.** Stop the server and back up the actual data directory,
+then explicitly check out the reviewed MoMo revision. Run
+`pnpm install --frozen-lockfile`; rebuild the UI/server when the launch method
+uses built files, or rebuild the container for a Compose source deployment.
+Restart using the same service definition and validate it. Keep the previous
+revision and data backup. Do not run `git pull` against the upstream project as
+an unattended upgrade mechanism.
+
+Compatibility across independently chosen desktop, server and phone versions
+must be verified for the selected release; there is no MoMo 90-day stable-channel
+compatibility guarantee from this local candidate work.
 
 Routines and queued work survive restarts. A teammate turn in flight runs
 again once at the next start, told to check what it already did, and the bot
@@ -2003,10 +2100,10 @@ starts the new version once more; otherwise it rolls back as before.
 You can run it yourself, as the server's user:
 
 ```sh
-openmausbot doctor --data                 # check and report; changes nothing
-openmausbot doctor --data --fix           # also apply the safe repairs (stop the server first)
-openmausbot doctor --data --json          # the report as JSON
-docker compose exec omb openmausbot doctor --data   # Docker
+momobot doctor --data                 # check and report; changes nothing
+momobot doctor --data --fix           # also apply the safe repairs (stop the server first)
+momobot doctor --data --json          # the report as JSON
+docker compose exec omb momobot doctor --data   # Docker
 ```
 
 `--data-dir DIR` points it at another folder. It exits 0 when everything is
@@ -2024,7 +2121,7 @@ macOS).
 | Engine-run records | `engine-runs/` | Records with neither a server nor a process to stop are moved into the backup. |
 | Messages database | `messages.db` | SQLite's `quick_check`. A write-ahead log over 64 MB is folded back into the database. A damaged database is reported, never rewritten. One that cannot be opened (permissions, another program's lock) is reported as not checked, not as damaged. |
 | Private files | `config.json`, `sessions.json`, `bots.json`, `messages.db`, … | Made owner-only (0600). Not on Windows. |
-| Settings file | `config.json` | Never: it tells you `openmausbot config restore latest` when dated copies exist. |
+| Settings file | `config.json` | Never: it tells you `momobot config restore latest` when dated copies exist. |
 
 Before changing anything, a repair copies it into
 `<data>/doctor-backups/<time>/`, with a `manifest.json` that lists what changed
@@ -2036,4 +2133,4 @@ computer and are not part of a workspace backup.
 
 As a server starts, the doctor reads `messages.db` through and copies it before
 a checkpoint only while it and its write-ahead log come to 256 MB or less, so an update never waits on a large database;
-`openmausbot doctor --data` does both at any size.
+`momobot doctor --data` does both at any size.

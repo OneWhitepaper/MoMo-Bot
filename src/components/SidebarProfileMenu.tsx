@@ -55,7 +55,7 @@ import { cn } from "@/lib/cn";
 import { meterPercent, resetLine } from "@/lib/usage-meter";
 import type { CloudPlanSnapshot } from "../../electron/cloud-account.mjs";
 import { activeLocale, t } from "@/lib/i18n";
-import { FEEDBACK_URL, HELP_CENTER_URL, RELEASES_URL, appVersion, openExternalLink } from "@/lib/app-links";
+import { FEEDBACK_URL, helpCenterUrl, RELEASES_URL, appVersion, openExternalLink } from "@/lib/app-links";
 import { pageIsThisComputer } from "@/lib/companion-bridge";
 import { cloudPlanLabel } from "@/lib/cloud-plan";
 import { shortcutLabel } from "./ShortcutHint";
@@ -89,6 +89,7 @@ export function profileLabel(profile?: { name?: string; email?: string }): strin
 export type UpdatePhase =
   | UpdaterState["status"]
   | "up-to-date"
+  | "manual"
   // only a self-hosted server's check reports a release it cannot install itself
   | "available"
   // or that it already runs a newer version than this page
@@ -150,7 +151,7 @@ export function updateHasButton(phase: UpdatePhase): boolean {
 }
 
 export function updateNoteworthy(phase: UpdatePhase, pending = false): boolean {
-  return pending || (phase !== "idle" && phase !== "up-to-date" && phase !== "checking");
+  return pending || (phase !== "idle" && phase !== "up-to-date" && phase !== "manual" && phase !== "checking");
 }
 
 interface UpdateEntry {
@@ -246,7 +247,7 @@ export function useServerUpdateItem(enabled: boolean): UpdateEntry | null {
       label: row.label,
       subtitle: row.subtitle,
       icon: <UpdateIcon phase={phase} pending={false} />,
-      disabled: phase === "checking",
+      disabled: phase === "checking" || phase === "manual",
       keepOpen: true,
       attention: phase === "available" || phase === "reload" || phase === "error",
       attentionTone: phase === "error" ? "danger" : "accent",
@@ -619,7 +620,7 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
       dispatch({ type: "toggleShortcuts", open: true });
     },
     onAbout: () => setAboutOpen(true),
-    onHelp: () => void openExternalLink(HELP_CENTER_URL),
+    onHelp: () => void openExternalLink(helpCenterUrl()),
     onFeedback: () => void openExternalLink(FEEDBACK_URL),
     onWhatsNew: () => void openExternalLink(RELEASES_URL),
     announcements: { unread: news.unread, active: state.activeView === "announcements", onSelect: () => dispatch({ type: "showAnnouncements" }) },

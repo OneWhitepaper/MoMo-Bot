@@ -1,0 +1,13 @@
+{
+  "observedAt": "2026-11-29T16:49:34.809044+00:00",
+  "provider": "OmniFlow",
+  "model": "gpt-5.4-mini",
+  "via": "New API",
+  "threadId": "6c199329-0af0-4d87-96d6-64e75844e4f3",
+  "matchingMessageIds": [
+    "6d747ed2-bb40-4335-a008-09e7d6c8a4d0"
+  ],
+  "observedError": "All available accounts are currently rate-limited. Please retry later.",
+  "actualModelSuccess": false,
+  "furtherRealRetriesMade": false
+}

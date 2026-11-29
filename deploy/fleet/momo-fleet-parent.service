@@ -1,0 +1,16 @@
+[Unit]
+Description=MoMo Fleet owned parent
+After=local-fs.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/opt/openmausbot/fleet/server/native/fleet-systemd/linux-arm64-gnu/fleet-systemd-launch
+Restart=no
+KillMode=mixed
+TimeoutStopSec=20s
+UMask=0077
+StandardInput=null
+StandardOutput=journal
+StandardError=journal

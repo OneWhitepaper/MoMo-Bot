@@ -379,7 +379,8 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
       fetchModels(),
     ]) : null;
 
-    const origin = onThisNetwork(config.url) ? config.url.replace(/\/v1$/, "") : null;
+    const localServer = !config.managedModels && onThisNetwork(config.url);
+    const origin = localServer ? config.url.replace(/\/v1$/, "") : null;
     const servedModel = origin ? async (model: string) => {
       if (!await isOllama(origin)) return model;
       const served = await serveWithWindow(origin, model);
@@ -432,7 +433,7 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
       missingKeyError: missingKey,
       unavailableReason: missingKey,
       timeoutMs: config.replyWaitMinutes ? config.replyWaitMinutes * 60_000 : idleTimeoutMs(),
-      ...(onThisNetwork(config.url) ? { livenessEveryMs: livenessEveryMs(), localModel: true } : {}),
+      ...(localServer ? { livenessEveryMs: livenessEveryMs(), localModel: true } : {}),
       reasoning: true,
       billing: "metered",
       includeUsageInCompleted: true,

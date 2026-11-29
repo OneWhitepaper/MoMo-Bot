@@ -1,0 +1,92 @@
+{
+  "before": {
+    "at": "2026-11-29T16:41:30.122071+00:00",
+    "service": {
+      "MainPID": "9276",
+      "NRestarts": "0",
+      "ActiveState": "active",
+      "SubState": "running"
+    },
+    "health": {
+      "app": "openmausbot",
+      "version": "0.1.174",
+      "pid": 9287,
+      "static": true,
+      "capabilities": {
+        "guardedMessages": 1,
+        "guardedRequests": 1,
+        "guardedFullAccess": 1,
+        "guardedOnBehalfOf": 1
+      },
+      "box": "off",
+      "doctor": {
+        "at": "2026-11-29T16:13:29.901Z",
+        "version": "0.1.174",
+        "checked": 9,
+        "fixed": [],
+        "problems": [],
+        "thisStart": true
+      }
+    },
+    "environment": {
+      "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+      "label": "MoMo-Personal-Demo",
+      "platform": "linux",
+      "version": "0.1.174",
+      "capabilities": {
+        "remoteSessions": true,
+        "move": 1,
+        "selfUpdate": "operator",
+        "install": "global",
+        "emailSignIn": false,
+        "jobs": true
+      }
+    }
+  },
+  "after": {
+    "at": "2026-11-29T16:41:37.265792+00:00",
+    "service": {
+      "MainPID": "10873",
+      "NRestarts": "1",
+      "ActiveState": "active",
+      "SubState": "running"
+    },
+    "health": {
+      "app": "openmausbot",
+      "version": "0.1.174",
+      "pid": 10880,
+      "static": true,
+      "capabilities": {
+        "guardedMessages": 1,
+        "guardedRequests": 1,
+        "guardedFullAccess": 1,
+        "guardedOnBehalfOf": 1
+      },
+      "box": "off",
+      "doctor": {
+        "at": "2026-11-29T16:13:29.901Z",
+        "version": "0.1.174",
+        "checked": 9,
+        "fixed": [],
+        "problems": [],
+        "thisStart": false
+      }
+    },
+    "environment": {
+      "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+      "label": "MoMo-Personal-Demo",
+      "platform": "linux",
+      "version": "0.1.174",
+      "capabilities": {
+        "remoteSessions": true,
+        "move": 1,
+        "selfUpdate": "operator",
+        "install": "global",
+        "emailSignIn": false,
+        "jobs": true
+      }
+    }
+  },
+  "historyRetained": true,
+  "systemdRestarted": true
+}

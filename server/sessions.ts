@@ -17,6 +17,8 @@ import {
   type PairingErrorCode,
 } from "../shared/pairing-code.ts";
 import { userError, type UserError } from "./user-errors.ts";
+import type { EnrolledCloudPairing } from "../packages/platform-contracts/src/cloud-home.ts";
+import { enrolledCloudPairingSchema, sameCloudPairing } from "../shared/cloud-home-pairing.ts";
 
 export type Scope = "admin" | "client";
 export const SCOPES: readonly Scope[] = ["admin", "client"];
@@ -70,6 +72,7 @@ const sessionSchema = z.object({
   lastSeenAt: z.number(),
   expiresAt: z.number(),
   userId: z.string().max(256).optional(),
+  momoBinding: enrolledCloudPairingSchema.optional(),
   email: z.string().max(320).optional(),
   /** `portal`: set only by the internal verified-portal issuance path. `team`: the Admin's signed member claim on a
    * Team Cloud. Never by email or pairing input. */
@@ -111,7 +114,21 @@ export interface PublicSession {
   person?: string;
 }
 
+export interface CloudSessionSubject {
+  kind: "session" | "pairing";
+  id: string;
+  claim: EnrolledCloudPairing;
+  role?: TeamRole;
+}
+
+export interface CloudSessionAuthority {
+  authorize(claim: EnrolledCloudPairing, role?: TeamRole): Promise<boolean>;
+  allows(claim: EnrolledCloudPairing, role?: TeamRole): boolean;
+  renewable(claim: EnrolledCloudPairing, role?: TeamRole): boolean;
+}
+
 export interface PairingCode {
+  momoBinding?: EnrolledCloudPairing;
   id: string;
   codeHash: string;
   credentialHash: string;
@@ -137,6 +154,8 @@ export interface PublicPairing {
   createdAt: number;
   expiresAt: number;
 }
+
+export type ExchangeInput = { code: string; label: string; source: string; fallbackLabel?: string; attemptId?: string; browser?: boolean };
 
 export type ExchangeResult =
   | { ok: true; token: string; session: PublicSession }
@@ -243,6 +262,7 @@ export class SessionRegistry {
   private codeFailures: Failures = new Map();
   private replays: Array<{ codeHash: string; attemptId: string; browser: boolean; result: ExchangeResult; expiresAt: number }> = [];
   private readonly onRevoked = new Set<(sessionId: string) => void>();
+  private readonly onFenced = new Set<(sessionId: string) => void>();
   private readonly onIssued = new Set<(session: Pick<SessionRecord, "id" | "scopes" | "email" | "teamRole" | "membershipAuthority">) => void>();
   private lastSeenWrites = new Map<string, number>();
   private readonly now: () => number;
@@ -251,6 +271,7 @@ export class SessionRegistry {
   private closed = false;
   private adminOnly: UserError | null = null;
   private membershipCheckedAt = -Infinity;
+  private cloudAuthority: CloudSessionAuthority | null = null;
 
   // No parameter properties: Node's strip-only TypeScript mode only erases types.
   constructor(options: SessionStoreOptions) {
@@ -279,7 +300,7 @@ export class SessionRegistry {
       return;
     }
     const parsed = fileSchema.safeParse(raw);
-    if (parsed.success) this.sessions = parsed.data.sessions.filter(session => restoreAccounts || (session.email === undefined && session.userId === undefined));
+    if (parsed.success) this.sessions = parsed.data.sessions.filter(session => restoreAccounts || (session.email === undefined && session.userId === undefined && session.momoBinding === undefined));
   }
 
   private syncDirectory(): void {
@@ -346,6 +367,11 @@ export class SessionRegistry {
     return () => this.onRevoked.delete(listener);
   }
 
+  onSessionFenced(listener: (sessionId: string) => void): () => void {
+    this.onFenced.add(listener);
+    return () => this.onFenced.delete(listener);
+  }
+
   private forget(sessionId: string): void {
     this.lastSeenWrites.delete(sessionId);
     for (const [hash, ticket] of this.tickets) if (ticket.sessionId === sessionId) this.tickets.delete(hash);
@@ -368,15 +394,87 @@ export class SessionRegistry {
     }
   }
 
-  openPairing(input: { scopes?: Scope[]; label?: string; ttlMs?: number; tokenTtlMs?: number; browser?: boolean; owner?: string; member?: TeamMember; memberCheckedAt?: number } = {}): { id: string; code: string; credential: string; expiresAt: number } {
+  configureCloudEnrollment(authority: CloudSessionAuthority): void {
+    if (this.cloudAuthority) throw new Error("Cloud session authority is already configured");
+    this.cloudAuthority = authority;
+  }
+
+  cloudEnrolled(): boolean { return this.cloudAuthority !== null; }
+
+  private cloudAllowed(record: Pick<SessionRecord, "momoBinding" | "teamRole">): boolean {
+    if (!this.cloudAuthority) return record.momoBinding === undefined;
+    return Boolean(record.momoBinding && this.cloudAuthority.allows(record.momoBinding, record.teamRole));
+  }
+
+  async authorizeCloudSession(id: string): Promise<boolean> {
+    const record = this.record(id);
+    if (!record) return false;
+    if (!this.cloudAuthority) return !record.momoBinding;
+    if (!record.momoBinding) return false;
+    const claim = { ...record.momoBinding };
+    try {
+      return await this.cloudAuthority.authorize(claim, record.teamRole) && this.record(id) === record && sameCloudPairing(claim, record.momoBinding);
+    } catch { return false; }
+  }
+
+  cloudSubjects(): CloudSessionSubject[] {
+    this.prune();
+    return [
+      ...this.sessions.flatMap(s => s.momoBinding ? [{ kind: "session" as const, id: s.id, claim: { ...s.momoBinding }, ...(s.teamRole ? { role: s.teamRole } : {}) }] : []),
+      ...this.pairings.flatMap(p => p.momoBinding ? [{ kind: "pairing" as const, id: p.id, claim: { ...p.momoBinding }, ...(p.member ? { role: p.member.role } : {}) }] : []),
+    ];
+  }
+
+  clearLegacyCloudSessions(): void {
+    this.pairings = this.pairings.filter(p => p.momoBinding);
+    for (const record of this.sessions) if (!record.momoBinding) this.revoke(record.id);
+  }
+
+  fenceCloudSessions(bindingId: string): void {
+    for (const record of this.sessions) {
+      if (record.momoBinding?.bindingId !== bindingId) continue;
+      for (const [hash, ticket] of this.tickets) if (ticket.sessionId === record.id) this.tickets.delete(hash);
+      for (const listener of this.onFenced) listener(record.id);
+    }
+  }
+
+  reconcileCloudSubject(subject: CloudSessionSubject, accessEpoch: number, allowed: boolean): void {
+    const record = subject.kind === "session" ? this.sessions.find(s => s.id === subject.id) : this.pairings.find(p => p.id === subject.id);
+    if (!record?.momoBinding || !sameCloudPairing(record.momoBinding, subject.claim)) return;
+    if (!allowed) {
+      if (subject.kind === "session") this.revoke(subject.id); else this.cancelPairing(subject.id);
+      return;
+    }
+    record.momoBinding = { ...record.momoBinding, accessEpoch };
+    if (subject.kind === "session") {
+      const session = record as SessionRecord, now = this.now();
+      if (session.teamRole && !session.token && !session.moveIn) {
+        session.vouchedAt = now;
+        session.expiresAt = Math.max(session.expiresAt, Math.min(teamSessionExpiresAt(now, session.createdAt + SESSION_MAX_AGE_MS), session.lastSeenAt + TEAM_ACTIVE_MS));
+      }
+      this.persist();
+    }
+  }
+
+  revokeCloudSessions(bindingId?: string): void {
+    for (const subject of this.cloudSubjects()) {
+      if (bindingId && subject.claim.bindingId !== bindingId) continue;
+      this.reconcileCloudSubject(subject, subject.claim.accessEpoch, false);
+    }
+  }
+
+  openPairing(input: { momoBinding?: EnrolledCloudPairing; scopes?: Scope[]; label?: string; ttlMs?: number; tokenTtlMs?: number; browser?: boolean; owner?: string; member?: TeamMember; memberCheckedAt?: number } = {}): { id: string; code: string; credential: string; expiresAt: number } {
     this.prune();
     const now = this.now();
+    const momoBinding = input.momoBinding === undefined ? undefined : enrolledCloudPairingSchema.parse(input.momoBinding);
+    if (!this.cloudAllowed({ momoBinding, teamRole: input.member?.role })) throw Object.assign(new Error("A current Cloud account grant is required"), { status: 403 });
     const code = generatePairingCode();
     const credential = generatePairingCredential();
     const scopes = input.scopes?.length ? [...new Set(input.scopes)] : [...SCOPES];
     this.refusePersonal(scopes);
     const pairing: PairingCode = {
       id: randomUUID(),
+      ...(momoBinding ? { momoBinding } : {}),
       codeHash: sha256(code),
       credentialHash: sha256(credential),
       scopes,
@@ -402,7 +500,22 @@ export class SessionRegistry {
     if (!isPairingCredential(credential)) return null;
     const presented = sha256(credential);
     const pairing = this.pairings.find((p) => p.browser === true && sameDigest(p.credentialHash, presented));
-    return pairing ? { owner: pairing.owner ?? null, expiresAt: pairing.expiresAt } : null;
+    return pairing && !pairing.momoBinding && !this.cloudAuthority ? { owner: pairing.owner ?? null, expiresAt: pairing.expiresAt } : null;
+  }
+
+  async previewBrowserSignInAuthorized(credential: string): Promise<{ owner: string | null; expiresAt: number } | null> {
+    this.prune();
+    if (!isPairingCredential(credential)) return null;
+    const pairing = this.pairings.find(p => p.browser && sameDigest(p.credentialHash, sha256(credential)));
+    if (!pairing) return null;
+    if (!pairing.momoBinding) return this.cloudAuthority ? null : this.previewBrowserSignIn(credential);
+    const claim = { ...pairing.momoBinding };
+    try {
+      if (!await this.cloudAuthority?.authorize(claim, pairing.member?.role)) return null;
+    } catch { return null; }
+    this.prune();
+    return this.pairings.includes(pairing) && sameCloudPairing(claim, pairing.momoBinding) && this.cloudAllowed({ momoBinding: claim, teamRole: pairing.member?.role })
+      ? { owner: pairing.owner ?? null, expiresAt: pairing.expiresAt } : null;
   }
 
   cancelPairing(id: string): boolean {
@@ -448,7 +561,30 @@ export class SessionRegistry {
     this.codeFailures.delete(UNNAMED_SOURCES);
   }
 
-  exchange(input: { code: string; label: string; source: string; fallbackLabel?: string; attemptId?: string; browser?: boolean }): ExchangeResult {
+  exchange(input: ExchangeInput): ExchangeResult { return this.exchangeChecked(input); }
+
+  async exchangeAuthorized(input: ExchangeInput): Promise<ExchangeResult> {
+    this.prune();
+    const read = readPairingInput(input.code);
+    if (read.kind !== "code" && read.kind !== "credential") return this.exchange(input);
+    const digest = sha256(read.kind === "credential" ? read.credential : read.code);
+    const pairing = this.pairings.find(p => (p.browser === true) === (input.browser === true) && (sameDigest(p.credentialHash, digest) || (!p.browser && sameDigest(p.codeHash, digest))));
+    const replay = input.attemptId ? this.replays.find(r => r.attemptId === input.attemptId && r.browser === (input.browser === true) && sameDigest(r.codeHash, digest)) : undefined;
+    const replaySession = replay?.result.ok ? replay.result.session.id : undefined;
+    const session = replaySession ? this.sessions.find(s => s.id === replaySession) : undefined;
+    const claim = pairing?.momoBinding ?? session?.momoBinding;
+    if (!claim) return this.exchange(input);
+    const captured = { ...claim }, role = pairing?.member?.role ?? session?.teamRole;
+    try {
+      if (!await this.cloudAuthority?.authorize(captured, role)) return this.cloudPairingRefused();
+    } catch { return this.cloudPairingRefused(); }
+    if (!sameCloudPairing(captured, claim) || !this.cloudAllowed({ momoBinding: claim, teamRole: role })) return this.cloudPairingRefused();
+    return this.exchangeChecked(input, pairing?.id ?? session?.id);
+  }
+
+  private cloudPairingRefused(): ExchangeResult { return { ok: false, status: 401, code: "pairing_code_wrong", ...userError("serverError.pair.codeWrong") }; }
+
+  private exchangeChecked(input: ExchangeInput, authorizedId?: string): ExchangeResult {
     this.prune();
     const now = this.now();
     const read = readPairingInput(input.code);
@@ -458,7 +594,12 @@ export class SessionRegistry {
     const browser = input.browser === true;
     const attemptId = typeof input.attemptId === "string" && /^[\w-]{8,64}$/.test(input.attemptId) ? input.attemptId : null;
     const replay = attemptId ? this.replays.find((r) => r.attemptId === attemptId && r.browser === browser && sameDigest(r.codeHash, presented)) : undefined;
-    if (replay) return replay.result;
+    if (replay) {
+      if (!replay.result.ok) return replay.result;
+      const session = this.record(replay.result.session.id);
+      if (!session || (session.momoBinding && authorizedId !== session.id)) return this.cloudPairingRefused();
+      return replay.result;
+    }
     const unnamed = unnamedSource(input.source);
     const lock = unnamed ? { locked: false, retryAfterMs: 0 } : this.lockState(this.codeFailures, input.source);
     if (lock.locked) {
@@ -472,6 +613,8 @@ export class SessionRegistry {
       else this.recordFailure(this.codeFailures, PAIRING_LOCKOUT, input.source);
       return { ok: false, status: 401, code: "pairing_code_wrong", ...userError("serverError.pair.codeWrong") };
     }
+    const candidate = this.pairings[index]!;
+    if ((candidate.momoBinding && authorizedId !== candidate.id) || !this.cloudAllowed({ momoBinding: candidate.momoBinding, teamRole: candidate.member?.role })) return this.cloudPairingRefused();
     const [pairing] = this.pairings.splice(index, 1);
     this.codeFailures.delete(input.source);
     if (this.personal(pairing.scopes)) return { ok: false, status: 403, code: "cloud_personal", ...this.adminOnly! };
@@ -480,6 +623,7 @@ export class SessionRegistry {
     const record: SessionRecord = {
       id: randomUUID(),
       tokenHash: sha256(token),
+      ...(pairing.momoBinding ? { momoBinding: { ...pairing.momoBinding } } : {}),
       label: (deviceLabel(input.label) || deviceLabel(pairing.label) || deviceLabel(input.fallbackLabel) || "Unnamed device").slice(0, 80),
       scopes: [...pairing.scopes],
       createdAt: now,
@@ -490,7 +634,7 @@ export class SessionRegistry {
       ...(pairing.member ? { email: pairing.member.email, teamRole: pairing.member.role, membershipAuthority: "team" as const } : {}),
       ...(pairing.member && pairing.memberCheckedAt !== undefined ? { memberCheckedAt: pairing.memberCheckedAt } : {}),
     };
-    if (pairing.member && pairing.memberCheckedAt === undefined) this.memberChecked(pairing.member, now);
+    if (pairing.member && pairing.memberCheckedAt === undefined && !pairing.momoBinding) this.memberChecked(pairing.member, now);
     this.sessions.push(record);
     this.lastSeenWrites.set(record.id, now);
     this.persist();
@@ -504,7 +648,7 @@ export class SessionRegistry {
    * One whose role changed since is left to end. */
   private memberChecked(member: TeamMember, now: number): void {
     for (const session of this.sessions) {
-      if (session.memberCheckedAt === undefined || session.membershipAuthority !== "team" || session.email !== member.email || session.teamRole !== member.role || session.expiresAt <= now) continue;
+      if (session.momoBinding || session.memberCheckedAt === undefined || session.membershipAuthority !== "team" || session.email !== member.email || session.teamRole !== member.role || session.expiresAt <= now) continue;
       session.memberCheckedAt = now;
       session.expiresAt = Math.max(session.expiresAt, teamSessionExpiresAt(now, Math.min(now + SESSION_TTL_MS, session.createdAt + SESSION_MAX_AGE_MS)));
     }
@@ -524,7 +668,7 @@ export class SessionRegistry {
 
   /** A team session the roster check may keep: live, used within the last hour, and not a token or a move-in sign-in. */
   private vouchable(session: SessionRecord, now: number): boolean {
-    return session.membershipAuthority === "team" && Boolean(session.email) && !session.token && !session.moveIn
+    return !session.momoBinding && session.membershipAuthority === "team" && Boolean(session.email) && !session.token && !session.moveIn
       && session.expiresAt > now && now - session.lastSeenAt <= TEAM_ACTIVE_MS;
   }
 
@@ -551,11 +695,13 @@ export class SessionRegistry {
 
   /** The one sign-in that moves `bot` in for this team member, as long-lived as their own team session. Only the caller's
    * own team session may ask for it (server/team-move-in.ts). */
-  issueMoveIn(input: { label: string; email: string; teamRole: TeamRole; bot: string }): { token: string; session: PublicSession } {
+  issueMoveIn(input: { label: string; email: string; teamRole: TeamRole; bot: string; momoBinding?: EnrolledCloudPairing }): { token: string; session: PublicSession } {
     this.prune();
+    if (!this.cloudAllowed({ momoBinding: input.momoBinding, teamRole: input.teamRole })) throw Object.assign(new Error("A current Cloud account grant is required"), { status: 403 });
     const now = this.now();
     const token = `omb_sess_${randomBytes(32).toString("base64url")}`;
     const record: SessionRecord = {
+      ...(input.momoBinding ? { momoBinding: { ...input.momoBinding } } : {}),
       id: randomUUID(), tokenHash: sha256(token), label: (deviceLabel(input.label) || "Moving a bot in").slice(0, 80), scopes: ["admin", "client"],
       createdAt: now, lastSeenAt: now, expiresAt: teamSessionExpiresAt(now, now + SESSION_TTL_MS),
       email: input.email, teamRole: input.teamRole, membershipAuthority: "team", moveIn: input.bot,
@@ -585,6 +731,7 @@ export class SessionRegistry {
 
   private issueAccount(input: { label: string; scopes: Scope[]; userId?: string; email?: string }, membershipAuthority?: "portal"): { token: string; session: PublicSession } {
     this.refusePersonal(input.scopes);
+    if (this.cloudAuthority) throw Object.assign(new Error("Cloud sign-in requires a platform account grant"), { status: 403 });
     this.prune();
     const now = this.now();
     const token = `omb_sess_${randomBytes(32).toString("base64url")}`;
@@ -670,7 +817,7 @@ export class SessionRegistry {
     const hash = sha256(token);
     const now = this.now();
     const record = this.sessions.find((s) => sameDigest(s.tokenHash, hash));
-    if (!record || record.expiresAt <= now || this.personal(record.scopes)) return null;
+    if (!record || record.expiresAt <= now || this.personal(record.scopes) || !this.cloudAllowed(record)) return null;
     const lastWrite = this.lastSeenWrites.get(record.id) ?? 0;
     if (now - lastWrite >= LAST_SEEN_WRITE_INTERVAL_MS) {
       record.lastSeenAt = now;
@@ -685,7 +832,8 @@ export class SessionRegistry {
     this.recheckMembership();
     const record = this.sessions.find((s) => s.id === sessionId);
     const now = this.now();
-    if (!record || record.expiresAt <= now || record.token) return false;
+    if (!record || record.expiresAt <= now || record.token || !this.cloudAllowed(record)) return false;
+    if (record.momoBinding && !this.cloudAuthority?.renewable(record.momoBinding, record.teamRole)) return false;
     if (record.expiresAt - now > SESSION_RENEW_WHEN_LEFT_MS) return false;
     const proposed = Math.min(now + SESSION_TTL_MS, record.createdAt + SESSION_MAX_AGE_MS);
     const next = record.membershipAuthority === "team" ? teamSessionExpiresAt(Math.max(record.memberCheckedAt ?? record.createdAt, record.vouchedAt ?? 0), proposed) : proposed;
@@ -699,13 +847,22 @@ export class SessionRegistry {
 
   isLive(sessionId: string): boolean {
     this.prune();
-    return this.sessions.some((s) => s.id === sessionId && !this.personal(s.scopes));
+    return this.sessions.some((s) => s.id === sessionId && !this.personal(s.scopes) && this.cloudAllowed(s));
   }
 
   /** A live session by id: what a paired phone with no stream open may still be shown (server/phone-push.ts). */
   record(sessionId: string): SessionRecord | null {
     this.prune();
-    return this.sessions.find((s) => s.id === sessionId && s.expiresAt > this.now() && !this.personal(s.scopes)) ?? null;
+    return this.sessions.find((s) => s.id === sessionId && s.expiresAt > this.now() && !this.personal(s.scopes) && this.cloudAllowed(s)) ?? null;
+  }
+
+  portalSessions(): ReadonlyArray<{ id: string; email: string; grant: string; scopes: readonly Scope[] }> {
+    this.prune();
+    return this.sessions.flatMap(session => {
+      if (session.membershipAuthority !== "portal" || !session.email || !session.userId?.startsWith("portal:") || this.personal(session.scopes)) return [];
+      const grant = session.userId.slice(7);
+      return /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(grant) ? [{ id: session.id, email: session.email, grant, scopes: [...session.scopes] }] : [];
+    });
   }
 
   /** `personName` names each device's person (server/index.ts sessionPersonName), so the device list can lead with it. */
@@ -717,7 +874,7 @@ export class SessionRegistry {
   /** The stored digest of each live bearer session among `ids`: the phone relay derives a phone's keys from it. */
   bearerDigests(ids: ReadonlySet<string>): Array<{ id: string; tokenHash: string }> {
     this.prune();
-    return this.sessions.filter((s) => ids.has(s.id) && !s.cookieOnly && !this.personal(s.scopes)).map((s) => ({ id: s.id, tokenHash: s.tokenHash }));
+    return this.sessions.filter((s) => ids.has(s.id) && !s.cookieOnly && !this.personal(s.scopes) && this.cloudAllowed(s)).map((s) => ({ id: s.id, tokenHash: s.tokenHash }));
   }
 
   /** The credential digests of the newest open pairing windows a device may redeem (never a browser sign-in's). */
@@ -729,7 +886,7 @@ export class SessionRegistry {
   /** The live sessions a Team Cloud member's own codes opened: their phones. Never an Admin-signed pairing (an app). */
   memberPhones(): PublicSession[] {
     this.prune();
-    return this.sessions.filter((s) => s.membershipAuthority === "team" && s.memberCheckedAt !== undefined).map((record) => publicSession(record));
+    return this.sessions.filter((s) => s.membershipAuthority === "team" && s.memberCheckedAt !== undefined && this.cloudAllowed(s)).map((record) => publicSession(record));
   }
 
   /** Every code a member made for a phone stops working, and every phone such a code opened signs out. Never an Admin-signed pairing (an app). */
@@ -806,6 +963,6 @@ export class SessionRegistry {
     this.tickets.delete(hash);
     const now = this.now();
     const record = this.sessions.find((s) => s.id === entry.sessionId);
-    return record && record.expiresAt > now && !this.personal(record.scopes) ? record : null;
+    return record && record.expiresAt > now && !this.personal(record.scopes) && this.cloudAllowed(record) ? record : null;
   }
 }

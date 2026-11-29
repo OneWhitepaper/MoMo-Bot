@@ -30,15 +30,15 @@ export interface TeamPhone {
 
 export interface TeamPhoneRouteDeps {
   team: CloudTeam | null;
-  sessions: Pick<SessionRegistry, "openPairing" | "isLive" | "memberPhones" | "revoke">;
+  sessions: Pick<SessionRegistry, "openPairing" | "isLive" | "memberPhones" | "revoke"> & Partial<Pick<SessionRegistry, "authorizeCloudSession">>;
   /** The address a phone reaches this server at, for the code's link; null when it has none. */
   publicBase(req: IncomingMessage, auth: RequestAuth): string | null;
 }
 
 /** The member a team session was opened for, and when the Admin last vouched for them; null for any other session. */
-export function sessionMember(session: Pick<SessionRecord, "membershipAuthority" | "email" | "teamRole" | "createdAt" | "memberCheckedAt">): { member: TeamMember; checkedAt: number } | null {
+export function sessionMember(session: Pick<SessionRecord, "membershipAuthority" | "email" | "teamRole" | "createdAt" | "memberCheckedAt" | "vouchedAt">): { member: TeamMember; checkedAt: number } | null {
   if (session.membershipAuthority !== "team" || !session.email || !session.teamRole) return null;
-  return { member: { email: session.email, role: session.teamRole }, checkedAt: session.memberCheckedAt ?? session.createdAt };
+  return { member: { email: session.email, role: session.teamRole }, checkedAt: Math.max(session.memberCheckedAt ?? session.createdAt, session.vouchedAt ?? 0) };
 }
 
 /** The phones `viewer` may see and remove: an owner's or admin's, everyone's; a member's, their own. */
@@ -78,9 +78,10 @@ async function pairing(deps: TeamPhoneRouteDeps, { req, res, path, method, auth,
     return path === TEAM_PHONE_PAIRING_PATH ? json(res, 403, userError("serverError.team.signInFirst", { team: team.name })) : PASS;
   }
   if (!deps.sessions.isLive(auth.session.id)) return json(res, 401, userError("serverError.team.sessionEnded"));
+  if (auth.session.momoBinding && !await deps.sessions.authorizeCloudSession?.(auth.session.id)) return json(res, 401, userError("serverError.team.sessionEnded"));
   const scopes = teamRoleScopes(owner.member.role).filter((scope) => auth.scopes.includes(scope));
   if (!scopes.length) return json(res, 403, userError("serverError.team.signInFirst", { team: team.name }));
-  const opened = deps.sessions.openPairing({ scopes, label: PHONE_LABEL, member: owner.member, memberCheckedAt: owner.checkedAt });
+  const opened = deps.sessions.openPairing({ ...(auth.session.momoBinding ? { momoBinding: { ...auth.session.momoBinding } } : {}), scopes, label: PHONE_LABEL, member: owner.member, memberCheckedAt: owner.checkedAt });
   const base = deps.publicBase(req, auth);
   const code = formatPairingCode(opened.code);
   return json(res, 200, {

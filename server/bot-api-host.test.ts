@@ -325,7 +325,7 @@ describe("the Bot API door on the webhook receiver", () => {
     expect(await refused.json()).toEqual({ error: "This Cloud moved" });
   });
 
-  it("answers the licensed monthly spend limit with 429 and a Retry-After up to the next UTC month", async () => {
+  it("answers the workspace monthly spend limit with 429 and a Retry-After up to the next UTC month", async () => {
     const fake = fakeStore();
     const dir = mkdtempSync(join(tmpdir(), "omb-bot-api-budget-"));
     dirs.push(dir);
@@ -333,7 +333,7 @@ describe("the Bot API door on the webhook receiver", () => {
     await appendUsage(dir, { botId: "b1", botName: "b1", threadId: "t", instanceId: "claude", driverKind: "claudeAgent", model: "m", input: 1, output: 1, costUsd: 2, trigger: { kind: "owner" } });
     const host = createBotApiHost({
       store: fake.store, manager: new BotApiManager({ file: join(dir, "bot-api.json") }), waitMs: 5_000,
-      startTurn: async () => assertWithinBudget({ budgets: { monthlyUsd: 1 } }, dir, new Date(), () => true),
+      startTurn: async () => assertWithinBudget({ budgets: { monthlyUsd: 1 } }, dir, new Date(), true),
       threadBusy: () => false, canStart: () => true, canConfine: () => true, hooksBaseUrl: () => "https://x", manageRefusal: () => null,
     });
     const key = host.manager.enable("b1").key;

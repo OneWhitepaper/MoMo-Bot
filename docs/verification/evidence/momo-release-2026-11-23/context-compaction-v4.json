@@ -1,0 +1,529 @@
+{
+  "date": "2026-11-23",
+  "zone": "Asia/Shanghai",
+  "status": "passed",
+  "scope": "A07/E4: packaged self-hosted v4 harness compaction on direct Codex chats with a synthetic Codex app-server and a separate loopback OpenAI-compatible helper.",
+  "candidate": {
+    "directory": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+    "treeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "runtimeSha256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c",
+    "afterTreeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "filesUnchanged": true
+  },
+  "source": {
+    "path": "scripts/platform-release/budget-context-compaction.node-test.ts",
+    "fakePath": "server/testing/fake-codex-app-server.ts",
+    "testSha256": "b129e0f591e55efb3df2f5c970a6d31defcd8802760bcbb6ae4f96211a33ea41",
+    "ownerWrapperSha256": "a8bd0476e75addd3f269688411cda5ef2b7ba9ca5976c57d907c87c5438f07b4",
+    "fakeSha256": "0170608db1fd753fd4988761d2bb42a1102b334981f82041a2bb64f311257202"
+  },
+  "command": {
+    "argv": [
+      "node",
+      "--experimental-strip-types",
+      "--test",
+      "scripts/platform-release/budget-context-compaction.node-test.ts"
+    ],
+    "environment": {
+      "MOMO_VERIFY_COMPACTION_CANDIDATE": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+      "MOMO_VERIFY_COMPACTION_EXPECTED_TREE_SHA256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+      "MOMO_VERIFY_COMPACTION_EXPECTED_ENTRY_SHA256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c"
+    },
+    "node": "v24.13.0",
+    "exitCode": 0
+  },
+  "run": {
+    "startedAt": "2026-11-22T23:35:08.644Z",
+    "finishedAt": "2026-11-22T23:35:21.984Z",
+    "node": "v24.13.0"
+  },
+  "repeatRunsOfFinalFixture": [
+    {
+      "startedAt": "2026-11-22T23:33:03.601Z",
+      "finishedAt": "2026-11-22T23:33:17.276Z",
+      "node": "v24.13.0"
+    },
+    {
+      "startedAt": "2026-11-22T23:35:08.644Z",
+      "finishedAt": "2026-11-22T23:35:21.984Z",
+      "node": "v24.13.0"
+    }
+  ],
+  "settings": {
+    "compactAt": 1,
+    "warmSummaryTimeScale": 0.04,
+    "initialCapUsd": 0.015,
+    "closedCapUsd": 0.009,
+    "raisedCapUsd": 0.04
+  },
+  "stages": [
+    {
+      "stage": "three exchanges qualify for idle compaction below the cap",
+      "budget": {
+        "month": "2026-11",
+        "monthlyUsd": 0.015,
+        "spentUsd": 0.009000000000000001,
+        "percent": 60,
+        "warnAtPercent": 80,
+        "warn": false,
+        "exceeded": false
+      },
+      "calls": 0
+    },
+    {
+      "stage": "cap closes before the pending timer fires",
+      "budget": {
+        "month": "2026-11",
+        "monthlyUsd": 0.009,
+        "spentUsd": 0.009000000000000001,
+        "percent": 100,
+        "warnAtPercent": 80,
+        "warn": true,
+        "exceeded": true
+      },
+      "calls": 0
+    },
+    {
+      "stage": "previously scheduled fold keeps excerpts at the cap without provider usage",
+      "budget": {
+        "month": "2026-11",
+        "monthlyUsd": 0.009,
+        "spentUsd": 0.009000000000000001,
+        "percent": 100,
+        "warnAtPercent": 80,
+        "warn": true,
+        "exceeded": true
+      },
+      "calls": 0,
+      "fold": {
+        "firstKeptId": "43659e3e-6afe-48a9-addc-845ea1bf8572",
+        "foldedThroughId": "fc1eaeee-7323-41e2-87a7-135a8d6baca0",
+        "tokensBefore": 7,
+        "by": "harness",
+        "format": "excerpt",
+        "summarySha256": "13d0f23567b1723350d37142efee1af10e129c0d1e5290bf62f6eface9ae6974"
+      },
+      "manual": {
+        "status": 409,
+        "error": "this workspace has reached its monthly spend limit of $0.009 — an admin can raise it under Settings → Spending"
+      },
+      "chat": {
+        "status": 409,
+        "error": "this workspace has reached its monthly spend limit of $0.009 — an admin can raise it under Settings → Spending",
+        "code": "spend_cap"
+      }
+    },
+    {
+      "stage": "restart preserves the cap, the fold and the original ledger",
+      "budget": {
+        "month": "2026-11",
+        "monthlyUsd": 0.009,
+        "spentUsd": 0.009000000000000001,
+        "percent": 100,
+        "warnAtPercent": 80,
+        "warn": true,
+        "exceeded": true
+      },
+      "manual": {
+        "status": 409,
+        "error": "this workspace has reached its monthly spend limit of $0.009 — an admin can raise it under Settings → Spending"
+      },
+      "calls": 0
+    },
+    {
+      "stage": "restart keeps excerpts and a raised limit lets the next turn replay them",
+      "budget": {
+        "month": "2026-11",
+        "monthlyUsd": 0.04,
+        "spentUsd": 0.012,
+        "percent": 30,
+        "warnAtPercent": 80,
+        "warn": false,
+        "exceeded": false
+      },
+      "calls": 0,
+      "replaySha256": "750282cccd2a1188c90e7ca1b671567cf08109f7b0d9278396279470115f2087",
+      "excerptId": "f3d4101b-5f49-4cf3-be1b-4ac9f9b03011",
+      "retainedTranscript": true
+    },
+    {
+      "stage": "automatic turn-time compaction calls the helper below cap and replays the resulting summary",
+      "budget": {
+        "month": "2026-11",
+        "monthlyUsd": 0.04,
+        "spentUsd": 0.034,
+        "percent": 85,
+        "warnAtPercent": 80,
+        "warn": true,
+        "exceeded": false
+      },
+      "calls": 1,
+      "fold": {
+        "firstKeptId": "ebf9f295-e470-4090-9fd2-76eccf0838fb",
+        "foldedThroughId": "5d5150cf-fd04-4b42-ab82-f6330cbb0bdf",
+        "tokensBefore": 7,
+        "by": "harness",
+        "format": "model-and-excerpt",
+        "summarySha256": "5fb58896fcc75bcb69c1549d5c92a7162f4365b0cf32a8c8ced411ad0ed407d2"
+      },
+      "replaySha256": "0df271a161ef7f74b4be12a206409fec81ebefd81013cf9e721e918b0197fbb5"
+    }
+  ],
+  "helperRequests": [
+    {
+      "accepted": true,
+      "model": "momo-context-compaction-helper",
+      "stream": false,
+      "toolsPresent": false,
+      "roles": [
+        "user"
+      ],
+      "promptSha256": "ee4b5346ea2b7679f50612b09b7b8be846b565de13069f1f7190c134e92d3d4d"
+    }
+  ],
+  "ownerTurns": 8,
+  "ledger": [
+    {
+      "botId": "b3439651-3265-403d-bbe1-521d6ee95873",
+      "threadId": "fa398b54-7f1f-4552-b7de-e9a4b86a9610",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "b3439651-3265-403d-bbe1-521d6ee95873",
+      "threadId": "fa398b54-7f1f-4552-b7de-e9a4b86a9610",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "b3439651-3265-403d-bbe1-521d6ee95873",
+      "threadId": "fa398b54-7f1f-4552-b7de-e9a4b86a9610",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "b3439651-3265-403d-bbe1-521d6ee95873",
+      "threadId": "fa398b54-7f1f-4552-b7de-e9a4b86a9610",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "a730ec71-8227-4e09-8661-4db3715ee28d",
+      "threadId": "0b37174c-62e3-47e4-b087-59b21313944b",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "a730ec71-8227-4e09-8661-4db3715ee28d",
+      "threadId": "0b37174c-62e3-47e4-b087-59b21313944b",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "a730ec71-8227-4e09-8661-4db3715ee28d",
+      "threadId": "0b37174c-62e3-47e4-b087-59b21313944b",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    },
+    {
+      "botId": "a730ec71-8227-4e09-8661-4db3715ee28d",
+      "threadId": "compaction-44bc2bb7-098c-400a-bbbc-ccbb2b503528",
+      "instanceId": "one-off-helper",
+      "driverKind": "openai-compat",
+      "model": "momo-context-compaction-helper",
+      "input": 30,
+      "output": 5,
+      "cachedInput": 2,
+      "costUsd": 0.01,
+      "costSource": "reported",
+      "trigger": {
+        "kind": "helper",
+        "botId": "a730ec71-8227-4e09-8661-4db3715ee28d",
+        "job": "compaction"
+      }
+    },
+    {
+      "botId": "a730ec71-8227-4e09-8661-4db3715ee28d",
+      "threadId": "0b37174c-62e3-47e4-b087-59b21313944b",
+      "instanceId": "codex-owner",
+      "driverKind": "codex",
+      "model": "gpt-fake-default",
+      "input": 7,
+      "output": 3,
+      "cachedInput": 4,
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      }
+    }
+  ],
+  "ledgerTotalUsd": 0.034,
+  "cleanup": {
+    "checkedAt": "2026-11-22T23:37:27.413259+00:00",
+    "pids": [
+      {
+        "pid": 45558,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45614,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45568,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45576,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45579,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45581,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45592,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45594,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45623,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45630,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45633,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45636,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45640,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45642,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45649,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45651,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45654,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 45661,
+        "errno": "ESRCH"
+      }
+    ],
+    "ports": [
+      {
+        "port": 20022,
+        "errno": "ECONNREFUSED"
+      },
+      {
+        "port": 20023,
+        "errno": "ECONNREFUSED"
+      },
+      {
+        "port": 64694,
+        "errno": "ECONNREFUSED"
+      }
+    ],
+    "fixtureRoot": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-compaction-fixture-rHISFe",
+    "fixtureRootErrno": "ENOENT",
+    "errors": []
+  },
+  "runtimeProcesses": [
+    {
+      "pid": 45558,
+      "code": 0,
+      "signal": null,
+      "exitObserved": true,
+      "closed": true,
+      "timedOut": false,
+      "spawnError": null,
+      "streamError": null,
+      "outputOverflow": false,
+      "outputBytes": 1368,
+      "retainedBytes": 1368,
+      "forcedPipeClose": false,
+      "signalsSent": [
+        "SIGTERM"
+      ],
+      "signalErrors": []
+    },
+    {
+      "pid": 45614,
+      "code": 0,
+      "signal": null,
+      "exitObserved": true,
+      "closed": true,
+      "timedOut": false,
+      "spawnError": null,
+      "streamError": null,
+      "outputOverflow": false,
+      "outputBytes": 1553,
+      "retainedBytes": 1553,
+      "forcedPipeClose": false,
+      "signalsSent": [
+        "SIGTERM"
+      ],
+      "signalErrors": []
+    }
+  ],
+  "codexProcesses": [
+    {
+      "pid": 45568,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45576,
+      "operation": "--version"
+    },
+    {
+      "pid": 45579,
+      "operation": "login"
+    },
+    {
+      "pid": 45581,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45592,
+      "operation": "login"
+    },
+    {
+      "pid": 45594,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45623,
+      "operation": "--version"
+    },
+    {
+      "pid": 45630,
+      "operation": "login"
+    },
+    {
+      "pid": 45633,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45636,
+      "operation": "--version"
+    },
+    {
+      "pid": 45640,
+      "operation": "login"
+    },
+    {
+      "pid": 45642,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45649,
+      "operation": "login"
+    },
+    {
+      "pid": 45651,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45654,
+      "operation": "app-server"
+    },
+    {
+      "pid": 45661,
+      "operation": "app-server"
+    }
+  ],
+  "focusedSourceVerification": {
+    "unitChecksPassed": 131,
+    "isolatedAutomaticFoldChecksPassed": 1,
+    "targetedOxlintExit": 0,
+    "targetedTypeScriptExit": 0
+  }
+}

@@ -7,6 +7,7 @@ import { boundRetentionDays, decisionsCsv, readDecisionRange, readDecisions, typ
 import { doctorSummary } from "../doctor/start.ts";
 import { flushNativeLog } from "../drivers/native.ts";
 import { editionForMembers, editionStatus, entitled } from "../enterprise.ts";
+import type { RuntimeCapabilities } from "../platform/capabilities.ts";
 import { reportableServerVersion } from "../environment.ts";
 import { fleetAvailable, fleetRequest, fleetSocketPath } from "../fleet-client.ts";
 import { noteKeyAccepted, noteKeyRejected } from "../key-rejections.ts";
@@ -27,6 +28,7 @@ export interface StatusRouteDeps {
   cfg: AppConfig;
   staticDir: string | null;
   sharedWorkspaceFullAccessEnabled(): boolean;
+  runtimeCapabilities: Pick<RuntimeCapabilities, "view">;
   adminActivityRecording(): boolean;
   configStatus(): ConfigStatus;
   broadcast(payload: Record<string, unknown>): void;
@@ -43,7 +45,7 @@ export interface StatusRouteDeps {
 
 export function createStatusRoutes(deps: StatusRouteDeps): RouteHandler {
   const {
-    store, cfg, staticDir: STATIC_DIR, sharedWorkspaceFullAccessEnabled, adminActivityRecording,
+    store, cfg, staticDir: STATIC_DIR, sharedWorkspaceFullAccessEnabled, runtimeCapabilities, adminActivityRecording,
     configStatus, broadcast, browserEngineInstall, browserEngineInstallError,
   } = deps;
   const version = reportableServerVersion();
@@ -84,12 +86,12 @@ export function createStatusRoutes(deps: StatusRouteDeps): RouteHandler {
       }
       return json(res, 202, { installing: true });
     }
-    // Admin scope plus the `admin` entitlement; the socket's own permissions decide whether this workspace may drive the agent.
     const fleetRoute = /^\/api\/fleet(?:\/(workspaces(?:\/([a-z0-9-]+)(?:\/(users|suspend|resume))?)?|upgrade))?$/.exec(path);
     if (fleetRoute) {
+      if (!auth.scopes.includes("admin")) return json(res, 403, { error: "Only an admin can manage workspaces." });
       if (!entitled("admin")) return json(res, 403, { error: "Workspaces need an enterprise licence with the admin feature." });
       const socket = fleetSocketPath();
-      if (!fleetAvailable(socket)) return json(res, 404, { error: "No fleet agent on this server. Run `openmausbot fleet init --domain … --operator <this user>` as root." });
+      if (!fleetAvailable(socket)) return json(res, 404, { error: "No fleet agent on this server. Run the MoMo fleet init command as root with --domain and --operator." });
       const [, resource, slug, sub] = fleetRoute;
       let forward: { method: string; path: string; body?: unknown } | null = null;
       if (method === "GET" && !resource) forward = { method: "GET", path: "/workspaces" };
@@ -106,11 +108,13 @@ export function createStatusRoutes(deps: StatusRouteDeps): RouteHandler {
         return json(res, 502, { error: error instanceof Error ? error.message : String(error) });
       }
     }
-
     if (method === "GET" && path === "/api/edition") {
-      // A member learns what is entitled; when the key lapses is for admins.
       const status = editionStatus();
       return json(res, 200, auth.scopes.includes("admin") ? status : editionForMembers(status));
+    }
+    if (method === "GET" && path === "/api/capabilities") {
+      res.setHeader("cache-control", "no-store");
+      return json(res, 200, runtimeCapabilities.view());
     }
     if (method === "GET" && path === "/api/brand") {
       return json(res, 200, loadBrand());

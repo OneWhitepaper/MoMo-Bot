@@ -1,4 +1,5 @@
 import { PRODUCT_REPOSITORY_URL, PRODUCT_URL_SCHEME } from "../../shared/product-brand";
+import { brand } from "./brand";
 
 export const APP_URL_SCHEME = PRODUCT_URL_SCHEME;
 export const UPSTREAM_NAME = "OpenMausBot";
@@ -6,6 +7,14 @@ export const APP_REPOSITORY = PRODUCT_REPOSITORY_URL;
 export const DOCS_URL = `${APP_REPOSITORY}/tree/main/docs`;
 export const DOCS_SOURCE = `${APP_REPOSITORY}/blob/main/docs`;
 export const HELP_CENTER_URL = DOCS_URL;
+export function helpCenterUrl(): string {
+  const value = brand().supportUrl;
+  if (!value) return HELP_CENTER_URL;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : HELP_CENTER_URL;
+  } catch { return HELP_CENTER_URL; }
+}
 export const APPROVAL_LEVELS_URL = `${DOCS_SOURCE}/approval-levels.md`;
 export const PASSKEY_HELP_URL = `${APP_REPOSITORY}/blob/main/apps/docs/content/docs/troubleshooting/google-sign-in-cloud-browser.mdx`;
 export const FEEDBACK_URL = `${APP_REPOSITORY}/issues`;

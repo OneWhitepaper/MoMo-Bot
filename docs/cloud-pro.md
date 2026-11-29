@@ -2505,9 +2505,21 @@ ends the move as before.
 
 ## Published image
 
-Every push to `main` and every release tag publishes the home machine image as
-`ghcr.io/milind-soni/openmausbot-cloud-home`, tagged `latest` (main only), `sha-<commit>` and the release tag.
-It is the `Dockerfile`'s `cloud-home` target for the same commit, with Grok and the current Claude Code and
-Codex installed. The Docker workflow's summary prints the digest. Set it in the Admin as
-`OMB_CLOUD_HOME_IMAGE=ghcr.io/milind-soni/openmausbot-cloud-home@sha256:…`; changing it rolls the new image
-out to existing machines one at a time, reverting automatically on a failed health check.
+This MoMo development work has not published a production Cloud home image.
+The local Docker workflow builds and checks candidates; it does not publish an
+image on every `main` push or release tag. Do not use an upstream image or a
+moving tag as a MoMo installation source.
+
+A publisher must first build the `Dockerfile`'s `cloud-home` target from the
+reviewed MoMo commit, complete the applicable deployment acceptance, and record
+the resulting registry reference and digest. Version, source commit, target
+platform and verification evidence belong in the same release record. Configure
+`OMB_CLOUD_HOME_IMAGE` only with that accepted `REGISTRY/IMAGE@sha256:DIGEST`.
+An example registry name or a local build does not establish a published image.
+Changing that setting is an explicit deployment action; publication, rollout and
+rollback must be verified separately for the actual deployment.
+
+The [isolated MoMo Cloud acceptance recipe](verification/momo-cloud-home-models.md) documents the account
+console handoff, machine/member revocation, native model delivery, Linux package
+boundary and deployment/rollback order. Its complete qualification is required
+before advertising an enrolled Cloud as ready.

@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-11-29T22:27:36.700776+00:00",
+  "run": {
+    "id": "5291ab67-2827-4287-94ee-2721377b0955",
+    "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+    "routineName": "读取专用样例资料并保存摘要（合成模型）",
+    "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+    "durationMinutes": 30,
+    "attachments": [],
+    "target": "bot",
+    "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+    "runOn": "maus",
+    "scheduledFor": 1795991164617,
+    "status": "failed",
+    "manual": false,
+    "triggerSource": "schedule",
+    "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+    "createdAt": 1795991164619,
+    "threadId": "323a3cc8-5b9c-4145-bf71-d13c74477d20",
+    "startedAt": 1795991164627,
+    "waitingSince": 1795991165331,
+    "workedMs": 549,
+    "waitedMs": 32404,
+    "error": "upstream HTTP 422: Synthetic sample read denied, failed, or invalid; no summary produced",
+    "finishedAt": 1795991197917,
+    "report": {
+      "state": "posted",
+      "threadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+      "messageId": "bb4179a8-457a-4c24-8709-05b13224f708"
+    }
+  },
+  "providerSha256": "56c3a0a2987690fd5a813c9ba6b9dca68c2ed20ebb086d175606c57a35c81e89",
+  "actualMcpReadSucceeded": true,
+  "expectedSourceSha256": "be6431b4f6c680a5b46da95295346b00fbb053fd4d585a2566d826bf04bdec02",
+  "rootCause": "Synthetic fixture parsed the inner MCP receipt directly, but the existing openai-chat adapter sends {ok, result: string}; source server/drivers/openai-chat.ts:883.",
+  "productCodeChanged": false
+}

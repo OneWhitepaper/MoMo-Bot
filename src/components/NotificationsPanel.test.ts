@@ -122,3 +122,28 @@ describe("postNotificationRead", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
+
+
+it("shows a workspace cost row without a bot filter entry and opens Usage", () => {
+  const entry = { kind: "spend" as const, scope: "workspace" as const, id: "cost", at: 1, read: true, title: "Monthly spend warning", body: "$0.06 of $0.10" };
+  expect(notificationBots([entry])).toEqual([]);
+  expect(notificationBotForAvatar(entry, state.bots)).toBeNull();
+  expect(notificationThreadName(entry, state)).toBeNull();
+  expect(filterNotifications([entry], ALL_BOTS)).toEqual([entry]);
+  expect(filterNotifications([entry], "b1")).toEqual([]);
+  const dispatch = vi.fn();
+  const rows: ReactElement<{ onOpen: () => void }>[] = [];
+  const walk = (node: ReactNode) => Children.forEach(node, (child) => {
+    if (!isValidElement<{ children?: ReactNode; onOpen?: () => void }>(child)) return;
+    if (child.props.onOpen) rows.push(child as ReactElement<{ onOpen: () => void }>);
+    walk(child.props.children);
+  });
+  const current = { ...initialState, notifications: [entry] };
+  function Capture() { walk(NotificationsPanel()); return null; }
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: { state: current, dispatch } as never }, createElement(Capture)));
+  rows[0]!.props.onOpen();
+  expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
+    { type: "toggleAppSettings", open: true, section: "usage" },
+    { type: "toggleNotifications", open: false },
+  ]);
+});

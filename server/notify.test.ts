@@ -194,3 +194,11 @@ describe("unaskedBotThread", () => {
     expect(unaskedBotThread(undefined, [])).toBe(false);
   });
 });
+
+
+it("builds a workspace spend alert with no conversation metadata", async () => {
+  const { buildWorkspaceSpendNotification } = await import("./notify.ts");
+  const text = { title: "Monthly spend warning", body: "$0.06 of $0.10 spent this month (2026-11).", botId: "private", botName: "Private", threadId: "private", message: "private content" };
+  expect(buildWorkspaceSpendNotification(text))
+    .toEqual({ kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10 spent this month (2026-11)." });
+});

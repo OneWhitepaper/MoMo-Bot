@@ -53,7 +53,8 @@ The API fixture launches the shared isolated server and fake engine. It uses
 `control-omb` for create, send, wait, edit and Stop. Its new manual operation is
 `POST /api/bots/:id/compact` with `{ "threadId": "owned-thread-id" }`; this uses
 normal turn admission, returns 202, and completes through that thread's ordinary
-busy/idle state. The route accepts no agent-written summary or file path.
+busy/idle state. At the spend cap it returns HTTP 409 with `code: "spend_cap"`,
+like a chat message. The route accepts no agent-written summary or file path.
 From 80% of a known window, the bot's 1:1 header shows the figure with a
 **Compact now** button that calls this route (hidden again once a compaction
 record is newer than the last reply).
@@ -105,8 +106,11 @@ the next turn starts small.
   - a message waiting in the queue;
   - a teammate working on this conversation's request, or one whose answer
     it awaits;
-  - a wait that fired and will carry on here;
-  - the workspace's spend limit reached.
+  - a wait that fired and will carry on here.
+
+  The workspace's spend limit prevents new warm summaries from being scheduled.
+  Before starting a Claude Code fork, the server checks the limit again. A
+  pending OpenMausBot fold can still write excerpts without a model call.
 
   It is retried, every 2 minutes for up to 50 minutes after the turn (the
   cache's life), while the bot is busy, memory is short, or one of the bot's

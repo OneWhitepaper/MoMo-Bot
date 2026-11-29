@@ -19,7 +19,7 @@ import { OWNERS, pageById, type SearchHit, type SettingsContext, type SettingsOw
 import { useUpdaterState } from "@/lib/updater";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { keySection, type KeyEntry } from "../keys/key-catalog";
-import { HELP_CENTER_URL, desktopAppVersion } from "@/lib/app-links";
+import { helpCenterUrl, desktopAppVersion } from "@/lib/app-links";
 
 export const NAV_ITEM = "relative flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg px-[9px] py-[7px] text-left text-[13px] leading-5 text-ink transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
@@ -69,7 +69,7 @@ export function useAppSubLine(desktop: boolean): string {
   const update = useUpdaterState();
   if (!desktop) return t("settings.scope.browser");
   if (update?.status === "downloaded") return t("settings.app.updateReadyLine", { version: desktopAppVersion() });
-  return t("settings.app.upToDateLine", { version: desktopAppVersion() });
+  return t("about.version", { version: desktopAppVersion() });
 }
 
 export function ownerLabel(owner: SettingsOwner, place: SettingsPlace, desktop: boolean): string {
@@ -248,7 +248,7 @@ function SearchResults({ ctx, place, hits, keyHits, onKey, query, onHit }: {
     return (
       <div data-settings-no-match="" className="flex flex-col items-center gap-1 px-2 py-6 text-center">
         <p className="text-[13px] leading-[18px] text-ink-secondary">{t("settings.noMatch", { query: query.trim() })}</p>
-        <a href={HELP_CENTER_URL} target="_blank" rel="noreferrer" className="text-[12px] leading-4 text-accent-text hover:underline">{t("settings.search.helpCenter")}</a>
+        <a href={helpCenterUrl()} target="_blank" rel="noreferrer" className="text-[12px] leading-4 text-accent-text hover:underline">{t("settings.search.helpCenter")}</a>
       </div>
     );
   }

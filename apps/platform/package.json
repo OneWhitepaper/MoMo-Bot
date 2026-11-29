@@ -1,0 +1,31 @@
+{
+  "name": "@momo/platform",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch --experimental-strip-types src/main.ts",
+    "start": "node --env-file-if-exists=.env --experimental-strip-types src/main.ts",
+    "migrate": "node --env-file-if-exists=.env --experimental-strip-types src/migrate-main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test --test-concurrency=1 test/*.test.ts",
+    "fixture": "node --experimental-strip-types scripts/fixture.ts"
+  },
+  "dependencies": {
+    "@momo/platform-contracts": "workspace:*",
+    "better-auth": "1.7.7",
+    "nodemailer": "10.3.1",
+    "openid-client": "6.9.1",
+    "pg": "8.16.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "@types/nodemailer": "^7.0.4",
+    "@types/pg": "^8.15.5",
+    "typescript": "7.0.2"
+  }
+}

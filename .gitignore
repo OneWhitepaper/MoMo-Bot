@@ -45,3 +45,14 @@ deploy/podman/.env
 deploy/podman/.env.*
 !deploy/podman/.env.example
 /.env
+/apps/console/.nuxt/
+/apps/console/.output/
+/apps/console/.env
+/apps/console/.env.*
+!/apps/console/.env.example
+/deploy/platform/.env
+/deploy/platform/.env.*
+!/deploy/platform/.env.example
+/apps/platform/.env
+/apps/platform/.env.*
+!/apps/platform/.env.example

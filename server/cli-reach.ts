@@ -1,6 +1,7 @@
 // How other devices reach a server `openmausbot serve` started, and the lines that say so. A route is chosen by a flag
 // (or the saved setup); the link always uses the first one in ROUTE_ORDER.
 import { allowedServerOrigin, isLoopbackHost } from "../electron/server-address.mjs";
+import { normalizeStandalonePublicOrigin } from "./platform/runtime-config.ts";
 import { reachableAddresses, type ReachableAddresses } from "./lan-address.ts";
 
 export type Route = "public-url" | "domain" | "tunnel" | "tailscale" | "lan";
@@ -10,17 +11,10 @@ const DESCRIPTOR = "/.well-known/openmausbot/environment";
 /** `--public-url`: https anywhere, or http on a private network; never plain http on the open internet. */
 export function publicUrlProblem(url: string): string | null {
   if (!/^https?:\/\//i.test(url)) return "--public-url must start with https:// (or http:// on your own network)";
-  if (allowedServerOrigin(new URL(url).origin)) return null;
-  return `--public-url ${url} is on the open internet, where plain http isn't encrypted: use its https:// address, or --lan for this network only`;
-}
-
-/** OMB_PUBLIC_URL set in the environment: the address a server behind the person's own proxy or tunnel prints. */
-export function envPublicUrl(env: NodeJS.ProcessEnv, log: (line: string) => void): string | undefined {
-  const raw = env.OMB_PUBLIC_URL?.trim().replace(/\/+$/, "");
-  if (!raw) return undefined;
-  const problem = publicUrlProblem(raw);
-  if (problem) log(`OMB_PUBLIC_URL is ignored: ${problem.replace(/^--public-url /, "")}`);
-  return problem ? undefined : raw;
+  if (normalizeStandalonePublicOrigin(url)) return null;
+  const parsed = URL.parse(url);
+  if (parsed?.protocol === "http:" && !allowedServerOrigin(parsed.origin)) return `--public-url ${url} is on the open internet, where plain http isn't encrypted: use its https:// address, or --lan for this network only`;
+  return "--public-url must be an origin without credentials, a path, query or fragment";
 }
 
 /** `--lan` on a machine with no private address: say so, and serve on loopback only. */

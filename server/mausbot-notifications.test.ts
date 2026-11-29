@@ -143,3 +143,18 @@ describe("the internal route", () => {
     expect((await call("maus", "POST", "/api/internal/notifications/read-all")).outcome).toBe(PASS);
   });
 });
+
+
+it("describes workspace spending as Usage settings and leaves it unread", () => {
+  const cost = { kind: "spend" as const, scope: "workspace" as const, id: "cost", at: NOW, read: false, title: "Monthly spend warning", body: "$0.06 of $0.10" };
+  const { host, rows, announceRead } = setup([cost]);
+  const result = listUnread(host, "maus");
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error(result.error);
+  const notification = JSON.parse(result.text.split("\n")[0]!).notifications[0];
+  expect(notification.opens).toBe("Usage settings");
+  expect(notification.bot).toBeUndefined();
+  expect(markRead(host, "maus", ["cost"]).ok).toBe(true);
+  expect(rows[0]!.read).toBe(false);
+  expect(announceRead).not.toHaveBeenCalled();
+});

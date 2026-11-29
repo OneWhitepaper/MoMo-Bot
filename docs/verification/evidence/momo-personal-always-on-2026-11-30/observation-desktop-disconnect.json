@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-11-29T22:20:27.899552+00:00",
+  "pid": 33323,
+  "origin": "http://127.0.0.1:18799",
+  "userData": "/Users/zizimutou/Protect/MoMo-bot/.superpowers/sdd/2026-11-30-momo-personal-always-on/desktop-demo/user-data",
+  "processExited": true,
+  "uiBeforeQuit": "MoMo bot — 托管于：MoMo 24h 服务器演示（127.0.0.1:18799）; existing scheduled history visible",
+  "quitMethod": "SIGTERM to exact launcher-owned Electron PID after UI quit did not exit",
+  "observationWindowStartedAt": "2026-11-29T16:49:12.475000+00:00"
+}

@@ -143,6 +143,20 @@ describe("useDesktopNotificationOpens", () => {
     expect(fixture.link).toBeNull();
   });
 
+  it("opens Usage once after a workspace notification brings its page back", () => {
+    let deliver: ((target: unknown) => void) | undefined;
+    vi.stubGlobal("window", { ogb: { desktopNotifications: { onOpen: (cb: (target: unknown) => void) => { deliver = cb; return () => {}; } } } });
+    const dispatch = vi.fn();
+    opens(loading, dispatch);
+    deliver!({ settings: "usage" });
+    opens(loading, dispatch);
+    expect(dispatch).not.toHaveBeenCalled();
+    opens(ready, dispatch);
+    expect(dispatch.mock.calls.map(([action]) => action)).toEqual([{ type: "toggleAppSettings", open: true, section: "usage" }]);
+    opens(ready, dispatch);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
   it("subscribes to nothing on a browser or an older app", () => {
     vi.stubGlobal("window", {});
     const dispatch = vi.fn();

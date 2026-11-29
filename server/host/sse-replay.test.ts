@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { frameForMember, VisibleSet, type FrameContext } from "../bot-visibility.ts";
 import { ReplayBuffer, type ReplayFrame } from "./sse-replay.ts";
 
 const frame = (seq: number, chars = 10, kind = "message"): ReplayFrame => {
@@ -67,4 +68,20 @@ describe("ReplayBuffer", () => {
     expect(buffer.covers(1, 3)).toBe(true);
     expect(seqs(buffer)).toEqual([1, 2, 3]);
   });
+});
+
+
+it("retains an admin workspace notice for replay without a private thread or a member frame", () => {
+  const payload = { kind: "notify", notification: { kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10", id: "cost", at: 1, read: false } };
+  const buffer = new ReplayBuffer();
+  buffer.push({ seq: 9, kind: "notify", payload, frame: JSON.stringify(payload), clientFrame: null });
+  expect(buffer.covers(8, 9)).toBe(true);
+  const [entry] = [...buffer];
+  expect(entry!.clientFrame).toBeNull();
+  expect(JSON.parse(entry!.frame!)).toEqual(payload);
+  for (const admin of [true, false]) {
+    const visible = new VisibleSet([], [], { kind: admin ? "all" : "member" }, undefined, { of: () => "member:private-author", person: "viewer" });
+    const ctx: FrameContext = { visible, webhook: () => undefined, freshBot: () => undefined, freshGroup: () => undefined };
+    expect(frameForMember(entry!.payload!, ctx, { bots: new Set(), groups: new Set() })).toEqual(admin ? payload : undefined);
+  }
 });

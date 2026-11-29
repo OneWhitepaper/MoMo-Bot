@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkReach, envPublicUrl, lanProblem, localLinkBase, publicUrlProblem, reachLines, waitForReach } from "./cli-reach.ts";
+import { checkReach, lanProblem, localLinkBase, publicUrlProblem, reachLines, waitForReach } from "./cli-reach.ts";
 
 const descriptor = (environmentId: string) => Response.json({ environmentId });
 
@@ -13,12 +13,11 @@ describe("ways in", () => {
     expect(publicUrlProblem("maus.example.com")).toContain("must start with https://");
   });
 
-  it("OMB_PUBLIC_URL counts as the address unless it is plain http on the open internet", () => {
-    const said: string[] = [];
-    expect(envPublicUrl({ OMB_PUBLIC_URL: "https://maus.example.com/" }, (line) => said.push(line))).toBe("https://maus.example.com");
-    expect(envPublicUrl({ OMB_PUBLIC_URL: "http://maus.example.com" }, (line) => said.push(line))).toBeUndefined();
-    expect(envPublicUrl({}, (line) => said.push(line))).toBeUndefined();
-    expect(said).toEqual([expect.stringContaining("OMB_PUBLIC_URL is ignored")]);
+  it("uses the same origin rules for explicit launcher addresses", () => {
+    expect(publicUrlProblem("https://MAUS.example.com:443/")).toBeNull();
+    for (const url of ["https://maus.example.com/?query", "https://maus.example.com/path/..", "https://@maus.example.com"]) {
+      expect(publicUrlProblem(url)).toContain("must be an origin without credentials");
+    }
   });
 
   it("--lan on a machine with only public addresses says so", () => {

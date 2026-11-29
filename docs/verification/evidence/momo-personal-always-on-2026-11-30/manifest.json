@@ -1,0 +1,201 @@
+{
+  "recordedAt": "2026-11-29T16:51:46.987741+00:00",
+  "scope": "Personal isolated synthetic-model deployment; not enterprise replacement or production qualification",
+  "runtimeArchiveSha256": "843ffa3ffa6e5a23ab16e739f3a9fcde730e89ff92b1b120c0c87587244a61e8",
+  "gatewayBinarySha256": "1e3934b954ac0be983509002fcdbb019f58973978cc7eb91364220870401da03",
+  "consolePermissionsFixedArchiveSha256": "af1d552df962ab287078ce6884e6325bbb95a480d10857dbdfcce7c7d0cc02ce",
+  "restoreScriptSha256": "327d9c62111dfbdd262759fb2019563fbb51b45e911854d7c11d70c2352a4584",
+  "files": [
+    {
+      "name": "authorized-closeout-review.md",
+      "bytes": 862,
+      "sha256": "b7bdec5ba2cdc6d2b4f7e35fd2be335a065468a9f2b0280d07a3471df51f0802"
+    },
+    {
+      "name": "closeout-independent-review.md",
+      "bytes": 4374,
+      "sha256": "3717f9ed287ea8630842cc407a65f19b849e9c1b75764cb00efba6032dbf7d83"
+    },
+    {
+      "name": "desktop-offline-confirmation.json",
+      "bytes": 96,
+      "sha256": "13f904a43bd15712d937224d90d507a41a4d1ee19d5dd0c66baacd55abf5a5c9"
+    },
+    {
+      "name": "fixed-file-result.json",
+      "bytes": 282,
+      "sha256": "0f6182cf76e7851a9a3b9668b19f348234f7ad29fdad54a26d0f392979f11497"
+    },
+    {
+      "name": "host-reboot-after.json",
+      "bytes": 6616,
+      "sha256": "0f9fb33799ab45556dfe4d565feea9eb50a1e17aea07194271da2ae418a31609"
+    },
+    {
+      "name": "host-reboot-before.json",
+      "bytes": 1874,
+      "sha256": "9abb7524b12ec504627d7ab538795a768e4bd0d0014280986086f4dcd9dbaeb6"
+    },
+    {
+      "name": "independent-review.md",
+      "bytes": 2791,
+      "sha256": "c317c97dc8062346d654e43fe1afad4db7b11f3536600d6c416f61e919526123"
+    },
+    {
+      "name": "inflight-recovery-after.json",
+      "bytes": 3102,
+      "sha256": "d8f91b4c49d8a9bebf7f693080f58f6e8ac5d38f9715f57754793c04fcca4ff5"
+    },
+    {
+      "name": "inflight-recovery-before.json",
+      "bytes": 1204,
+      "sha256": "f7b16810d785c8d5bf8778930fc3c89a53468c5c7b3af17bde1c1e019d471d89"
+    },
+    {
+      "name": "inflight-recovery-completed.json",
+      "bytes": 7420,
+      "sha256": "f108d487e2f5d02e04abea3bc19cc45702a5fb99cf0fee597942edfa1d494adf"
+    },
+    {
+      "name": "observation-authorized-closeout-progress.json",
+      "bytes": 5175,
+      "sha256": "c955444243f1904df403a3a1723fa46265e9fbd1f21df006180043f140b8934b"
+    },
+    {
+      "name": "observation-closeout-progress.json",
+      "bytes": 1888,
+      "sha256": "b308881608a17ffd795d45bfd35581b447fa69a8ab43d31bb0263b739c121644"
+    },
+    {
+      "name": "observation-desktop-disconnect.json",
+      "bytes": 546,
+      "sha256": "98299a7d04a48af9d9dd35e31cd4b3f39006293a43a45fd33fa44c91d2ac1e62"
+    },
+    {
+      "name": "observation-desktop-reconnect.json",
+      "bytes": 271,
+      "sha256": "8488188e052907a9555b70ba1296362ca24584def47c3a5e13dce89b6fb8f97f"
+    },
+    {
+      "name": "observation-first-result.json",
+      "bytes": 2084,
+      "sha256": "9b689b7f01970ea761c0f95ec8042bdec07c1ab482677d21087776a8a8902b91"
+    },
+    {
+      "name": "observation-service-recovery.json",
+      "bytes": 689,
+      "sha256": "b6eb302a887abb4b9f83f2cecdadd4ea09e60e59bdbf85d03d380d3a69a3fdb5"
+    },
+    {
+      "name": "observation-start.json",
+      "bytes": 894,
+      "sha256": "d673b4782a9063da2f320e905057a7b329b52e82d065649aaae477673c6c73e8"
+    },
+    {
+      "name": "observation-window-progress.json",
+      "bytes": 4499,
+      "sha256": "3751be3d2a7933e25311221291dc2f6e71344ca9d9dc37beb718229af7ad0ee6"
+    },
+    {
+      "name": "offline-approval-wait.json",
+      "bytes": 2330,
+      "sha256": "e3643e8730fd9ae2507cbbeecc3aebdadc05cf44338911ec992e223d6b84ecf8"
+    },
+    {
+      "name": "offline-scheduled-confirmed.json",
+      "bytes": 7845,
+      "sha256": "fe2d374a8d0c334da49120931a5ca910fb707ca4dd50f203e74a81ab9ddf7979"
+    },
+    {
+      "name": "openai-tools-regression.json",
+      "bytes": 667,
+      "sha256": "a0ff30fa0590e19705b45f8654bd462ce2ecbc3e9a4c229329c58fe3aae0f09c"
+    },
+    {
+      "name": "process-crash-recovery.json",
+      "bytes": 2185,
+      "sha256": "903d0036b495b90a6e8635d22ee24d0ed7ac6b2f75e834c575ba61c4bd1c2271"
+    },
+    {
+      "name": "process-recovery-scheduled-result.json",
+      "bytes": 9578,
+      "sha256": "cd382e9e3e72f4225c6c3c69b9e7e753703ddedf40da55e8ef7315ffca179a94"
+    },
+    {
+      "name": "real-model-502-diagnosis.md",
+      "bytes": 3822,
+      "sha256": "f7c53b85e488df4017f6247dbc6ccc2636e9e5dc05587273705cd69ef76c0f93"
+    },
+    {
+      "name": "real-model-authorized-probe.json",
+      "bytes": 823,
+      "sha256": "7ba1cccdb274c008d9f716501a3134bf3e1f75aecc16938626994f2a24715652"
+    },
+    {
+      "name": "real-model-catalog.json",
+      "bytes": 482,
+      "sha256": "551a0bf1f3a791fa0bc48ea1830420007837e0ff97d8e4c673a0d4c6b1f2ebe4"
+    },
+    {
+      "name": "real-upstream-blocker.json",
+      "bytes": 414,
+      "sha256": "525f7d09f7929a47c6ebcee1ccd5aa1202f31998c1aa23e8e397ff4487c7121a"
+    },
+    {
+      "name": "recovery-semantics.json",
+      "bytes": 1745,
+      "sha256": "c975c7a1a64f7506fa93247c58f8421831ede4316d1c02bdbfb7e26450bd40c7"
+    },
+    {
+      "name": "restore-content-readback.json",
+      "bytes": 1746,
+      "sha256": "6e46596df9cc46207f975ba106aa17468bf7b80f9b6199495ecd75b4fad9b429"
+    },
+    {
+      "name": "restore-final-events.json",
+      "bytes": 13210,
+      "sha256": "6cc4ec2723b351767d057847f5355156ec9a786b054c17d326051f7ee875140d"
+    },
+    {
+      "name": "runtime-flow.json",
+      "bytes": 1084,
+      "sha256": "bf64a4f49e0c77eb5be01b23f7e01251e46e1fd9957a7408223317b4a38d64a2"
+    },
+    {
+      "name": "sample-fixture-cleanup.json",
+      "bytes": 736,
+      "sha256": "e9d03c60580b34065e70c60275126b1916d84be370967d5ca8d1080068124d60"
+    },
+    {
+      "name": "sample-fixture-initial-failure.json",
+      "bytes": 1758,
+      "sha256": "ac6f66e541c618bd4d83cd9959346d9882395426f622574a566dae7e451400f5"
+    },
+    {
+      "name": "sample-task-before-approval.json",
+      "bytes": 1156,
+      "sha256": "f19787e298adaf08168d1a9d10c6817c3081e6fd6ab3b9a32d88b56706336ce7"
+    },
+    {
+      "name": "sample-task-success.json",
+      "bytes": 3669,
+      "sha256": "7364e9fbbeeb2714c035dc6fa5186017b3bd32d475049d9d9470fed73f873698"
+    },
+    {
+      "name": "ui-created-routine.json",
+      "bytes": 1844,
+      "sha256": "2400250060d44493de1096f03735a22767bbfb679cbb249adbdb3ac3d9be1ef7"
+    },
+    {
+      "name": "unpaired-access-denied.json",
+      "bytes": 835,
+      "sha256": "3edc25a7da17a79ebb360be5372b120a31c22063c85ec50ce1d7b070385ccb56"
+    }
+  ],
+  "updatedAt": "2026-11-29T22:44:08.049227+00:00",
+  "remainingGates": [
+    "Real model sample task: latest single authorized probe returned HTTP 502; upstream diagnosis awaited",
+    "Actual 24-hour observation: earliest 2026-12-01T00:49:12.475+08:00, followed by final readback and review"
+  ],
+  "realModelBudgetAuthorization": "User explicitly removed this acceptance run cost limit"
+}

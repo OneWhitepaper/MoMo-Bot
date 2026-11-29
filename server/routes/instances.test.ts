@@ -75,6 +75,15 @@ async function serve(extra: Partial<InstanceRouteDeps> = {}, auth: RequestAuth =
 }
 
 describe("engine sign-in routes", () => {
+  it("rejects mutations of an actually supplied instance without inferring ownership from its name", async () => {
+    const { base } = await serve({ readOnlyInstance: id => id === "a" });
+    for (const path of ["/api/instances/a/auth/start", "/api/instances/a/install", "/api/instances/a/models/refresh"]) {
+      const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      expect(response.status).toBe(403); expect((await response.json() as { error: string }).error).toContain("Cloud console");
+    }
+    const response = await fetch(`${base}/api/instances/cloud-supplied.user-owned/auth/start`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    expect((await response.json() as { error?: string }).error).not.toContain("Cloud console");
+  });
   it("probe the engine again after a sign-in that finished at once, a device sign-in, a pasted code or a sign-out", async () => {
     const { sign, call, probesAfterList } = await serve();
     expect(await probesAfterList()).toBe(1);

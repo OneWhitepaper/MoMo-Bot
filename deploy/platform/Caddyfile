@@ -1,0 +1,148 @@
+{
+	admin off
+	auto_https off
+	servers {
+		strict_sni_host on
+	}
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
+(momo_identity) {
+	header_up -Forwarded
+	header_up -X-Forwarded-For
+	header_up -X-Forwarded-Host
+	header_up -X-Forwarded-Proto
+	header_up -X-Real-IP
+	header_up -CF-Connecting-IP
+	header_up X-MoMo-Ingress-Ip {remote_host}
+	header_up X-MoMo-Ingress-Secret {$MOMO_INGRESS_SECRET}
+}
+
+(momo_console) {
+	reverse_proxy {$MOMO_CONSOLE_UPSTREAM} {
+		import momo_identity
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 30s
+		}
+	}
+}
+
+{$MOMO_INGRESS_SITE} {
+	tls {$MOMO_INGRESS_TLS_CERT} {$MOMO_INGRESS_TLS_KEY}
+	header {
+		X-Content-Type-Options nosniff
+		?Referrer-Policy no-referrer
+	}
+	@upgrade header Upgrade *
+	@callback {
+		path /api/momo/payments/zpay/notify
+		expression `{env.MOMO_INGRESS_PAYMENT_CALLBACK_ENABLED} == 'true'`
+	}
+	@private path /internal /internal/* /api/internal /api/internal/* /api/momo/* /api/user/* /api/subscription/* /api/channel/*
+	@models path_regexp models ^/api/(desktop/gateway|gateway/[a-z][a-z0-9-]{1,30}|cloud/momo/v1/gateway/[A-Za-z0-9][A-Za-z0-9_-]{2,127})/(anthropic/v1/messages|openai/v1/responses|openrouter/v1/chat/completions)$
+	@model_family path /api/gateway /api/gateway/* /api/desktop/gateway /api/desktop/gateway/* /api/cloud/momo/v1/gateway /api/cloud/momo/v1/gateway/*
+	@machines path /api/public/config /api/desktop/enrollment /api/desktop/enrollment/token /api/desktop/session /api/desktop/session/renew /api/desktop/heartbeat /api/handoff/consume /api/handoff/check /v1/installations/self /api/platform/v1/runtime/self /api/platform/v1/runtime/self/applied /api/platform/v1/runtime/self/console-probes/redeem /api/cloud/momo/v1/self /api/cloud/momo/v1/self/roster
+	@console_entry {
+		path /enroll /people /slack
+		not host {$MOMO_CONSOLE_HOST}
+	}
+	@settings {
+		method PATCH
+		path_regexp settings ^/api/platform/v1/workspaces/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/settings$
+	}
+	@brand {
+		method POST
+		path_regexp brand ^/api/platform/v1/operations/brand-templates(/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/revisions)?$
+	}
+	route {
+		request_header -X-MoMo-*
+		respond @upgrade 404
+		handle @callback {
+			request_body {
+				max_size 4096
+			}
+			reverse_proxy {$MOMO_GATEWAY_CALLBACK_UPSTREAM} {
+				header_up -Forwarded
+				header_up -X-Forwarded-For
+				header_up -X-Forwarded-Host
+				header_up -X-Forwarded-Proto
+				header_up -X-Real-IP
+				header_up -CF-Connecting-IP
+				header_up -X-MoMo-*
+				header_up -Authorization
+				header_up -Cookie
+				transport http {
+					dial_timeout 3s
+					response_header_timeout 10s
+				}
+			}
+		}
+		respond @private 404
+		handle @models {
+			request_body {
+				max_size 33554432
+			}
+			reverse_proxy {$MOMO_PLATFORM_UPSTREAM} {
+				import momo_identity
+				transport http {
+					dial_timeout 3s
+					response_header_timeout 30s
+				}
+			}
+		}
+		respond @model_family 404
+		handle @console_entry {
+			request_body {
+				max_size 65536
+			}
+			reverse_proxy {$MOMO_PLATFORM_UPSTREAM} {
+				import momo_identity
+				transport http {
+					dial_timeout 3s
+					response_header_timeout 30s
+				}
+			}
+		}
+		handle @machines {
+			request_body {
+				max_size 65536
+			}
+			reverse_proxy {$MOMO_PLATFORM_UPSTREAM} {
+				import momo_identity
+				transport http {
+					dial_timeout 3s
+					response_header_timeout 30s
+				}
+			}
+		}
+		handle @settings {
+			request_body {
+				max_size 524288
+			}
+			import momo_console
+		}
+		handle @brand {
+			request_body {
+				max_size 524288
+			}
+			import momo_console
+		}
+		handle {
+			request_body {
+				max_size 65536
+			}
+			import momo_console
+		}
+	}
+}

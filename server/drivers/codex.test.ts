@@ -176,6 +176,18 @@ describe("CodexDriver turns (fake app-server)", () => {
 
   const record = (mount: string) => `OMB_REMOTE_MCP_CONFIG_${createHash("sha256").update(mount).digest("hex")}`;
 
+  it("excludes a Cloud model bearer from shell and MCP children even when default exclusions are disabled", async () => {
+    const dump = join(scratch, "cloud-model-shell.json"); process.env.FAKE_CODEX_DUMP = dump;
+    await create({ managed: true, environment: { FAKE_CODEX_SHELL_ENVIRONMENT_POLICY: JSON.stringify({ inherit: "all", ignore_default_excludes: true, exclude: [] }) } });
+    await instance.adapter.sendTurn({ threadId: "cloud-model-shell", text: "fixture", model: "company-codex-model" });
+    await recorder.until(event => event.type === "turn.completed");
+    const seen = JSON.parse(readFileSync(dump, "utf8"));
+    const thread = seen.calls.find((call: { method: string }) => call.method === "thread/start");
+    expect(thread.params.config["shell_environment_policy.exclude"]).toContain("OPENMAUSBOT_COMPANY_API_KEY");
+    expect(seen.argv).toContain("features.shell_snapshot=false");
+    expect(JSON.stringify({ argv: seen.argv, calls: seen.calls })).not.toContain("synthetic-company-fixture");
+  });
+
   beforeEach(() => {
     chmodSync(FAKE_CLI, 0o755);
     scratch = mkdtempSync(join(tmpdir(), "omb-codex-test-"));

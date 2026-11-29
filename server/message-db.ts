@@ -13,7 +13,8 @@ import { cjkSearchText, cjkTokenParts, ensureSearchIndex, ftsPhrase, hasCjk, wit
 import { attentionSelect } from "./message-db-attention.ts";
 import { MessageSearchWorker } from "./message-search-worker.ts";
 import { searchMessagesInDatabase, type SearchHit } from "./message-search-query.ts";
-import type { Notification, NotificationLogEntry } from "../shared/notification.ts";
+import type { FeedNotification, NotificationLogEntry } from "../shared/notification.ts";
+import { rowToNotificationLogEntry, validateNotificationScope } from "./message-db-notifications.ts";
 export type { SearchHit } from "./message-search-query.ts";
 
 const DB_FILE = () => join(DATA_DIR, "messages.db");
@@ -109,7 +110,7 @@ function open(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS notification_log_at ON notification_log(at);
   `);
   const notificationColumns = db.prepare("PRAGMA table_info(notification_log)").all() as Array<{ name: string }>;
-  for (const added of ["for_person", "read_by"]) if (!notificationColumns.some((column) => column.name === added)) db.exec(`ALTER TABLE notification_log ADD COLUMN ${added} TEXT`);
+  for (const added of ["for_person", "read_by", "scope"]) if (!notificationColumns.some((column) => column.name === added)) db.exec(`ALTER TABLE notification_log ADD COLUMN ${added} TEXT`);
   ensureRecallIndex(db);
   ensureMemoryIndex(db);
   return db;
@@ -273,29 +274,12 @@ export function withCommandReceipt(
 
 const NOTIFICATION_LOG_LIMIT = 500;
 
-const rowToNotificationLogEntry = (row: {
-  id: string; at: number; kind: string; bot_id: string; bot_name: string; thread_id: string;
-  group_id: string | null; title: string; body: string; avatar_url: string | null; read: number; for_person: string | null;
-}): NotificationLogEntry => ({
-  id: row.id,
-  at: row.at,
-  kind: row.kind as NotificationLogEntry["kind"],
-  botId: row.bot_id,
-  botName: row.bot_name,
-  threadId: row.thread_id,
-  ...(row.group_id ? { groupId: row.group_id } : {}),
-  title: row.title,
-  body: row.body,
-  ...(row.avatar_url ? { avatarUrl: row.avatar_url } : {}),
-  ...(row.for_person ? { forPerson: row.for_person } : {}),
-  read: row.read !== 0,
-});
-
 export function insertNotificationLog(entry: NotificationLogEntry): void {
+  validateNotificationScope(entry);
   transaction((database) => {
     database.prepare(
-      "INSERT INTO notification_log(id, at, kind, bot_id, bot_name, thread_id, group_id, title, body, avatar_url, for_person, read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
-    ).run(entry.id, entry.at, entry.kind, entry.botId, entry.botName, entry.threadId, entry.groupId ?? null, entry.title, entry.body, entry.avatarUrl ?? null, entry.forPerson ?? null);
+      "INSERT INTO notification_log(id, at, kind, bot_id, bot_name, thread_id, group_id, title, body, avatar_url, for_person, scope, read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+    ).run(entry.id, entry.at, entry.kind, entry.botId ?? "", entry.botName ?? "", entry.threadId ?? "", entry.groupId ?? null, entry.title, entry.body, entry.avatarUrl ?? null, entry.forPerson ?? null, entry.scope ?? null);
     database.prepare(
       "DELETE FROM notification_log WHERE id NOT IN (SELECT id FROM notification_log ORDER BY at DESC, rowid DESC LIMIT ?)",
     ).run(NOTIFICATION_LOG_LIMIT);
@@ -303,7 +287,8 @@ export function insertNotificationLog(entry: NotificationLogEntry): void {
 }
 
 /** A failed write is logged and the entry still returned, so the live frame is never lost to a full disk. */
-export function logNotification(notification: Notification): NotificationLogEntry {
+export function logNotification(notification: FeedNotification): NotificationLogEntry {
+  validateNotificationScope(notification);
   const entry: NotificationLogEntry = { ...notification, id: randomUUID(), at: Date.now(), read: false };
   try {
     insertNotificationLog(entry);
@@ -315,9 +300,9 @@ export function logNotification(notification: Notification): NotificationLogEntr
 
 export function recentNotificationLog(limit = NOTIFICATION_LOG_LIMIT, reader?: string): NotificationLogEntry[] {
   const read = reader === undefined ? "read" : "(read = 1 OR EXISTS (SELECT 1 FROM json_each(coalesce(read_by, '[]')) WHERE value = ?)) AS read";
-  const rows = db().prepare(`SELECT id, at, kind, bot_id, bot_name, thread_id, group_id, title, body, avatar_url, for_person, ${read} FROM notification_log ORDER BY at DESC, rowid DESC LIMIT ?`)
+  const rows = db().prepare(`SELECT id, at, kind, bot_id, bot_name, thread_id, group_id, title, body, avatar_url, for_person, scope, ${read} FROM notification_log ORDER BY at DESC, rowid DESC LIMIT ?`)
     .all(...(reader === undefined ? [] : [reader]), limit) as Array<Parameters<typeof rowToNotificationLogEntry>[0]>;
-  return rows.map(rowToNotificationLogEntry);
+  return rows.map(rowToNotificationLogEntry).filter((entry): entry is NotificationLogEntry => entry !== null);
 }
 export function markNotificationLogRead(ids: readonly string[], reader?: string): void {
   if (reader === undefined) db().prepare("UPDATE notification_log SET read = 1 WHERE read = 0 AND id IN (SELECT value FROM json_each(?))").run(JSON.stringify(ids));

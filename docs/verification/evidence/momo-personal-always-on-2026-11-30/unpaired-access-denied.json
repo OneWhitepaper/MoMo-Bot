@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-11-29T22:19:22.909703+00:00",
+  "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+  "via": "loopback SSH forward",
+  "results": [
+    {
+      "route": "/api/bots",
+      "status": 401,
+      "response": {
+        "error": "unauthorized: this browser is not signed in. Open the sign-in link that openmausbot serve or openmausbot pair prints on this computer, or pair it with a code from Settings → Phone & devices"
+      },
+      "sessionProvided": false
+    },
+    {
+      "route": "/api/routines",
+      "status": 401,
+      "response": {
+        "error": "unauthorized: this browser is not signed in. Open the sign-in link that openmausbot serve or openmausbot pair prints on this computer, or pair it with a code from Settings → Phone & devices"
+      },
+      "sessionProvided": false
+    }
+  ]
+}

@@ -46,18 +46,17 @@ describe("self-hosted update row", () => {
   });
 
   it("keeps the other check results when the page matches or can't tell", () => {
-    expect(serverCheckPhase(check({ current: "0.1.114" }), "0.1.114")).toBe("up-to-date");
-    expect(serverCheckPhase(check({ current: "0.1.114" }), "dev")).toBe("up-to-date");
+    expect(serverCheckPhase(check({ current: "0.1.114", latest: "0.1.114" }), "0.1.114")).toBe("up-to-date");
+    expect(serverCheckPhase(check({ current: "0.1.114", latest: "0.1.114" }), "dev")).toBe("up-to-date");
     expect(serverCheckPhase(check({ current: "0.1.114", available: true, latest: "0.1.115" }), "0.1.113")).toBe("available");
-    expect(serverCheckPhase(check({ current: "0.1.114", install: "desktop" }), "0.1.113")).toBe("up-to-date");
-    expect(serverCheckPhase(check({ current: "0.1.114", install: "managed" }), "0.1.113")).toBe("up-to-date");
   });
 
-  it("explains servers that are updated elsewhere", () => {
-    expect(serverUpdateRow("up-to-date", check({ install: "desktop" })).label).toBe(
-      "Updates come from the MoMo bot app on the computer these bots run on",
-    );
-    expect(serverUpdateRow("up-to-date", check({ install: "managed" })).label).toBe("Kept up to date for you");
+  it.each(["docker", "npm", "managed", "desktop", "unknown"] as const)("shows only the installed version for %s when no release version was returned", install => {
+    const actual = check({ install, current: "0.1.174" });
+    const phase = serverCheckPhase(actual, "0.1.174");
+    expect(phase).toBe("manual");
+    expect(serverUpdateRow(phase, actual)).toEqual({ label: "Updates are installed manually.", subtitle: "v0.1.174" });
+    expect(serverUpdateView({ check: actual, status: null, bundle: "0.1.174" })).toEqual({ label: "Updates are installed manually.", subtitle: "v0.1.174", action: null, busy: false });
   });
 
   it("reports a failed check plainly", () => {
@@ -77,17 +76,17 @@ describe("the update row for another server the app shows", () => {
     expect(serverUpdateRow("available", docker, "0.1.116", "Office Mac").subtitle).toBe(
       "Whoever runs that server updates it with: git pull && ./update.sh",
     );
-    expect(serverUpdateRow("up-to-date", check({ current: "0.1.127" }), "0.1.127", "Office Mac")).toEqual({
+    expect(serverUpdateRow("up-to-date", check({ current: "0.1.127", latest: "0.1.127" }), "0.1.127", "Office Mac")).toEqual({
       label: "Office Mac is up to date",
       subtitle: "v0.1.127",
     });
   });
 
   it("keeps the rows of servers updated for their owner, and the row of this computer", () => {
-    expect(serverUpdateRow("up-to-date", check({ install: "desktop" }), "0.1.116", "Office Mac").label).toBe(
+    expect(serverUpdateRow("up-to-date", check({ install: "desktop", latest: "0.1.92" }), "0.1.116", "Office Mac").label).toBe(
       "Updates come from the MoMo bot app on the computer these bots run on",
     );
-    expect(serverUpdateRow("up-to-date", check({ install: "managed" }), "0.1.116", "Office Mac").label).toBe("Kept up to date for you");
+    expect(serverUpdateRow("up-to-date", check({ install: "managed", latest: "0.1.92" }), "0.1.116", "Office Mac").label).toBe("Kept up to date for you");
     expect(serverUpdateRow("available", npm, "0.1.116", null).label).toBe("Version 0.1.127 available (release notes)");
   });
 
@@ -135,7 +134,7 @@ describe("the Update server row", () => {
   });
 
   it("shows nothing to press for this computer's app or a Cloud we run", () => {
-    expect(view({ check: check({ install: "managed", available: false }), status: button({ mode: "none" }) })).toEqual({ label: "Kept up to date for you", action: null, busy: false });
+    expect(view({ check: check({ install: "managed", latest: "0.1.92", available: false }), status: button({ mode: "none" }) })).toEqual({ label: "Kept up to date for you", action: null, busy: false });
     expect(view({ check: check({ install: "desktop", available: false }) }).action).toBeNull();
   });
 

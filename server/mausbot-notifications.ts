@@ -73,7 +73,7 @@ export function listUnread(host: NotificationsHost, botId: string): Notification
     title: trim(entry.title, TITLE_CHARS),
     body: trim(entry.body, BODY_CHARS),
     age: age(now - entry.at),
-    opens: `${entry.botName}'s conversation ${entry.threadId}`,
+    opens: entry.scope === "workspace" ? "Usage settings" : `${entry.botName}'s conversation ${entry.threadId}`,
   }));
   const more = unread.length - notifications.length;
   return {
@@ -90,11 +90,12 @@ export function markRead(host: NotificationsHost, botId: string, ids: unknown): 
     return { ok: false, error: `Pass ids: 1 to ${LIST_LIMIT} notification ids from list_unread_notifications, for example {"ids":["…"]}. There is no mark-all.` };
   }
   const unread = new Map(host.recent().filter((entry) => !entry.read).map((entry) => [entry.id, entry]));
-  const marked: NotificationLogEntry[] = [];
+  const marked: Array<Extract<NotificationLogEntry, { threadId: string }>> = [];
   const left: string[] = [];
   for (const id of new Set(ids as string[])) {
     const entry = unread.get(id);
     if (!entry) left.push(`${id.slice(0, 40)}: not an unread notification`);
+    else if (entry.scope === "workspace") left.push(`"${trim(entry.title, 60)}": needs the person, left unread`);
     else if (leanOf(entry.kind) !== "fyi") left.push(`"${trim(entry.title, 60)}" (${entry.botName}): ${leanOf(entry.kind) === "unrecognised" ? "kind not recognised" : "needs the person"}, left unread`);
     else marked.push(entry);
   }

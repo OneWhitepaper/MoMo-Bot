@@ -141,6 +141,18 @@ async function followNotification() {
 }
 
 describe("following a notification", () => {
+  it("opens Usage for a workspace alert without selecting or reading a private chat", async () => {
+    stream().send({ kind: "notify", notification: { id: "cost", at: 1, read: false, kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10" } }, "run:cost");
+    await settle();
+    FixtureNotification.shown.at(-1)!.onclick!();
+    await settle();
+    expect(state.appSettingsOpen).toBe(true);
+    expect(state.appSettingsSection).toBe("usage");
+    expect(state.selectedId).toBe("other");
+    expect(reads()).toEqual([]);
+    expect(state.notifications.find((entry) => entry.id === "cost")).toMatchObject({ scope: "workspace" });
+  });
+
   it("opens its thread by the switch alone while threads are hidden, leaving the reply the bot was left on unread", async () => {
     await threadsShown(false);
     await followNotification();

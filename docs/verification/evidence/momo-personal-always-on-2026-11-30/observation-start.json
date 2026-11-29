@@ -1,0 +1,19 @@
+{
+  "startedAt": "2026-11-29T16:49:12.475000+00:00",
+  "notCompleteBefore": "2026-11-30T16:49:12.475000+00:00",
+  "firstDueAt": "2026-11-29T16:49:57.475000+00:00",
+  "routineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+  "botId": "cd18e326-750c-41ac-af13-8007500349da",
+  "everyMinutes": 30,
+  "model": "gpt-4o",
+  "syntheticModelOnly": true,
+  "realUpstreamCallsForObservation": false,
+  "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+  "runtimeArchiveSha256": "843ffa3ffa6e5a23ab16e739f3a9fcde730e89ff92b1b120c0c87587244a61e8",
+  "gatewayBinarySha256": "1e3934b954ac0be983509002fcdbb019f58973978cc7eb91364220870401da03",
+  "consoleArchiveSha256": "af1d552df962ab287078ce6884e6325bbb95a480d10857dbdfcce7c7d0cc02ce",
+  "platformKeyId": "5f3aa474-820f-4c92-b567-a063e7e017f5",
+  "bootId": "fd5492b9-3b56-400c-9546-f259b6d78720",
+  "status": "in_progress",
+  "completed24Hours": false
+}

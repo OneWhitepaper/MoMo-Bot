@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-23",
+  "zone": "Asia/Shanghai",
+  "status": "passed",
+  "scope": "A07/E4: packaged self-hosted v4 automatic skill review with a separate helper; synthetic Pi CLI and loopback OpenAI-compatible provider.",
+  "candidate": {
+    "directory": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+    "treeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "runtimeSha256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c",
+    "afterTreeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "filesUnchanged": true
+  },
+  "source": {
+    "path": "scripts/platform-release/budget-skill-review.node-test.ts",
+    "testSha256": "8bec3b92928eb3b8ce242e2f176f6e4a1770b1227d396b4fcb901c31abdcb593",
+    "ownerWrapperSha256": "24d237d77d062cbf1b8c8520396a5551413bcbceff20ec910a3cea07347fb76b",
+    "clockSha256": "3e76d3db9b4f38c5e3d6e8ad7797ef35a60af315ab73fa32f56f798c7b792d5c",
+    "fakeSources": [
+      {
+        "name": "fake-pi-cli.ts",
+        "sha256": "511f4f7e540db32eb12e8bccf49d4de9b49466e252dda341c8ee8cb5a0f10419"
+      },
+      {
+        "name": "stream-script.ts",
+        "sha256": "de133425b7d61f56f94a63f05d4cb1a242e81a9f47f8ad60153efdc71987f4a9"
+      }
+    ]
+  },
+  "command": {
+    "argv": [
+      "node",
+      "--experimental-strip-types",
+      "--test",
+      "scripts/platform-release/budget-skill-review.node-test.ts"
+    ],
+    "environment": {
+      "MOMO_VERIFY_SKILL_REVIEW_CANDIDATE": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+      "MOMO_VERIFY_SKILL_REVIEW_EXPECTED_TREE_SHA256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+      "MOMO_VERIFY_SKILL_REVIEW_EXPECTED_ENTRY_SHA256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c"
+    },
+    "node": "v24.13.0",
+    "exitCode": 0
+  },
+  "run": {
+    "startedAt": "2026-11-22T23:13:00.811Z",
+    "finishedAt": "2026-11-22T23:13:12.807Z",
+    "node": "v24.13.0"
+  },
+  "stages": [
+    {
+      "stage": "first turn below the review threshold",
+      "steps": 2,
+      "failures": 0,
+      "spentUsd": 0.003,
+      "monthlyUsd": 0.022,
+      "exceeded": false,
+      "calls": 0
+    },
+    {
+      "stage": "threshold admits review and applies one skill",
+      "steps": 0,
+      "failures": 0,
+      "spentUsd": 0.016,
+      "monthlyUsd": 0.022,
+      "exceeded": false,
+      "calls": 1
+    },
+    {
+      "stage": "turn reaches cap and eligible review fails before a helper call",
+      "steps": 4,
+      "failures": 1,
+      "failedAt": 1794744006654,
+      "spentUsd": 0.022,
+      "monthlyUsd": 0.022,
+      "exceeded": true,
+      "calls": 1
+    },
+    {
+      "stage": "restart preserves cap, failed review, and ledger",
+      "steps": 4,
+      "failures": 1,
+      "failedAt": 1794744006654,
+      "spentUsd": 0.022,
+      "monthlyUsd": 0.022,
+      "exceeded": true,
+      "calls": 1,
+      "status": 409,
+      "code": "spend_cap"
+    },
+    {
+      "stage": "higher cap admits chat while review still backs off",
+      "steps": 6,
+      "failures": 1,
+      "failedAt": 1794744006654,
+      "spentUsd": 0.025,
+      "monthlyUsd": 0.04,
+      "exceeded": false,
+      "calls": 1
+    },
+    {
+      "stage": "higher cap admits review once the retry delay passes",
+      "steps": 0,
+      "failures": 0,
+      "spentUsd": 0.038,
+      "monthlyUsd": 0.04,
+      "exceeded": false,
+      "calls": 2
+    }
+  ],
+  "helperRequests": [
+    {
+      "skill": "fixture-weekly-review",
+      "turn": 2,
+      "model": "momo-skill-review-helper",
+      "stream": false,
+      "roles": [
+        "user"
+      ],
+      "toolsPresent": false,
+      "promptSha256": "43073a566b737a0bd5879b1ce3e068e91a69834f3c01343668489f8c99f0e0f2",
+      "accepted": true
+    },
+    {
+      "skill": "fixture-follow-up-review",
+      "turn": 6,
+      "model": "momo-skill-review-helper",
+      "stream": false,
+      "roles": [
+        "user"
+      ],
+      "toolsPresent": false,
+      "promptSha256": "81acbdc73748d91a42eeb36bb482fc408785ce36148b0f51c14ee9e96c3b7407",
+      "accepted": true
+    }
+  ],
+  "ledger": [
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/review-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/review-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "one-off-helper",
+      "driverKind": "openai-compat",
+      "model": "momo-skill-review-helper",
+      "costUsd": 0.01,
+      "costSource": "reported",
+      "trigger": {
+        "kind": "helper",
+        "botId": "d09b6a7b-3b0f-467c-8630-eacd1942c09e",
+        "job": "skill-review"
+      },
+      "input": 30,
+      "output": 5,
+      "cachedInput": 2
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/review-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/review-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/review-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/review-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "one-off-helper",
+      "driverKind": "openai-compat",
+      "model": "momo-skill-review-helper",
+      "costUsd": 0.01,
+      "costSource": "reported",
+      "trigger": {
+        "kind": "helper",
+        "botId": "d09b6a7b-3b0f-467c-8630-eacd1942c09e",
+        "job": "skill-review"
+      },
+      "input": 30,
+      "output": 5,
+      "cachedInput": 2
+    }
+  ],
+  "skillReadback": {
+    "applied": [
+      "fixture-weekly-review",
+      "fixture-follow-up-review"
+    ],
+    "enabled": true,
+    "initialUnchangedAfterCapAndRecovery": true,
+    "transcriptCardsObserved": true
+  },
+  "retry": {
+    "testClockUsedOnlyInCandidate": true,
+    "retryDelayMinutes": 15,
+    "advancedMinutes": 16,
+    "nextTurnTriggeredRetry": true
+  },
+  "cleanup": {
+    "checkedAt": "2026-11-22T23:13:57.264Z",
+    "pids": [
+      {
+        "pid": 38571,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38626,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38584,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38597,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38606,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38612,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38617,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38621,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38635,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38644,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 38648,
+        "errno": "ESRCH"
+      }
+    ],
+    "ports": [
+      {
+        "port": 21564,
+        "errno": "ECONNREFUSED"
+      },
+      {
+        "port": 21565,
+        "errno": "ECONNREFUSED"
+      },
+      {
+        "port": 63304,
+        "errno": "ECONNREFUSED"
+      }
+    ],
+    "data": {
+      "path": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-skill-review-fixture-rD9vJf",
+      "errno": "ENOENT"
+    }
+  },
+  "report": {
+    "path": ".superpowers/sdd/2026-11-23-momo-skill-review-v4/run-3/report.json",
+    "sha256": "9b697198dde96ba2586497dea1e53718a70229b68082544ec109df700fffcdb7",
+    "bytes": 14893
+  },
+  "focusedTests": {
+    "argv": [
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "--disableConsoleIntercept",
+      "--no-file-parallelism",
+      "server/side-jobs.test.ts",
+      "server/skill-review.test.ts",
+      "server/skill-review.e2e.test.ts",
+      "server/spend.test.ts"
+    ],
+    "filesPassed": 4,
+    "passed": 77,
+    "failed": 0
+  },
+  "limitations": [
+    "Packaged self-hosted runtime with isolated temporary data and synthetic model outputs.",
+    "Cross-engine automatic skill review only; no context compaction, other runtime modes, or real provider usage."
+  ]
+}

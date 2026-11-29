@@ -65,7 +65,7 @@ export function brokerRewrite(env: Record<string, string>, token: string, port: 
   for (const provider of BROKERED_PROVIDERS) {
     const key = out[provider.keyEnv];
     if (!key || isToken(key)) continue;
-    const upstream = usableUpstream(out[provider.baseUrlEnv], provider.defaultUpstream);
+    const upstream = usableUpstream(env[provider.baseUrlEnv], provider.defaultUpstream);
     // A base URL that already points at this broker (a re-wrap) keeps its grant's upstream unknown: refuse by leaving the key.
     if (/^http:\/\/127\.0\.0\.1:\d+\/b\//.test(upstream)) continue;
     const value = provider.header === "authorization" ? `Bearer ${key}` : key;

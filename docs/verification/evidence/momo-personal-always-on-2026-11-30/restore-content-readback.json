@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-11-29T16:48:46.712516+00:00",
+  "restoreDirectory": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6",
+  "messageBodies": [
+    {
+      "threadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+      "originalMessageCount": 3,
+      "idsRolesTimestampsAndTextMatch": true,
+      "sha256": "6a862b444d8f56b9cd4323202372c8fff16d1b4852e856e404a3f31b3a3b15f8"
+    },
+    {
+      "threadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+      "originalMessageCount": 4,
+      "idsRolesTimestampsAndTextMatch": true,
+      "sha256": "9ce89bd7fde3d27d92c42b6878c1d7d0da2d748114c91aefaab184afd8231d99"
+    }
+  ],
+  "newRestoredRunReport": {
+    "runId": "3a4156b7-3de8-45e7-bb50-043503e377cf",
+    "messageId": "1622c31c-0062-4c04-9bc9-ccb1c2404ed6",
+    "generatedAfterRestore": true
+  },
+  "initialDifferenceCause": "Comparison included the new report posted by the explicitly reenabled target routine. Original message rows match exactly.",
+  "sampleFiles": [
+    {
+      "path": "bots/84fe558d-1730-4645-9d11-0d23e669e551/SOUL.md",
+      "bytes": 78,
+      "sha256": "b41e1aadfc4c67c089a9775cb57e33249008a4a78a870c925f40fafca0436d49",
+      "matches": true
+    },
+    {
+      "path": "bots/cd18e326-750c-41ac-af13-8007500349da/SOUL.md",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matches": true
+    },
+    {
+      "path": "workspaces/84fe558d-1730-4645-9d11-0d23e669e551/MEMORY.md",
+      "bytes": 211,
+      "sha256": "0fe2c93ec8a02a38458bf1ccc86aa01a726a213107eb422308d1aeba2e278bee",
+      "matches": true
+    }
+  ],
+  "targetListenerStopped": true,
+  "externalArtifactExcluded": "/var/lib/momo-personal-demo/artifacts/verification.txt is outside workspace backup"
+}

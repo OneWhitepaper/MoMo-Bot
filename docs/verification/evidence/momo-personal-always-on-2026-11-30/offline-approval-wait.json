@@ -1,0 +1,61 @@
+{
+  "runs": [
+    {
+      "id": "49d6cc8c-96e7-4773-b157-cb54275e19c1",
+      "routineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+      "routineName": "个人24小时观察（模拟模型）",
+      "prompt": "个人24小时观察：只回复模拟任务运行结果，不调用工具。",
+      "durationMinutes": 30,
+      "attachments": [],
+      "target": "bot",
+      "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+      "runOn": "maus",
+      "scheduledFor": 1795970172207,
+      "status": "waiting",
+      "manual": false,
+      "triggerSource": "schedule",
+      "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+      "createdAt": 1795970172209,
+      "threadId": "f488dd05-e5f1-45e9-9be7-66ce0e9c58c7",
+      "startedAt": 1795970172220,
+      "attention": "Waiting for your approval to use personal_demo_write_file",
+      "asked": {
+        "requestId": "a2bdf71c-256c-4cbd-9ce3-61108fa3815c",
+        "approval": true,
+        "subject": "to use personal_demo_write_file",
+        "since": 1795970172874
+      },
+      "waitingSince": 1795970172875,
+      "workedMs": 581
+    },
+    {
+      "id": "1fbeacc2-f595-4786-8a41-9b8440a2ab98",
+      "routineId": "b01da9ef-d9bf-487b-849f-6fc1d930bbc5",
+      "routineName": "桌面完全退出后定时验收",
+      "prompt": "桌面已完全退出的定时任务验收：只回复模拟任务运行结果，不调用工具。",
+      "durationMinutes": 30,
+      "attachments": [],
+      "target": "bot",
+      "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+      "runOn": "maus",
+      "scheduledFor": 1795970148330,
+      "status": "waiting",
+      "manual": false,
+      "triggerSource": "schedule",
+      "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+      "createdAt": 1795970148332,
+      "threadId": "dab975f5-fa5e-4e9e-b314-b6efc4c6f1ca",
+      "startedAt": 1795970148340,
+      "attention": "Waiting for your approval to use personal_demo_write_file",
+      "asked": {
+        "requestId": "47606b33-8509-4a38-9730-7dc763c115a4",
+        "approval": true,
+        "subject": "to use personal_demo_write_file",
+        "since": 1795970148934
+      },
+      "waitingSince": 1795970148936,
+      "workedMs": 513
+    }
+  ],
+  "note": "Desktop absent; scheduled task correctly waits for tool approval. Not counted as autonomous completion."
+}

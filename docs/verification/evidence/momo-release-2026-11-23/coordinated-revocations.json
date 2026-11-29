@@ -1,0 +1,95 @@
+{
+  "kind": "momo-local-coordinated-revocation-recovery",
+  "version": 1,
+  "date": "2026-11-23",
+  "status": "passed",
+  "sourceArtifactDigests": {
+    "scripts/platform-release/coordinated-recovery-fixture.ts": "ef1dad0adbec93d38808792b77f54dd8bdc001a3eafeeb3cb88c985c34b02174",
+    "scripts/platform-release/coordinated-recovery.node-test.ts": "645dd5612f3a6a11e6ba1b0502b90667c0f052b13b5203fdecc5cc3650517a37",
+    "scripts/platform-release/recovery-fixture.ts": "00346077ea3f54ee99787f964f4430abdd49fc0f4fe12704bedf463509a35655",
+    "scripts/platform-release/recovery-revocations.ts": "02f10e37b3e584f70cdfb9300af0d6b0f39b13fe78d79a77340e18cbbace992f"
+  },
+  "runtime": {
+    "tree": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "entry": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c"
+  },
+  "native": {
+    "composition": "m5",
+    "binarySha256": "b239b56f13792c32b80863fe6b97f65fc89d5b0f4982ff6c90cc595e23dd9b07",
+    "sourceTree": "7f6c79680ddf5e081aa9627461e70fb11de75090",
+    "sourceManifestSha256": "838bb3969917560c6e8e70390c38baaf3a5431adbff1685f408c879564ec1ea2"
+  },
+  "fleetReleaseSha256": "2f43238bc7a2214d7ee00b6075b9d7e0ed9002a1c1be571fdee9717c815a8768",
+  "backupSetId": "0766bc80-94bc-405e-8e46-111e08286e50",
+  "migrationReceipts": 20,
+  "restoredComponents": [
+    "platform_database",
+    "native_database",
+    "runtime_state",
+    "fleet_state",
+    "private_material"
+  ],
+  "witnessRefusals": 4,
+  "revocationReplay": {
+    "authority": {
+      "backupSetId": "0766bc80-94bc-405e-8e46-111e08286e50",
+      "authorityId": "7044b020-5caf-4920-9fbe-3475d7dcd75c",
+      "epoch": "28000d0f-b7fd-4516-90df-6cd6bb7f04c3",
+      "afterWatermark": "0",
+      "archiveSha256": "6fb0f5984c029a4c7dae520b62477dece68478721ceb03b27d3cdb11481c8838",
+      "throughWatermark": "2",
+      "kind": "signed_fixture_source",
+      "publicKeySha256": "8744ea82bac7cacd5885c1a8de09704a39a2cc701f59b74abf96306b15799288",
+      "payloadSha256": "b6c6e048bf1c48f70d0ae9c789f7477c1362aa60543d94616df722ad18e4584f",
+      "signatureSha256": "cfc2dba17ed1f359657cc7ef5ca1427f0021aa19b96b6ea4e2c2eaf7ad7713c1"
+    },
+    "stale": {
+      "reason": "checkpoint_mismatch",
+      "admission": "closed",
+      "userStatus": 503,
+      "modelStatus": 503,
+      "platformAdmission": "denied",
+      "databaseUnchanged": true
+    },
+    "first": {
+      "applied": 2,
+      "alreadyApplied": 0
+    },
+    "repeat": {
+      "applied": 0,
+      "alreadyApplied": 2
+    },
+    "repeatDatabaseUnchanged": true,
+    "restoredAccess": {
+      "member": 404,
+      "installation": 401,
+      "owner": 200,
+      "unaffectedInstallation": 200
+    }
+  },
+  "admittedModelRequests": 2,
+  "nativeUsedBeforeRestore": 32,
+  "nativeUsedAfterRestore": 32,
+  "nativeUsedAfterOneResumedCall": 64,
+  "cleanup": {
+    "confirmed": true,
+    "privateRootAbsent": true,
+    "closedPorts": 12,
+    "removedDatabases": 2,
+    "standaloneRemovedDatabases": 3
+  },
+  "checks": {
+    "coordinated": 2,
+    "platformRestore": 1,
+    "journalValidation": 6,
+    "strictTypecheck": "passed",
+    "targetedLint": "passed"
+  },
+  "rawReportSha256": "18cd4bb6d50ea4ead10a99846bc240c28eef7ae5fd07de361c0770e3cde54bfb",
+  "limitations": [
+    "Fleet observations are detached synthetic files validated by pure parsers; no native store write, host dispatch, numeric account or port allocation, runtime binding or operational recovery",
+    "Platform access codes are from business-service methods and auth handler; platform HTTP server is not started",
+    "Self-hosted runtime consumes acknowledged organization API key; no hosted runtime binding or managed-credential worker",
+    "The revocation authority is a synthetic signer for one organization member and one installation; no production authority, payment, provider checkout, production key custody, or deployed admission control"
+  ]
+}

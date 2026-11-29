@@ -2,16 +2,57 @@
 // packaged app ships no node_modules. Entry points keep their exact relative
 // paths under dist-server, where the server locates each proxy by path.
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { FLEET_NATIVE_TARGETS, validateFleetNativeTarget, validateFleetNativeTree, validateFleetOwnerNativeTarget, validateFleetOwnerNativeTree } from "./build-npm-package.mjs";
 import { serverLocalePlugin } from "./server-locale-plugin.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const server = join(root, "server");
+const nativeFlags = new Map();
+for (let index = 2; index < process.argv.length; index += 2) {
+  const flag = process.argv[index];
+  const value = process.argv[index + 1];
+  if (!["--fleet-native-input", "--fleet-native-target", "--fleet-owner-native-input", "--fleet-owner-native-target"].includes(flag) || !value || nativeFlags.has(flag)) throw new Error("Expected explicit Fleet native input/target pairs");
+  nativeFlags.set(flag, value);
+}
+const nativeInput = nativeFlags.get("--fleet-native-input");
+const nativeTarget = nativeFlags.get("--fleet-native-target");
+const ownerInput = nativeFlags.get("--fleet-owner-native-input");
+const ownerTarget = nativeFlags.get("--fleet-owner-native-target");
+if (!!nativeInput !== !!nativeTarget || !!ownerInput !== !!ownerTarget) throw new Error("Each Fleet native input and target must be selected together");
+let nativeManifest;
+if (nativeInput) {
+  const withinOutput = relative(join(root, "dist-server"), resolve(nativeInput));
+  if (withinOutput === "" || (!withinOutput.startsWith(`..${sep}`) && withinOutput !== "..")) throw new Error("Fleet native input must be outside dist-server");
+  if (!FLEET_NATIVE_TARGETS.includes(nativeTarget)) throw new Error("Unsupported Fleet native target");
+  nativeManifest = validateFleetNativeTarget(nativeInput, nativeTarget);
+}
+let ownerManifest;
+if (ownerInput) {
+  const withinOutput = relative(join(root, "dist-server"), resolve(ownerInput));
+  if (withinOutput === "" || (!withinOutput.startsWith(`..${sep}`) && withinOutput !== "..")) throw new Error("Fleet owner native input must be outside dist-server");
+  if (!FLEET_NATIVE_TARGETS.includes(ownerTarget)) throw new Error("Unsupported Fleet owner native target");
+  ownerManifest = validateFleetOwnerNativeTarget(ownerInput, ownerTarget);
+}
+function validateNativeOutputAncestors() {
+  if (realpathSync(root) !== root || !lstatSync(root).isDirectory()) throw new Error("Unsafe Fleet build root");
+  for (const directory of [join(root, "dist-server"), join(root, "dist-server", "native")]) {
+    let state;
+    try { state = lstatSync(directory); } catch (error) { if (error?.code === "ENOENT") return; throw error; }
+    if (!state.isDirectory() || realpathSync(directory) !== directory) throw new Error("Unsafe Fleet native output ancestor");
+  }
+}
+validateNativeOutputAncestors();
+rmSync(join(root, "dist-server", "native", "fleet-store"), { recursive: true, force: true });
+rmSync(join(root, "dist-server", "native", "fleet-store-owner"), { recursive: true, force: true });
 
 // The source-available overlay cannot be redistributed under enterprise/LICENSE.
 rmSync(join(root, "dist-server", "enterprise"), { recursive: true, force: true });
+for (const directory of ["testing", "browser/testing", "browser/cdp/testing", "browser/viewers/testing", "runtime/testing"]) {
+  rmSync(join(root, "dist-server", "server", directory), { recursive: true, force: true });
+}
 
 // yaml's Node export is CommonJS with dynamic requires that cannot run once
 // inlined into ESM; its browser export is the same parser without them.
@@ -34,6 +75,9 @@ const NODE_REQUIRE = {
 // Every file run as its own process.
 const ENTRY_POINTS = [
   "index.ts",
+  "fleet-store.ts",
+  "fleet-store-session.ts",
+  "fleet-store-owner-native.ts",
   "message-search.worker.ts",
   // the `openmausbot` command
   "openmausbot.ts",
@@ -65,6 +109,7 @@ const ENTRY_POINTS = [
   "bot-box/box-bridge.ts",
   "bot-box/box-probe.ts",
   "bot-box/box-check.ts",
+  "bot-box/egress-gate.ts",
   // the meeting bot, copied to a cloud computer and run there with its own Node
   "meetings/meetbot.ts",
 ];
@@ -158,3 +203,37 @@ writeFileSync(join(root, "dist-server", "package.json"), `${JSON.stringify({ typ
 // tsc copies the language packs server/server-lines.ts imports (13 MB) beside its own output. The bundles above carry
 // the server's keys, so nothing reads the copies.
 rmSync(join(root, "dist-server", "src", "locales"), { recursive: true, force: true });
+
+
+if (nativeInput) {
+  validateNativeOutputAncestors();
+  const nativeDirectory = join(root, "dist-server", "native");
+  mkdirSync(nativeDirectory, { recursive: true });
+  validateNativeOutputAncestors();
+  const fleetDirectory = join(nativeDirectory, "fleet-store");
+  mkdirSync(fleetDirectory);
+  const destination = join(fleetDirectory, nativeTarget);
+  mkdirSync(destination);
+  for (const name of ["fleet-store.node", "manifest.json"]) {
+    copyFileSync(join(nativeInput, name), join(destination, name));
+    chmodSync(join(destination, name), 0o444);
+  }
+  const staged = validateFleetNativeTarget(destination, nativeTarget);
+  if (JSON.stringify(staged) !== JSON.stringify(nativeManifest)) throw new Error("Fleet native artifact changed during staging");
+}
+const stagedNative = validateFleetNativeTree(join(root, "dist-server"));
+console.log(`Fleet native targets staged: ${stagedNative.map(entry => entry.target).join(", ") || "none"}`);
+if (ownerInput) {
+  validateNativeOutputAncestors();
+  const fleetDirectory = join(root, "dist-server", "native", "fleet-store-owner");
+  mkdirSync(fleetDirectory, { recursive: true });
+  const destination = join(fleetDirectory, ownerTarget);
+  mkdirSync(destination);
+  for (const name of ["fleet-store-owner.node", "manifest.json"]) {
+    copyFileSync(join(ownerInput, name), join(destination, name));
+    chmodSync(join(destination, name), 0o444);
+  }
+  if (JSON.stringify(validateFleetOwnerNativeTarget(destination, ownerTarget)) !== JSON.stringify(ownerManifest)) throw new Error("Fleet owner native artifact changed during staging");
+}
+const stagedOwner = validateFleetOwnerNativeTree(join(root, "dist-server"));
+console.log(`Fleet owner native targets staged: ${stagedOwner.map(entry => entry.target).join(", ") || "none"}`);

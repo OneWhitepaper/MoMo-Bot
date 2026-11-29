@@ -11,11 +11,16 @@ vi.mock("@/state/store", async (importOriginal) => ({
 }));
 afterEach(() => vi.unstubAllGlobals());
 
-function config(features: string[], fleet: boolean): ConfigStatus {
+function config(active: boolean, fleet: boolean): ConfigStatus {
+  const unavailable = { available: false, active: false, reason: "unavailable" } as const;
   return {
     composio: { configured: false }, box: { configured: false }, vps: { configured: false, sshAlias: "" },
     rooms: { turnTimeoutMinutes: 30 }, localVm: { mode: "shared", maxInstances: 1 },
-    edition: { edition: features.length ? "enterprise" : "oss", features }, fleet: { available: fleet },
+    edition: { edition: "oss", features: [] }, fleet: { available: fleet },
+    runtimeCapabilities: { mode: "selfHosted", source: "local", revision: 0, features: {
+      branding: unavailable, budgets: unavailable, pricing: unavailable, managedModels: unavailable, hostedAccess: unavailable,
+      fleet: active ? { available: true, active: true, reason: "available" } : unavailable,
+    } },
   } as ConfigStatus;
 }
 
@@ -37,11 +42,11 @@ describe("workspaces section", () => {
     expect(html).not.toContain("<button");
     expect(html).not.toContain(">Running<");
   });
-  it("appears only with the admin entitlement and a fleet agent on this server", () => {
-    expect(workspacesAvailable(config([], true))).toBe(false);
-    expect(workspacesAvailable(config(["admin"], false))).toBe(false);
-    expect(workspacesAvailable(config(["admin"], true))).toBe(true);
-    fixture.config = config(["admin"], false);
+  it("appears only when fleet is active and its agent is ready", () => {
+    expect(workspacesAvailable(config(false, true))).toBe(false);
+    expect(workspacesAvailable(config(true, false))).toBe(false);
+    expect(workspacesAvailable(config(true, true))).toBe(true);
+    fixture.config = config(true, false);
     expect(renderToStaticMarkup(createElement(WorkspacesSection, { load: async () => fleet }))).toBe("");
   });
 

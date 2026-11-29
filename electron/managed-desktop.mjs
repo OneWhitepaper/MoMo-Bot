@@ -431,7 +431,7 @@ export function createManagedDesktopClient({ store, applyConnection, applyPolicy
     } catch (error) {
       if (!current(stamp)) return;
       if (issuedGrant) return clearConnection();
-      if (error?.code === "slow_down" && Number.isSafeInteger(error.interval)) attempt.interval = Math.max(attempt.interval + 5000, Math.min(60_000, error.interval * 1000));
+      if (error?.code === "slow_down" && Number.isSafeInteger(error.interval)) attempt.interval = Math.min(60_000, Math.max(attempt.interval + 5000, error.interval * 1000));
       else if (error?.code === "authorization_pending") {}
       else if (["access_denied", "expired_token", "invalid_grant"].includes(error?.code)) {
         pending = null;

@@ -1,0 +1,236 @@
+{
+  "date": "2026-11-23",
+  "zone": "Asia/Shanghai",
+  "scope": "Unpublished POSIX npm candidates only. Independent tests use synthetic workspaces. No native Electron launch or production acceptance.",
+  "candidateV2": {
+    "version": "0.1.174",
+    "treeSha256": "d43f940265fdb7498d8dcdd5f1693d8c3472fc189a32660fc0ed9362a0bfe2d9",
+    "candidateDirectory": "/private/tmp/momo-budget-final-8l0unkec/release/npm",
+    "archive": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-Fc4ZRV/artifacts/momobot-0.1.174.tgz",
+      "bytes": 23008625,
+      "sha256": "a2c8fe2309a9630b6a9312363280bd95fd329f1c355a8b556e0138d4957f5617"
+    },
+    "candidateInventory": {
+      "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/combined-v2-inventory.json",
+      "bytes": 444731,
+      "sha256": "9b985cdbbcca1e2e990bc8f2bf4281a5921908490e936bf159eb8790660e0871"
+    },
+    "installationReport": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-Fc4ZRV/report.json",
+      "bytes": 5134,
+      "sha256": "daca4ae9f985043d3b3b872fd758bda552201bb24471bd2e89cec1924ad150a0"
+    },
+    "regularFilesComparedInStagingAndArchive": 2271,
+    "directChildrenExitedAndClosed": 10,
+    "serverPids": [
+      41173,
+      41238
+    ],
+    "packageLockSha256": "667699986037ef72d3a777a05f936e34f07c0cddf8e4591e56cc354d1b3fc2bc",
+    "privateInstallRootRemoved": true
+  },
+  "candidateV3": {
+    "version": "0.1.174",
+    "treeSha256": "94b6ecfd4b27c05201dd73b59c5effc2793699dcf19723c8d1e98fb497a7067b",
+    "candidateDirectory": "/private/tmp/momo-manual-ui-eeox_9gp/release/npm",
+    "archive": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-6UHm1Z/artifacts/momobot-0.1.174.tgz",
+      "bytes": 23008523,
+      "sha256": "eaf40140dd998af1bc55184681aa7e57911333597ae7916f4290391415ec64fb"
+    },
+    "candidateInventory": {
+      "file": "/private/tmp/momo-manual-ui-eeox_9gp/inventory.json",
+      "bytes": 444731,
+      "sha256": "a2ab749ea87a11073b1210f3bff0abb0e88dd38510e70199db15bbf4fa313c96"
+    },
+    "installationReport": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-6UHm1Z/report.json",
+      "bytes": 5569,
+      "sha256": "607d7eb043b3b01e2c0c4d523628c8a8fce9a37a25278189238157552bace223"
+    },
+    "regularFilesComparedInStagingAndArchive": 2271,
+    "directChildrenExitedAndClosed": 11,
+    "serverPids": [
+      53159,
+      53256
+    ],
+    "packageLockSha256": "31e40786e68a7382430c706fdba6a12f20fa6ee3eaf68c37a0dd18517775c686",
+    "privateInstallRootRemoved": true,
+    "lookup": "installed .bin on PATH",
+    "cliVersion": "0.1.174",
+    "entrySha256": "41ceca00a9a0e7a008d3565e09644ce874fd47ad9e0e67ef5cb2e2669105301a",
+    "npm": "11.6.2",
+    "node": "v24.13.0",
+    "unchangedNonRendererFilesFromV2": 1971,
+    "priorInstall": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-5hy6Rz/report.json",
+      "bytes": 5134,
+      "sha256": "3bbe04ff6d4be6cb58cecac5b9a72528ac1fca751871624d5d8f70271898103a"
+    }
+  },
+  "finalRendererSourceSha256": {
+    "src/components/AboutDialog.tsx": "caca9df9ca7814a5eb99bfea7386682c2e4988d61370da136c8235ab37f4cafc",
+    "src/components/AboutDialog.test.ts": "7eed071d6ae081711125aeedcdac79ecfaff4b4f1ea9920f24937cf42cafae1c",
+    "src/components/ServerUpdateRow.tsx": "5994d3ba2972a35c019d913a0cc621f8a5c669e1bf68ff25ff251271e0e98bcf",
+    "src/components/SidebarProfileMenu.tsx": "9a727df88d932a4e05533a5b79f71be74698d2c19385c0e6a659c58efc2ae606",
+    "src/components/settings/SettingsNav.tsx": "10121dadb05e327e151a279c8b9423a7b1d5d8e2a135874ceca15d81fe75cb5d",
+    "src/components/settings/pages/AppPages.tsx": "be643c7ea72c005e49d499bfa16a9fe699b8154d4678a564ccb453f76b009d59",
+    "src/lib/app-links.ts": "c36ac65e579cb58ffa8bb4fc190c6f10a72569df2c97cbc04bfb732dca725f47",
+    "src/lib/server-update.ts": "a023830fa47e64071e149e865d3ce74ac09403a4da1531cb261c3b837e411add",
+    "src/lib/server-update.test.ts": "05724be242bb6472e6149ac151f8d037d1160449dcdb1d7655cf64f6a8926335",
+    "src/lib/brand.ts": "2bf18fe1c2be15befa965b8b98a0ef4647321e064c2b4fa1be34fa768f1e8ee3",
+    "src/lib/app-links-brand.test.ts": "238b666b2c3cf00978c945905cd575164dbd90b795b1e04ef6eb34768280a7d5",
+    "server/routes/update-check.ts": "864fe119734ea4b53d3b4e539794614f6c959e23e6badb4663def5bc8830b00d",
+    "electron/preload.cjs": "1c3fec60e2fb8efc65044d50f87683f3f6a74a07ac228200cf5a76a8fa6cb4f3"
+  },
+  "finalRendererRebuild": {
+    "existing": "/private/tmp/momo-manual-ui-eeox_9gp/release/npm/dist",
+    "rebuilt": "/private/tmp/momo-manual-source-rebuild-d9qzv2br/dist",
+    "files": 300,
+    "matched": 300,
+    "different": [],
+    "log": {
+      "file": "/private/tmp/momo-manual-source-rebuild-d9qzv2br/build.log",
+      "bytes": 63571,
+      "sha256": "4ccdee11efb8b1187670d877ec43f723f40c51741281fb9c6e85c25238633743"
+    }
+  },
+  "scopedRendererChecks": {
+    "sixFileCases": 105,
+    "existingReviewedCases": 121,
+    "independentCases": 13,
+    "resultsOverlap": true
+  },
+  "chromium": {
+    "passedGroups": [
+      "default-and-fresh-invalid-snapshot-local-file-fallback",
+      "two-snapshot-workspaces-public-title-favicon-accent-api",
+      "applied-brand-retained-during-outage-and-restart",
+      "two-standalone-renderers-actual-name-logo-icon-accent",
+      "two-standalone-renderers-manual-update-state-and-about-tagline"
+    ],
+    "standaloneWorkspaces": [
+      {
+        "title": "Alpha Brand Fixture",
+        "returned": {
+          "current": "0.1.174",
+          "install": "unknown",
+          "available": false
+        },
+        "manualDisabled": true,
+        "tagline": "Alpha synthetic workspace",
+        "upstreamCredit": true,
+        "help": "https://support-alpha.example.test/help"
+      },
+      {
+        "title": "Beta Brand Fixture",
+        "returned": {
+          "current": "0.1.174",
+          "install": "unknown",
+          "available": false
+        },
+        "manualDisabled": true,
+        "tagline": "Beta synthetic workspace",
+        "upstreamCredit": true,
+        "help": "https://support-beta.example.test/help"
+      }
+    ],
+    "publicGuest401s": 24,
+    "interceptedFaviconRequests": 6,
+    "consoleErrorNotices": 30,
+    "uncaughtPageErrors": 0,
+    "unexpectedEvents": 0,
+    "exitedProcesses": 7,
+    "closedListeners": 12,
+    "rootRemoval": "ENOENT",
+    "completeHostedAuthenticatedChainTested": false
+  },
+  "sourceEvidence": [
+    {
+      "file": ".superpowers/sdd/2026-11-23-momo-brand-fixture-v3/runtime-final/acceptance.json",
+      "bytes": 923,
+      "sha256": "7870586ec9e282dc2f040bfdfd914c207d2f011678286f61ee6e3d95def0adb0"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-23-momo-brand-fixture-v3/runtime-final/cleanup.json",
+      "bytes": 4265,
+      "sha256": "86ec6e9e7eec0907cbbeb9e55be7c42719df63ee7b7d0b388148e0216810d3af"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-23-momo-brand-fixture-v3/runtime-final/browser-health.json",
+      "bytes": 20107,
+      "sha256": "59b0a7717b48a435d08c8e0be2f0f2b7b7738462b848c31816a58295004f9d8e"
+    },
+    {
+      "file": "/private/tmp/momo-renderer-review-ivabe64u/REPORT.md",
+      "bytes": 4284,
+      "sha256": "625693ad321d4099f19bd3a72c67dc69321f7317ef175d86d0d7d150ae92706f"
+    },
+    {
+      "file": "/private/tmp/momo-renderer-review-ivabe64u/results.json",
+      "bytes": 4811,
+      "sha256": "7e9feb9af4a21cd65ce7da4f59ff1f99a4036848aa392d7bc2b980dcceb78ea4"
+    },
+    {
+      "file": "/private/tmp/momo-renderer-review-ivabe64u/existing-results.json",
+      "bytes": 39918,
+      "sha256": "1e3549b0f57948cbce265898347090860e27eb718b6faff6c6419153ee9697c0"
+    },
+    {
+      "file": "scripts/platform-release/npm-runtime-fixture.ts",
+      "bytes": 18576,
+      "sha256": "4abaad34c0d507a1f2d2074be70ca766f1994b58c410f6bfc19813a8baf425b6"
+    },
+    {
+      "file": "scripts/platform-runtime/brand-candidate-runtime.ts",
+      "bytes": 29266,
+      "sha256": "a8961357816f08094c2cd8a3f73aa9e005f75cbeffb9006395f9e08a7f52d2b2"
+    },
+    {
+      "file": "/private/tmp/momo-manual-ui-eeox_9gp/scoped-final.log",
+      "bytes": 1238,
+      "sha256": "af79889412df0c5a8bc0481f09eeb5f2b37c81b0931b0e875f0161c771ac0ed2"
+    },
+    {
+      "file": "/private/tmp/momo-manual-ui-eeox_9gp/combined-scenarios.log",
+      "bytes": 2276,
+      "sha256": "211d694705acb17f5df52a86f666cebea31f58a212bc11502a99e92fbf9acdf9"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/task-a07-warning-rollover-acceptance.md",
+      "bytes": 3898,
+      "sha256": "a487f85d53c3d5a67dfe4d61f097af6d90e5f19ef00cbd0ffee7e822f95d819b"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/task-a07-memory-helper-acceptance.md",
+      "bytes": 5217,
+      "sha256": "2ccbba82fc367f8459626f20557c4bc9b899632b9972144bdd1910d4ccf47176"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-21-momo-migration-release/task-R5-workspace-candidate-independent-review.md",
+      "bytes": 3856,
+      "sha256": "5a1c1d464515d662621809756c2abb38ff5efdcedbe4d38df0b36924739f0248"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-21-momo-migration-release/task-R5-workspace-restore-retry-report.md",
+      "bytes": 3996,
+      "sha256": "04131c6f2160ee9977ac43dd54df735c58db2cceb527c1e45d197e038f8e57af"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-21-momo-migration-release/task-e5-a08-nuxt-report-2026-11-23.md",
+      "bytes": 3807,
+      "sha256": "8223d91ccb4676eb5911a7df1923cde73ecae8242762d1b3814947ba44a84b74"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-21-momo-migration-release/task-R5-native-wallet-restore-report.md",
+      "bytes": 3177,
+      "sha256": "bb55bde1ae6612a7d5fd097783affad1d2d98a5fce1d436006a97c63b9c04c6e"
+    },
+    {
+      "file": ".superpowers/sdd/2026-11-21-momo-migration-release/task-R5-post-backup-revocations-report.md",
+      "bytes": 3528,
+      "sha256": "76a6ff9a72b9ad81d74c53e2094c1c28ab8e3778fb489c5d1c5d4b267fe22bd5"
+    }
+  ]
+}

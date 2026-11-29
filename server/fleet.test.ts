@@ -19,7 +19,6 @@ import {
   resumePlan,
   suspendPlan,
   templateUnit,
-  upgradePlan,
   type FleetStep,
   type FleetWorkspace,
 } from "./fleet.ts";
@@ -174,7 +173,24 @@ describe("plans", () => {
     expect(() => createPlan({ registry, slug: "beta", seed: { admins: ["x@y.test"], members: [] }, memoryMax: "lots", layout })).toThrow("--memory");
   });
 
-  it("suspends, resumes, deletes and upgrades with the registry kept in step", () => {
+  it("allows explicit full deletion of a retained workspace without changing another workspace", () => {
+    const alpha = createPlan({ registry: emptyRegistry("agentada.cc"), slug: "alpha", seed: { admins: ["a@b.test"], members: [] }, now, layout });
+    const beta = createPlan({ registry: alpha.registry, slug: "beta", seed: { admins: ["b@b.test"], members: [] }, now, layout });
+    const retained = deletePlan({ registry: beta.registry, slug: "alpha", keepData: true, layout });
+    const purged = deletePlan({ registry: retained.registry, slug: "alpha", keepData: false, layout });
+    expect(purged.registry.workspaces.alpha).toBeUndefined();
+    expect(purged.registry.workspaces.beta).toEqual(beta.workspace);
+    expect(retained.registry.workspaces.alpha?.status).toBe("retained");
+    expect(argvOf(purged.steps)).toContain("userdel --remove omb-alpha");
+    expect(argvOf(purged.steps).some(argv => argv.includes("omb-beta"))).toBe(false);
+    expect(() => deletePlan({ registry: retained.registry, slug: "alpha", keepData: true, layout })).toThrow("requires operator recovery");
+    for (const status of ["provisioning", "error"] as const) {
+      const registry = { ...retained.registry, workspaces: { ...retained.registry.workspaces, alpha: { ...alpha.workspace, status } } };
+      expect(() => deletePlan({ registry, slug: "alpha", keepData: false, layout })).toThrow("requires operator recovery");
+    }
+  });
+
+  it("suspends, resumes and deletes with the registry kept in step", () => {
     const created = createPlan({ registry: emptyRegistry("agentada.cc"), slug: "acme", seed: { admins: ["a@b.test"], members: [] }, now, layout });
     const suspended = suspendPlan({ registry: created.registry, slug: "acme", layout });
     expect(suspended.registry.workspaces.acme?.status).toBe("suspended");
@@ -194,10 +210,8 @@ describe("plans", () => {
       const incomplete = { ...created.registry, workspaces: { acme: { ...created.workspace, status } } };
       expect(() => resumePlan({ registry: incomplete, slug: "acme", layout })).toThrow("operator recovery");
       expect(() => suspendPlan({ registry: incomplete, slug: "acme", layout })).toThrow("operator recovery");
-      expect(() => deletePlan({ registry: incomplete, slug: "acme", keepData: false, layout })).toThrow("operator recovery");
+      expect(() => deletePlan({ registry: incomplete, slug: "acme", keepData: true, layout })).toThrow("operator recovery");
     }
-    const two = createPlan({ registry: created.registry, slug: "globex", seed: { admins: ["g@x.test"], members: [] }, now, layout }).registry;
-    expect(argvOf(upgradePlan({ registry: suspendPlan({ registry: two, slug: "globex", layout }).registry }))).toEqual(["npm install -g openmausbot@latest", "systemctl restart openmausbot@acme.service"]);
   });
 
   it("seeds only the trusted portal gateway and reserves the portal hostname", () => {

@@ -104,6 +104,8 @@ function documentProblem(document: unknown): string {
 interface Timer { unref?(): unknown }
 
 export interface TeamPolicyClientOptions {
+  enrolled?: boolean;
+  legacyService?: boolean;
   team: Pick<CloudTeam, "id" | "name">;
   machineId: string;
   adminOrigin: string;
@@ -176,6 +178,7 @@ export function startTeamPolicyClient(options: TeamPolicyClientOptions): TeamPol
   /** One signed ask, which also reports what is in force here. A failure changes nothing: what is held stays. */
   const ask = async (): Promise<void> => {
     const body = JSON.stringify({ v: 1, loaded: held ? { fingerprint: held.fingerprint, version: held.version } : null, problem });
+    if (options.enrolled && !options.legacyService) return;
     const timestamp = String(Math.floor(now() / 1000)), nonce = randomBytes(18).toString("base64url");
     let response: Response;
     try {
@@ -189,7 +192,7 @@ export function startTeamPolicyClient(options: TeamPolicyClientOptions): TeamPol
     }
     // An older Admin, or the Admin's own switch off, says so in JSON; anything else in the way is not its word.
     const json = /^application\/json\b/i.test(response.headers.get("content-type") ?? "");
-    if (response.status === 404 && json) { await response.body?.cancel().catch(() => {}); fetchedAt = now(); lift(); return; }
+    if (response.status === 404 && json) { await response.body?.cancel().catch(() => {}); if (!options.enrolled) { fetchedAt = now(); lift(); } return; }
     if (response.status !== 200 || !json) {
       await response.body?.cancel().catch(() => {});
       log(`team rules: the Admin answered HTTP ${response.status}; keeping the last rules`);
@@ -276,10 +279,11 @@ export function startTeamPolicyClient(options: TeamPolicyClientOptions): TeamPol
 let cloudTeam: TeamPolicyClient | null = null;
 
 /** A Team Cloud only; a My Cloud has no team, no rules and no fetch. */
-export function startCloudTeamPolicy(input: { cloudHome: CloudHomeConfig | null; dataDir: string; managed: ManagedDesktopPolicy; sessions: Pick<SessionRegistry, "closeMemberPhones" | "closeMemberBrowsers"> }): void {
+export function startCloudTeamPolicy(input: { legacyService?: boolean; cloudHome: CloudHomeConfig | null; dataDir: string; managed: ManagedDesktopPolicy; sessions: Pick<SessionRegistry, "closeMemberPhones" | "closeMemberBrowsers"> }): void {
   const { cloudHome, managed, sessions } = input;
   if (!cloudHome?.team || cloudTeam) return;
   cloudTeam = startTeamPolicyClient({
+    enrolled: Boolean(cloudHome.enrollment), legacyService: input.legacyService,
     team: cloudHome.team, machineId: cloudHome.machineId, adminOrigin: cloudHome.adminOrigin, secret: cloudHome.bootstrapSecret, dataDir: input.dataDir,
     log: (line) => console.log(`team cloud: ${line}`),
     apply: (policy) => {

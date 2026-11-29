@@ -1,0 +1,126 @@
+name: momo-platform
+
+x-private-service: &private-service
+  network_mode: host
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+
+services:
+  platform-db:
+    <<: *private-service
+    image: postgres:18.1-alpine3.23@sha256:aa6eb304ddb6dd26df23d05db4e5cb05af8951cda3e0dc57731b771e0ef4ab29
+    command: [postgres, -c, listen_addresses=127.0.0.1, -c, port=55432]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/platform-db-bootstrap
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      MOMO_DB_APP_ROLE: momo_platform
+      MOMO_DB_APP_NAME: momo_platform
+      MOMO_DB_APP_PASSWORD_FILE: /run/secrets/platform-db-application
+    secrets: [platform-db-bootstrap, platform-db-application]
+    volumes:
+      - platform-data:/var/lib/postgresql
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-momo-application.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD=$$(cat "$$MOMO_DB_APP_PASSWORD_FILE") psql -X -q -h 127.0.0.1 -p 55432 -U momo_platform -d momo_platform -c "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  platform:
+    <<: *private-service
+    image: ${MOMO_PLATFORM_IMAGE:?Choose a recorded MoMo platform artifact}
+    pull_policy: never
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      platform-db: { condition: service_healthy }
+    environment:
+      MOMO_PLATFORM_HOST: 127.0.0.1
+      MOMO_PLATFORM_PORT: '8802'
+      MOMO_PLATFORM_ORIGIN: ${MOMO_PLATFORM_ORIGIN:?Set the exact HTTPS platform origin}
+      MOMO_PLATFORM_CONSOLE_ORIGIN: ${MOMO_CONSOLE_ORIGIN:?Set the exact HTTPS console origin}
+      MOMO_PLATFORM_ALLOWED_ORIGINS: ${MOMO_CONSOLE_ORIGIN:?Set the exact HTTPS console origin}
+      MOMO_PLATFORM_TRUSTED_PROXY_PEERS: 127.0.0.1
+      MOMO_PLATFORM_PROXY_SECRET: ${MOMO_PLATFORM_PROXY_SECRET:?Generate an independent proxy secret}
+      MOMO_PLATFORM_INGRESS_PEERS: 127.0.0.1
+      MOMO_PLATFORM_INGRESS_SECRET: ${MOMO_INGRESS_SECRET:?Generate an independent ingress secret}
+      MOMO_PLATFORM_DATABASE_URL: ${MOMO_PLATFORM_DATABASE_URL:?Set the platform application role DSN}
+      MOMO_PLATFORM_AUTH_SECRET: ${MOMO_PLATFORM_AUTH_SECRET:?Generate an independent authentication secret}
+      MOMO_PLATFORM_SMTP_URL: ${MOMO_PLATFORM_SMTP_URL:?Set the private SMTP transport}
+      MOMO_PLATFORM_EMAIL_FROM: ${MOMO_PLATFORM_EMAIL_FROM:?Set a sender address}
+      MOMO_PLATFORM_RECHARGE_RECEIPTS: '0'
+      MOMO_PLATFORM_MODEL_RECHARGE: '0'
+      MOMO_PLATFORM_RECHARGE_OPERATIONS: '0'
+      MOMO_PLATFORM_RUNTIME_SNAPSHOTS: '0'
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8802/healthz',{signal:AbortSignal.timeout(2000)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>process.exitCode=1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  console:
+    <<: *private-service
+    image: ${MOMO_CONSOLE_IMAGE:?Choose a recorded MoMo console artifact}
+    pull_policy: never
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      platform: { condition: service_healthy }
+    environment:
+      NITRO_HOST: 127.0.0.1
+      NITRO_PORT: '3001'
+      NUXT_PLATFORM_BASE_URL: http://127.0.0.1:8802
+      NUXT_PLATFORM_PROXY_SECRET: ${MOMO_PLATFORM_PROXY_SECRET:?Generate an independent proxy secret}
+      NUXT_INGRESS_PEERS: 127.0.0.1
+      NUXT_INGRESS_SECRET: ${MOMO_INGRESS_SECRET:?Generate an independent ingress secret}
+      NUXT_PLATFORM_OIDC_CONSOLE_ORIGIN: ${MOMO_CONSOLE_ORIGIN:?Set the exact HTTPS console origin}
+      NUXT_PUBLIC_RECHARGE_RECEIPTS_ENABLED: 'false'
+      NUXT_PUBLIC_MODEL_RECHARGE_ENABLED: 'false'
+      NUXT_PUBLIC_RECHARGE_OPERATIONS_ENABLED: 'false'
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/login',{signal:AbortSignal.timeout(2000)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>process.exitCode=1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  ingress:
+    <<: *private-service
+    image: caddy:2.10.2@sha256:d92b8eff85d794e59f42cbe115253b5f1090f76a2c46df7fe7fb08aac963cdd2
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    command: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+    depends_on:
+      console: { condition: service_healthy }
+    environment:
+      MOMO_INGRESS_SITE: ${MOMO_INGRESS_SITE:?Set the public TLS site or sites}
+      MOMO_CONSOLE_HOST: ${MOMO_CONSOLE_HOST:?Set the console hostname}
+      MOMO_INGRESS_SECRET: ${MOMO_INGRESS_SECRET:?Generate an independent ingress secret}
+      MOMO_INGRESS_TLS_CERT: /run/secrets/ingress-cert
+      MOMO_INGRESS_TLS_KEY: /run/secrets/ingress-key
+      MOMO_CONSOLE_UPSTREAM: 127.0.0.1:3001
+      MOMO_PLATFORM_UPSTREAM: 127.0.0.1:8802
+      MOMO_INGRESS_PAYMENT_CALLBACK_ENABLED: 'false'
+      MOMO_GATEWAY_CALLBACK_UPSTREAM: 127.0.0.1:8898
+    tmpfs:
+      - /data:rw,nosuid,nodev,noexec,size=16m
+      - /config:rw,nosuid,nodev,noexec,size=16m
+    secrets: [ingress-cert, ingress-key]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+secrets:
+  platform-db-bootstrap:
+    file: ${MOMO_PRIVATE_DIR:?Set the absolute private input directory}/platform-db-bootstrap
+  platform-db-application:
+    file: ${MOMO_PRIVATE_DIR:?Set the absolute private input directory}/platform-db-application
+  ingress-cert:
+    file: ${MOMO_PRIVATE_DIR:?Set the absolute private input directory}/ingress-cert.pem
+  ingress-key:
+    file: ${MOMO_PRIVATE_DIR:?Set the absolute private input directory}/ingress-key.pem
+
+volumes:
+  platform-data:

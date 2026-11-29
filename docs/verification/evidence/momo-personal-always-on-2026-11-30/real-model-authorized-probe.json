@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-11-29T22:40:22.624159+00:00",
+  "capturedAt": "2026-11-29T22:40:23.781918+00:00",
+  "upstream": "OmniFlow",
+  "via": "New API",
+  "model": "gpt-5.4-mini",
+  "budgetAuthorization": "User explicitly removed the cost limit for this acceptance run",
+  "requestAttemptsByThisScript": 1,
+  "status": 502,
+  "requestId": null,
+  "retryAfter": null,
+  "response": {
+    "error": {
+      "message": "Upstream request failed",
+      "type": "upstream_error",
+      "param": "",
+      "code": null
+    }
+  },
+  "actualModelSuccess": false,
+  "furtherRetriesMade": false,
+  "gatewayJournal": {
+    "channelId": 2,
+    "status": 502,
+    "requestId": "202611292240226287424928268d9d6XW0420eT",
+    "error": "Upstream request failed",
+    "durationSeconds": 1.150388243
+  },
+  "runtimeObservationChanged": false
+}

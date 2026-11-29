@@ -1,0 +1,18 @@
+{
+  "repository": "QuantumNous/new-api",
+  "tag": "v1.0.0-rc.51",
+  "commit": "c9c6da2786b6a0912215127e78e28fbc6650c85f",
+  "fixtureImage": "node:26.12.1-bookworm-slim@sha256:88e480776c6149ff1d098cd304f44bf18057fb5d284a3329b78162d29821e28c",
+  "linux": {
+    "arm64": {
+      "file": "new-api-arm64-v1.0.0-rc.51",
+      "bytes": 138346761,
+      "sha256": "e02b8643e65910a0115452e5f7a43ee2fd30672ebcd6c7d49428e06746260c81"
+    },
+    "amd64": {
+      "file": "new-api-v1.0.0-rc.51",
+      "bytes": 143175945,
+      "sha256": "a42f4559790021ffec8a609182cf142b430f822cf420270105422c800c519157"
+    }
+  }
+}

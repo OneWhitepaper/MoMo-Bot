@@ -1,4 +1,4 @@
-import type { Notification, NotifyKind } from "../shared/notification.ts";
+import type { Notification, NotifyKind, WorkspaceSpendNotification } from "../shared/notification.ts";
 import { personMentionExcerpt } from "../shared/person-mention.ts";
 import { plainPreviewText } from "../shared/plain-preview.ts";
 import { conversationLanguage, serverLine, type ServerLineKey } from "./server-lines.ts";
@@ -21,6 +21,10 @@ export interface NotifyBot {
   name: string;
   threadId: string;
   notifications?: boolean;
+}
+
+export function buildWorkspaceSpendNotification(text: { title: string; body: string }): WorkspaceSpendNotification {
+  return { kind: "spend", scope: "workspace", title: text.title, body: summarize(text.body, 200) };
 }
 
 export function buildSpendNotification(

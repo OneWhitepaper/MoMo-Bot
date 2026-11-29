@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-11-29T22:21:20.080729+00:00",
+  "recoveredAt": "2026-11-29T22:21:27.002936+00:00",
+  "before": {
+    "MainPID": "748",
+    "NRestarts": "0",
+    "ActiveState": "active"
+  },
+  "after": {
+    "MainPID": "4422",
+    "NRestarts": "1",
+    "ActiveState": "active"
+  },
+  "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+  "unchangedObservationRoutine": true,
+  "newScheduledRoutineId": "e6bea036-a589-4df3-b213-cb71a56d1446",
+  "scheduledFor": 1795990925052,
+  "runtimeCodeChanged": false,
+  "unitChanged": false,
+  "observationModelChanged": false,
+  "initialCommandError": "--kill-whom not supported; corrected to systemd --kill-who; no first kill occurred"
+}

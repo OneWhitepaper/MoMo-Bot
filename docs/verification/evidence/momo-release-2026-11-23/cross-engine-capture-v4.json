@@ -1,0 +1,245 @@
+{
+  "date": "2026-11-23",
+  "zone": "Asia/Shanghai",
+  "status": "passed",
+  "scope": "A07 privately packaged self-hosted v4, actual runtime, synthetic Pi CLI and loopback OpenAI-compatible helper. Automatic topic memory capture only.",
+  "candidate": {
+    "directory": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+    "treeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "afterTreeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "runtimeSha256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c",
+    "filesUnchanged": true
+  },
+  "source": {
+    "path": "scripts/platform-release/budget-cross-engine-capture.node-test.ts",
+    "sha256": "ace3d671e189ba4bda4de383ca4b57c1e6299eaec6d40993eacec4136a76a483"
+  },
+  "modelInputs": {
+    "wrapperSha256": "87142d42e7ef0a445bbaabf66d4d60d9d93d123d302bd1a828622a5324ca1201",
+    "fakeSources": [
+      {
+        "name": "fake-pi-cli.ts",
+        "sha256": "511f4f7e540db32eb12e8bccf49d4de9b49466e252dda341c8ee8cb5a0f10419"
+      },
+      {
+        "name": "stream-script.ts",
+        "sha256": "de133425b7d61f56f94a63f05d4cb1a242e81a9f47f8ad60153efdc71987f4a9"
+      }
+    ]
+  },
+  "command": {
+    "argv": [
+      "node",
+      "--experimental-strip-types",
+      "--test",
+      "scripts/platform-release/budget-cross-engine-capture.node-test.ts"
+    ],
+    "environment": {
+      "MOMO_VERIFY_CROSS_HELPER_CANDIDATE": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+      "MOMO_VERIFY_CROSS_HELPER_EXPECTED_TREE_SHA256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+      "MOMO_VERIFY_CROSS_HELPER_EXPECTED_ENTRY_SHA256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c"
+    },
+    "node": "v24.13.0",
+    "exitCode": 0
+  },
+  "run": {
+    "startedAt": "2026-11-22T22:37:44.334Z",
+    "finishedAt": "2026-11-22T22:37:50.237Z",
+    "node": "v24.13.0"
+  },
+  "stages": [
+    {
+      "stage": "automatic capture via the separate helper",
+      "capture": {
+        "at": 1795387067091,
+        "added": 0,
+        "topics": 1,
+        "aboutMe": 0,
+        "organized": 0
+      },
+      "spentUsd": 0.013000000000000001,
+      "monthlyUsd": 0.016,
+      "exceeded": false,
+      "calls": 1,
+      "ledgerRows": 2
+    },
+    {
+      "stage": "Pi turn reaches cap; automatic capture refused",
+      "capture": {
+        "at": 1795387068227,
+        "added": 0,
+        "topics": 0,
+        "aboutMe": 0,
+        "note": "Memory model calls are paused because a spend limit has been reached. An admin can review the limit in Settings → Usage."
+      },
+      "spentUsd": 0.016,
+      "monthlyUsd": 0.016,
+      "exceeded": true,
+      "calls": 1,
+      "ledgerRows": 3
+    },
+    {
+      "stage": "restart retains the refusal and previous ledger",
+      "spentUsd": 0.016,
+      "monthlyUsd": 0.016,
+      "exceeded": true,
+      "calls": 1,
+      "ledgerRows": 3,
+      "status": 409,
+      "code": "spend_cap"
+    },
+    {
+      "stage": "raised cap permits a new Pi turn and automatic capture",
+      "capture": {
+        "at": 1795387069846,
+        "added": 0,
+        "topics": 1,
+        "aboutMe": 0,
+        "organized": 0
+      },
+      "spentUsd": 0.028999999999999998,
+      "monthlyUsd": 0.03,
+      "exceeded": false,
+      "calls": 2,
+      "ledgerRows": 5
+    }
+  ],
+  "ledger": [
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/capture-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "one-off-helper",
+      "driverKind": "openai-compat",
+      "model": "momo-cross-capture-helper",
+      "costUsd": 0.01,
+      "costSource": "reported",
+      "trigger": {
+        "kind": "helper",
+        "botId": "fcedefa1-86ea-45ff-a1c1-181ac253687e",
+        "job": "memory"
+      },
+      "input": 30,
+      "output": 5,
+      "cachedInput": 2
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/capture-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "pi-owner",
+      "driverKind": "piAgent",
+      "model": "synthetic/capture-owner",
+      "costUsd": 0.003,
+      "costSource": "estimated",
+      "trigger": {
+        "kind": "owner"
+      },
+      "input": 12,
+      "output": 3
+    },
+    {
+      "instanceId": "one-off-helper",
+      "driverKind": "openai-compat",
+      "model": "momo-cross-capture-helper",
+      "costUsd": 0.01,
+      "costSource": "reported",
+      "trigger": {
+        "kind": "helper",
+        "botId": "fcedefa1-86ea-45ff-a1c1-181ac253687e",
+        "job": "memory"
+      },
+      "input": 30,
+      "output": 5,
+      "cachedInput": 2
+    }
+  ],
+  "memory": {
+    "firstCaptureSaved": true,
+    "atCapUnchanged": true,
+    "afterRaiseSaved": true,
+    "refusedFactExcluded": true
+  },
+  "cleanup": {
+    "checkedAt": "2026-11-22T22:42:03.245Z",
+    "pids": [
+      {
+        "pid": 29389,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29427,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29400,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29408,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29417,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29422,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29436,
+        "errno": "ESRCH"
+      },
+      {
+        "pid": 29445,
+        "errno": "ESRCH"
+      }
+    ],
+    "ports": [
+      {
+        "port": 20920,
+        "errno": "ECONNREFUSED"
+      },
+      {
+        "port": 20921,
+        "errno": "ECONNREFUSED"
+      },
+      {
+        "port": 61437,
+        "errno": "ECONNREFUSED"
+      }
+    ],
+    "data": {
+      "path": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-cross-capture-fixture-MY9tca",
+      "errno": "ENOENT"
+    }
+  },
+  "report": {
+    "path": ".superpowers/sdd/2026-11-23-momo-cross-engine-capture-v4/run-2/report.json",
+    "sha256": "8169525e3ee90b92a751526fd2f6f136646527f0f0df33b146cb892a59f9f108",
+    "bytes": 15906
+  },
+  "limitations": [
+    "Packaged self-hosted runtime with isolated temporary data; Pi and helper model outputs are synthetic",
+    "Automatic memory capture only; no compaction, skill review, other run modes, external providers or production"
+  ]
+}

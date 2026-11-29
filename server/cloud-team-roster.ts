@@ -116,7 +116,7 @@ let cloudTeam: TeamRoster | null = null;
 /** A Team Cloud only: a My Cloud is one person's, and its sessions are its owner's. */
 export function startCloudTeamRoster(input: { cloudHome: CloudHomeConfig | null; sessions: TeamRosterOptions["sessions"] }): void {
   const { cloudHome } = input;
-  if (!cloudHome?.team || cloudTeam) return;
+  if (cloudHome?.enrollment || !cloudHome?.team || cloudTeam) return;
   cloudTeam = startTeamRoster({ machineId: cloudHome.machineId, adminOrigin: cloudHome.adminOrigin, secret: cloudHome.bootstrapSecret, sessions: input.sessions,
     log: (line) => console.log(`team cloud: ${line}`) });
 }

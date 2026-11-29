@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { isAbsolute, join, resolve } from 'node:path'
+import { accountA, cookieA, cookieB, detail, orders, orgAccount, receiptA, rechargeFixture, secondReceiptA } from './recharge-fixture.ts'
+
+const evidence = process.argv[2]
+assert.ok(evidence && isAbsolute(evidence) && resolve(evidence) === evidence, 'Use a fresh canonical absolute evidence directory')
+await mkdir(evidence, { mode: 0o700 })
+const { chromium } = await import(process.env.OMB_VERIFY_PLAYWRIGHT || 'playwright')
+const fixture = await rechargeFixture('true')
+const logs = [], checks = []
+const check = message => { checks.push(message); console.log(`PASS ${message}`) }
+const boot = async (browser, size, cookie, colorScheme) => {
+  const context = await browser.newContext({ viewport: size, colorScheme, timezoneId: 'Asia/Shanghai', reducedMotion: 'reduce' })
+  const [name, value] = cookie.split('=')
+  await context.addCookies([{ url: fixture.origin, name, value, httpOnly: true, sameSite: 'Lax' }])
+  await context.route('**/*', route => new URL(route.request().url()).origin === fixture.origin ? route.continue() : route.abort())
+  const page = await context.newPage()
+  page.on('pageerror', error => logs.push(error.message))
+  page.on('console', message => { if (['error', 'warning'].includes(message.type())) logs.push(message.text()) })
+  return page
+}
+const visible = locator => locator.waitFor({ state: 'visible', timeout: 10_000 })
+const orderLink = (page, id) => page.getByRole('link', { name: `查看订单 ${id}`, exact: true })
+async function fit(page) {
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true)
+  assert.equal(await page.locator('.console-page').evaluate(element => element.scrollWidth <= element.clientWidth + 1), true)
+}
+let browser
+try {
+  browser = await chromium.launch({ headless: true, executablePath: process.env.OMB_VERIFY_BROWSER_CHROME || undefined })
+  const desktop = await boot(browser, { width: 1440, height: 900 }, cookieA, 'light')
+  await desktop.goto(`${fixture.origin}/billing`)
+  assert.equal(await desktop.title(), '账单 · MoMo bot')
+  await desktop.getByRole('link', { name: '查看充值订单', exact: true }).click()
+  await visible(orderLink(desktop, receiptA))
+  assert.equal(new URL(desktop.url()).pathname, '/billing/recharge')
+  assert.equal(await desktop.title(), '充值订单 · MoMo bot')
+  assert.equal(await desktop.getByText('¥9,007,199,254,740,993.01', { exact: true }).count(), 1)
+  await fit(desktop)
+  await desktop.screenshot({ path: join(evidence, 'history-desktop.png'), fullPage: true })
+  check('desktop billing link opens the authorized order list')
+  await desktop.getByRole('button', { name: '下一页订单', exact: true }).click()
+  await visible(orderLink(desktop, secondReceiptA))
+  assert.equal(await orderLink(desktop, receiptA).count(), 0)
+  await desktop.getByRole('button', { name: '上一页订单', exact: true }).click()
+  await visible(orderLink(desktop, receiptA))
+  assert.equal(await orderLink(desktop, secondReceiptA).count(), 0)
+  check('forward and back pagination loads only the selected page')
+  await orderLink(desktop, receiptA).click()
+  await visible(desktop.getByRole('heading', { name: '充值订单详情', exact: true }))
+  await visible(desktop.getByText('已确认收款，额度待到账', { exact: true }))
+  assert.equal(await desktop.getByRole('button', { name: '继续支付', exact: true }).count(), 0)
+  const refresh = desktop.getByRole('button', { name: '刷新订单状态', exact: true })
+  await visible(refresh)
+  const refetch = desktop.waitForResponse(response => new URL(response.url()).pathname === `${orders()}/${receiptA}`)
+  await refresh.click()
+  assert.equal((await refetch).status(), 200)
+  await desktop.reload()
+  await visible(desktop.getByText('已确认收款，额度待到账', { exact: true }))
+  check('detail updates from live reads, persists on reload and exposes no checkout action')
+  await desktop.getByRole('link', { name: '返回充值订单', exact: true }).click()
+  await visible(orderLink(desktop, receiptA))
+  const account = desktop.getByRole('combobox', { name: '计费账户', exact: true })
+  await account.click()
+  await desktop.getByRole('option', { name: `组织 · ${orgAccount.name}`, exact: true }).click()
+  await visible(desktop.getByText('还没有充值订单', { exact: true }))
+  assert.equal(await orderLink(desktop, receiptA).count(), 0)
+  assert.equal(new URL(desktop.url()).searchParams.get('account'), orgAccount.id)
+  check('switching from a personal to an organization account removes the previous account order')
+  const mobile = await boot(browser, { width: 390, height: 844 }, cookieA, 'dark')
+  await mobile.goto(`${fixture.origin}${detail()}&trade_status=TRADE_SUCCESS`)
+  await visible(mobile.getByText('已确认收款，额度待到账', { exact: true }))
+  assert.equal(await mobile.getByText('额度已到账', { exact: true }).count(), 0)
+  assert.equal(await mobile.getByRole('button', { name: '继续支付', exact: true }).count(), 0)
+  await fit(mobile)
+  await mobile.screenshot({ path: join(evidence, 'receipt-mobile.png'), fullPage: true })
+  const member = await boot(browser, { width: 390, height: 844 }, cookieB, 'light')
+  await member.goto(`${fixture.origin}/billing/recharge?account=${orgAccount.id}`)
+  await visible(member.getByText('无权查看充值订单', { exact: true }))
+  assert.equal(await member.getByRole('link', { name: /^查看订单/ }).count(), 0)
+  check('mobile detail fits and a regular organization member receives no receipt data')
+  assert.equal(new URL(desktop.url()).searchParams.get('account') === accountA.id, false)
+  assert.deepEqual(logs, [])
+  assert.ok(fixture.seen.filter(item => item.path.includes('/recharge/orders')).every(item => item.method === 'GET'))
+  await writeFile(join(evidence, 'checks.json'), JSON.stringify({ checks, logs }, null, 2), { mode: 0o600 })
+} finally { await browser?.close(); await fixture.stop() }

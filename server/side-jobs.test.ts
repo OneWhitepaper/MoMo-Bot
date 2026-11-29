@@ -90,7 +90,7 @@ function setup(options: { helper?: { instanceId: string; model?: string } | null
     ...(options.modelAllowed ? { modelAllowed: options.modelAllowed } : {}),
     smallModels: options.smallModels ?? { refused: () => new Set(), remember: () => {} },
     assertWithinBudget: () => {
-      if (state.overBudget) throw new Error("this workspace has reached its monthly spend limit");
+      if (state.overBudget) throw Object.assign(new Error("this workspace has reached its monthly spend limit"), { code: "spend_cap" });
     },
     book: (row, tokensReported, notificationThreadId) => state.booked.push({ row, tokensReported, notificationThreadId }),
     log: (line) => state.logs.push(line),
@@ -619,12 +619,12 @@ describe("memory upkeep through the resolver", () => {
     failing.state.instances.set("claude", textEngine("claude", "claudeAgent", () => Promise.reject(new Error("503 from the provider"))).instance);
     ensureWorkspace(BOT.id);
     const before = memory();
-    expect(await upkeep(failing.jobs).capture({ botId: BOT.id, threadId: "t1", turns })).toMatchObject({ added: 0, note: "The capture call did not answer in time." });
+    expect(await upkeep(failing.jobs).capture({ botId: BOT.id, threadId: "t1", turns })).toMatchObject({ added: 0, note: "The memory model could not answer. Try again later." });
     expect(memory()).toBe(before);
 
     const capped = setup();
     capped.state.overBudget = true;
-    expect(await upkeep(capped.jobs).capture({ botId: BOT.id, threadId: "t1", turns })).toMatchObject({ added: 0, note: "The capture call did not answer in time." });
+    expect(await upkeep(capped.jobs).capture({ botId: BOT.id, threadId: "t1", turns })).toMatchObject({ added: 0, note: expect.stringMatching(/spend limit/) });
     expect(capped.claude.calls).toEqual([]);
     expect(memory()).toBe(before);
   });

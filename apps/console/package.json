@@ -1,0 +1,28 @@
+{
+  "name": "@momo/console",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "nuxt dev --host 127.0.0.1 --port 3001",
+    "build": "nuxt build",
+    "preview": "nuxt preview --host 127.0.0.1 --port 3001",
+    "typecheck": "nuxt typecheck",
+    "test": "node --experimental-strip-types --test test/platform.test.ts test/oidc.test.ts test/billing.test.ts test/billing-component.test.mjs test/recharge-receipts.test.ts test/recharge-receipt-components.test.mjs test/recharge-return.test.ts test/workspace-settings.test.ts test/workspace-member-intent.test.ts test/software-plans.test.ts test/operator-resource.test.mjs test/operator-brand.test.ts test/operator-fleet.test.ts test/operator-fleet-recovery.test.ts test/workspace-portal.test.ts test/cloud-homes.test.mjs",
+    "test:proxy": "node --experimental-strip-types --test test/proxy.test.ts test/recharge-routes.test.ts test/recharge-commerce-routes.test.ts test/ingress-proof.test.ts test/ingress-routes.test.ts test/workspace-member-proxy.test.ts",
+    "prepare": "nuxt prepare"
+  },
+  "dependencies": {
+    "@momo/platform-contracts": "workspace:*",
+    "@fontsource-variable/geist": "5.3.0",
+    "@iconify-json/lucide": "1.2.155",
+    "@nuxt/ui": "4.13.0",
+    "nuxt": "4.6.4",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.45"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vue-tsc": "3.3.14"
+  }
+}

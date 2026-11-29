@@ -14,29 +14,58 @@ const recipes = readdirSync(DOCS).filter((name) => name.endsWith(".md")).sort();
 const text = (recipe: string) => readFileSync(join(DOCS, recipe), "utf8");
 // Paths inside external links belong to other repositories.
 const withoutUrls = (markdown: string) => markdown.replace(/https?:\/\/\S+/g, " ");
-const cited = (pattern: RegExp) => {
+const cited = (pattern: RegExp, reference: (path: string, command: string) => string = (path) => path) => {
   const hits: string[] = [];
   for (const recipe of recipes) {
-    for (const match of withoutUrls(text(recipe)).matchAll(pattern)) hits.push(`${recipe}: ${match[1]!}`);
+    const markdown = withoutUrls(text(recipe)).replace(/\\\r?\n[ \t]*/g, " ");
+    for (const match of markdown.matchAll(pattern)) {
+      const line = markdown.slice(markdown.lastIndexOf("\n", match.index) + 1, match.index);
+      hits.push(`${recipe}: ${reference(match[1]!, line)}`);
+    }
   }
   return hits;
 };
 const target = (hit: string) => hit.slice(hit.indexOf(": ") + 2);
+const workspaceRoots = new Map([...readFileSync(join(ROOT, "pnpm-workspace.yaml"), "utf8").matchAll(/^  - "([^"]+)"$/gm)]
+  .map((match) => {
+    const directory = match[1]!;
+    return [JSON.parse(readFileSync(join(ROOT, directory, "package.json"), "utf8")).name as string, directory];
+  }));
+const testReference = (path: string, command: string): string => {
+  const name = command.match(/\bpnpm\s+--filter\s+([@\w./-]+)/)?.[1];
+  if (!name) return path;
+  const directory = workspaceRoots.get(name);
+  if (!directory) throw new Error(`Unknown documented workspace: ${name}`);
+  return join(directory, path);
+};
 
 // The verbs `help` prints, minus the shell line under "isolated fixture".
 const helpVerbs = new Set([...HELP.matchAll(/^ {2}([a-z][\w-]*)(?= |$)/gm)].map((match) => match[1]!).filter((verb) => verb !== "node"));
 helpVerbs.add("help");
 
-// Routes are registered in server/index.ts and in the modules under
-// server/routes; tests there quote paths without registering them.
 const ROUTES_DIR = join(ROOT, "server", "routes");
 // Including subfolders and the factories that live beside their feature.
 const routeModules = readdirSync(ROUTES_DIR, { recursive: true, encoding: "utf8" })
   .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts")).sort()
   .map((name) => join(ROUTES_DIR, name));
 const featureRouteModules = ["data/routes.ts", "workspace-backup-http.ts", "cloud-move-http.ts"].map((name) => join(ROOT, "server", name));
-const serverSource = [join(ROOT, "server", "index.ts"), ...routeModules, ...featureRouteModules]
-  .map((file) => readFileSync(file, "utf8")).join("\n");
+const platformDirectory = join(ROOT, "apps", "platform", "src");
+const platformRouteModules = readdirSync(platformDirectory, { recursive: true, encoding: "utf8" })
+  .filter((name) => name === "server.ts" || name.endsWith("-routes.ts") || name === "oidc/routes.ts")
+  .sort().map((name) => join(platformDirectory, name));
+const sharedRouteModules = [
+  "server/platform/workspace-console-probe.ts", "apps/platform/src/cloud-home-self.ts",
+  "apps/platform/src/fleet-workspace-operation.ts", "packages/platform-contracts/src/workspace-console-probe.ts",
+  "packages/platform-contracts/src/fleet-seeds.ts",
+].map((name) => join(ROOT, name));
+const routeSource = (file: string): string => {
+  const source = readFileSync(file, "utf8");
+  const constants = new Map([...source.matchAll(/\bconst\s+([\w$]+)\s*=\s*"([^"\n]+)"/g)]
+    .map((match) => [match[1]!, match[2]!]));
+  return source.replace(/\$\{([\w$]+)\}/g, (value, name: string) => constants.get(name) ?? value);
+};
+const serverSource = [join(ROOT, "server", "index.ts"), ...routeModules, ...featureRouteModules, ...platformRouteModules, ...sharedRouteModules]
+  .map(routeSource).join("\n");
 const hooksSource = readFileSync(join(ROOT, "server", "webhook-ingress.ts"), "utf8");
 const hostedSource = readFileSync(join(ROOT, "enterprise", "server", "workspace-access.ts"), "utf8");
 // Only constants named in the public handler's accepted-path guard are routes.
@@ -49,7 +78,7 @@ const hostedPublicRoutes = new Set((hostedSource.match(/!\[([^\]]+)\]\.includes\
 const routePatterns = [...serverSource.matchAll(/\/(\^\\\/api\\\/(?:\[(?:[^\]\\]|\\.)*\]|[^/\\\n[]|\\.)*)\/[a-z]*/g)].map((match) => new RegExp(match[1]!));
 const PLACEHOLDER = /^(ID|:[\w-]+|<[^>]+>|\{[^}]+\})$/;
 
-const slug = (heading: string) => heading.trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/\s+/g, "-");
+const slug = (heading: string) => heading.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}_ -]/gu, "").replace(/\s+/g, "-");
 
 describe("docs/verification recipes cite things that exist", () => {
   it("use control:omb verbs that help lists", () => {
@@ -62,13 +91,13 @@ describe("docs/verification recipes cite things that exist", () => {
   });
 
   it("cite source files that exist", () => {
-    const refs = cited(/(?<![\w/.-])((?:scripts|server|src|shared|electron|companion|enterprise)\/[\w./-]+\.(?:ts|tsx|mjs|cjs|py))(?![\w/])/g);
+    const refs = cited(/(?<![\w/.-])((?:scripts|server|src|shared|electron|companion|enterprise|apps|packages)\/[\w./-]+\.(?:ts|tsx|mjs|cjs|py))(?![\w/])/g);
     expect(refs.length).toBeGreaterThan(50);
     expect([...new Set(refs.filter((hit) => !existsSync(join(ROOT, target(hit)))))]).toEqual([]);
   });
 
   it("cite test files that exist", () => {
-    const refs = cited(/(?<![\w/.-])([\w./-]+\.test\.(?:ts|mjs))(?![\w/])/g);
+    const refs = cited(/(?<![\w/.-])([\w./-]+\.test\.(?:ts|mjs))(?![\w/])/g, testReference);
     expect(refs.length).toBeGreaterThan(20);
     expect([...new Set(refs.filter((hit) => !existsSync(join(ROOT, target(hit)))))]).toEqual([]);
   });
@@ -82,7 +111,7 @@ describe("docs/verification recipes cite things that exist", () => {
       const source = path.startsWith("/hooks/") ? hooksSource : serverSource;
       const segments = path.split("/").slice(1);
       const literal = segments.findIndex((segment) => PLACEHOLDER.test(segment));
-      if (literal === -1) return source.includes(`"${path}"`) || routePatterns.some((pattern) => pattern.test(path));
+      if (literal === -1) return source.includes(`"${path}"`) || source.includes("`" + path + "`") || routePatterns.some((pattern) => pattern.test(path));
       // a placeholder path is known by its first two segments
       const prefix = `/${segments.slice(0, Math.min(2, literal)).join("/")}`;
       return source.includes(`"${prefix}`) || source.includes(`${prefix}/`)

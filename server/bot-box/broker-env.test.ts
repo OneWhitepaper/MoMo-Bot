@@ -25,6 +25,33 @@ describe("the broker's rewrite of a spawn's environment", () => {
     for (const key of ["sk-ant-real", "sk-openai-real", "gm-real"]) expect(JSON.stringify(env)).not.toContain(key);
   });
 
+  it("rewrites simultaneous credential aliases without inheriting either raw secret", () => {
+    const input = { ANTHROPIC_API_KEY: "fixture-api-key", ANTHROPIC_AUTH_TOKEN: "fixture-auth-token", ANTHROPIC_BASE_URL: "https://relay.example.test/anthropic" };
+    const rewritten = brokerRewrite(input, token, 18080);
+    expect(rewritten.env.ANTHROPIC_API_KEY).toBe(token);
+    expect(rewritten.env.ANTHROPIC_AUTH_TOKEN).toBe(token);
+    expect(rewritten.grants.anthropic).toEqual({ upstream: input.ANTHROPIC_BASE_URL, headers: { "x-api-key": input.ANTHROPIC_API_KEY } });
+    expect(rewritten.grants["anthropic-token"]).toEqual({ upstream: input.ANTHROPIC_BASE_URL, headers: { authorization: `Bearer ${input.ANTHROPIC_AUTH_TOKEN}` } });
+    expect(rewritten.env.ANTHROPIC_BASE_URL).toBe(`http://127.0.0.1:18080/b/${token}/anthropic-token`);
+    expect(JSON.stringify(rewritten.env)).not.toContain(input.ANTHROPIC_API_KEY);
+    expect(JSON.stringify(rewritten.env)).not.toContain(input.ANTHROPIC_AUTH_TOKEN);
+    expect(input.ANTHROPIC_BASE_URL).toBe("https://relay.example.test/anthropic");
+  });
+
+  it("rewrites Gemini and Google aliases sharing a base URL from the original endpoint", () => {
+    const input = { GEMINI_API_KEY: "fixture-gemini-key", GOOGLE_API_KEY: "fixture-google-key", GOOGLE_GEMINI_BASE_URL: "https://relay.example.test/google" };
+    const rewritten = brokerRewrite(input, token, 18080);
+    expect(rewritten.env.GEMINI_API_KEY).toBe(token);
+    expect(rewritten.env.GOOGLE_API_KEY).toBe(token);
+    expect(rewritten.grants.gemini).toEqual({ upstream: input.GOOGLE_GEMINI_BASE_URL, headers: { "x-goog-api-key": input.GEMINI_API_KEY } });
+    expect(rewritten.grants.google).toEqual({ upstream: input.GOOGLE_GEMINI_BASE_URL, headers: { "x-goog-api-key": input.GOOGLE_API_KEY } });
+    expect(rewritten.env.GOOGLE_GEMINI_BASE_URL).toBe(`http://127.0.0.1:18080/b/${token}/google`);
+    expect(JSON.stringify(rewritten.env)).not.toContain(input.GEMINI_API_KEY);
+    expect(JSON.stringify(rewritten.env)).not.toContain(input.GOOGLE_API_KEY);
+    const looped = { ...input, GOOGLE_GEMINI_BASE_URL: `http://127.0.0.1:18080/b/${token}/google` };
+    expect(brokerRewrite(looped, token, 18080)).toEqual({ env: looped, grants: {}, unbrokered: [] });
+  });
+
   it("changes nothing without a key, and leaves a token or a broker address alone", () => {
     expect(brokerRewrite({ PATH: "/usr/bin", ANTHROPIC_BASE_URL: "https://proxy.example" }, token, 1)).toEqual({ env: { PATH: "/usr/bin", ANTHROPIC_BASE_URL: "https://proxy.example" }, grants: {}, unbrokered: [] });
     const already = { ANTHROPIC_API_KEY: token, ANTHROPIC_BASE_URL: `http://127.0.0.1:18080/b/${token}/anthropic` };

@@ -24,13 +24,15 @@ import { phonePairingLink } from "../shared/pairing-link.ts";
 import { parseAllowList } from "./account-signin.ts";
 import { appendAdminAction, flushAdminActivity, sharedSignIn } from "./admin-activity.ts";
 import { bindDecisionRetention, decisionRetentionDays } from "./decision-log.ts";
-import { hostedWorkspaceConfigured } from "./enterprise.ts";
+import { configuredPublicOrigin, explicitPublicOrigin, hostedWorkspaceConfigured, normalizeStandalonePublicOrigin } from "./platform/runtime-config.ts";
 import { reportableServerVersion, serverVersion } from "./environment.ts";
 import { resolveLoopbackTrust } from "./request-auth.ts";
 import { CRASH_EXIT_CODE, crashed, restartLine, restartPolicy } from "./restart.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { ensureCaddy, normalizeDomainOption, startCaddy, type RunningCaddy } from "./caddy.ts";
 import { runServiceCommand } from "./service-cli.ts";
+import { openDashboard, runBrowserCommand } from "./cli-browser.ts";
+export { openDashboard } from "./cli-browser.ts";
 import { runSentinelCli } from "./sentinel/cli.ts";
 import { runConfigCli } from "./config-cli.ts";
 import { runFleetCommand, type FleetInput } from "./fleet-cli.ts";
@@ -42,7 +44,7 @@ import { routeCli, usage } from "./cli-usage.ts"; import { savedSessionHeaders }
 import { normalizePhoneOrigin, phonePairingInstructions, runPhoneSetup } from "./cli-phone-setup.ts";
 import { browserSignInLines, desktopOwnedRefusal, formatSessions, pairingBlock, RELAY_NOT_WITH_TUNNEL, relayPairingBlock, showRelayPairing } from "./cli-pairing.ts";
 import { cliCommand, cliPrefix } from "./cli-invocation.ts"; import { DEFAULT_DATA_DIR_NAME, defaultDataDir, type DataHomes } from "./data-dir.ts";
-import { checkReach, envPublicUrl, lanProblem, localLinkBase, noRouteLines, publicUrlProblem, reachLines, waitForReach, type Route } from "./cli-reach.ts";
+import { checkReach, lanProblem, localLinkBase, noRouteLines, publicUrlProblem, reachLines, waitForReach, type Route } from "./cli-reach.ts";
 import { lanUrl } from "./lan-address.ts";
 import { isLoopbackHost } from "../electron/server-address.mjs";
 import { parseDuration } from "./headless/args.ts";
@@ -94,8 +96,8 @@ export interface CliOptions {
   email?: string;
   /** `browser install [--with-deps]` */
   browserAction?: "install" | "status";
-  /** `fleet init|create|list|users|suspend|resume|delete|upgrade|agent` */
-  fleetAction?: FleetInput["action"] | "agent";
+  /** `fleet init|create|list|users|providers|suspend|resume|delete|upgrade|agent|inspect-store` */
+  fleetAction?: FleetInput["action"] | "agent" | "inspect-store";
   operator?: string;
   socket?: string;
   group?: string;
@@ -130,6 +132,7 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = process.env, 
   if (!COMMANDS.includes(command)) {
     return { error: `unknown command "${command}"` };
   }
+  if (command === "fleet" && rest[0] === "inspect-store" && rest.length !== 1) return { error: "fleet inspect-store takes no options" };
   const options: CliOptions = {
     command: command === "--help" || command === "-h" ? "help" : command === "--version" || command === "-v" ? "version" : command === "devices" ? "sessions" : (command as CliOptions["command"]),
     port: Number(env.OMB_PORT || 8799),
@@ -154,7 +157,7 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = process.env, 
       if (arg === "--port") options.port = Number(value());
       else if (arg === "--data-dir") options.dataDir = resolve(value());
       else if (arg === "--label") options.label = value();
-      else if (arg === "--public-url") options.publicUrl = value().replace(/\/+$/, "");
+      else if (arg === "--public-url") options.publicUrl = value();
       else if (arg === "--tailscale") options.tailscale = true;
       else if (arg === "--lan") options.lan = true;
       else if (arg === "--domain") {
@@ -187,8 +190,8 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = process.env, 
       else if (options.command === "service" && arg === "--sentinel") options.sentinel = true;
       else if (options.command === "browser" && (arg === "install" || arg === "status")) options.browserAction = arg;
       else if (options.command === "browser" && arg === "--with-deps") options.withDeps = true;
-      else if (options.command === "fleet" && !options.fleetAction && ["init", "create", "list", "users", "suspend", "resume", "delete", "upgrade", "agent"].includes(arg)) options.fleetAction = arg as FleetInput["action"] | "agent";
-      else if (options.command === "fleet" && options.fleetAction && !["init", "list", "upgrade", "agent"].includes(options.fleetAction) && !options.slug && !arg.startsWith("--")) options.slug = arg;
+      else if (options.command === "fleet" && !options.fleetAction && ["inspect-store", "init", "create", "list", "users", "providers", "suspend", "resume", "delete", "upgrade", "agent"].includes(arg)) options.fleetAction = arg as CliOptions["fleetAction"];
+      else if (options.command === "fleet" && options.fleetAction && !["inspect-store", "init", "list", "upgrade", "agent"].includes(options.fleetAction) && !options.slug && !arg.startsWith("--")) options.slug = arg;
       else if (options.command === "fleet" && arg === "--operator") options.operator = value();
       else if (options.command === "fleet" && arg === "--socket") options.socket = value();
       else if (options.command === "fleet" && arg === "--group") options.group = value();
@@ -210,8 +213,11 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = process.env, 
     }
   }
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65_535) return { error: "--port must be 1-65535" };
-  const publicUrlRefusal = options.publicUrl ? publicUrlProblem(options.publicUrl) : null;
-  if (publicUrlRefusal) return { error: publicUrlRefusal };
+  if (options.publicUrl !== undefined) {
+    const publicUrlRefusal = publicUrlProblem(options.publicUrl.trim());
+    if (publicUrlRefusal) return { error: publicUrlRefusal };
+    if (options.command === "pair") options.publicUrl = normalizeStandalonePublicOrigin(options.publicUrl);
+  }
   if (options.tunnel && (options.tailscale || options.relay)) return { error: options.relay ? "choose one of --relay (phones through MoMo bot Relay) and --tunnel (a public address)" : "choose one of --tailscale (your tailnet) and --tunnel (a public address)" };
   if (options.command === "access" && !options.accessAction) return { error: "access needs one of: list, add EMAIL [--chat-only], remove EMAIL" };
   if (options.command === "service" && !options.serviceAction) return { error: "service needs one of: install [the same options as serve], uninstall" };
@@ -219,8 +225,8 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = process.env, 
   if (options.local && (options.tailscale || options.tunnel || options.publicUrl || options.lan || options.relay)) return { error: "--local cannot be combined with a remote-access option" };
   if (options.command === "browser" && !options.browserAction) return { error: "browser needs an action: install or status" };
   if (options.command === "fleet") {
-    if (!options.fleetAction) return { error: "fleet needs one of: init --domain HOST [--operator USER], create NAME --admin EMAIL, list, users NAME add|remove EMAIL, suspend NAME, resume NAME, delete NAME --yes, upgrade, agent" };
-    if (["create", "users", "suspend", "resume", "delete"].includes(options.fleetAction) && !options.slug) return { error: `fleet ${options.fleetAction} needs a workspace name` };
+    if (!options.fleetAction) return { error: "fleet needs one of: init --domain HOST [--operator USER], create NAME --admin EMAIL, list, users NAME add|remove EMAIL, providers NAME, suspend NAME, resume NAME, delete NAME --yes, upgrade, agent, inspect-store" };
+    if (["create", "users", "providers", "suspend", "resume", "delete"].includes(options.fleetAction) && !options.slug) return { error: `fleet ${options.fleetAction} needs a workspace name` };
     if (options.fleetAction === "users" && !options.fleetUserAction) return { error: "fleet users needs: NAME add|remove EMAIL [--chat-only]" };
     if (options.cap !== undefined && (!Number.isFinite(options.cap) || options.cap < 0)) return { error: "--cap must be a dollar amount of 0 or more" };
   }
@@ -283,20 +289,6 @@ export async function isWorkspaceRunning(options: CliOptions): Promise<boolean> 
     const descriptor = await api(options.port, "/.well-known/openmausbot/environment");
     return /^[0-9a-f-]{36}$/i.test(expected) && descriptor.status === 200 && descriptor.body?.environmentId === expected;
   } catch { return false; }
-}
-
-/** No shell commands, credentials or remote URLs go to the OS URL opener. */
-export async function openDashboard(port: number, env = process.env): Promise<boolean> {
-  if (env.SSH_CONNECTION || env.SSH_TTY || (process.platform === "linux" && !env.DISPLAY && !env.WAYLAND_DISPLAY)) return false;
-  const url = `http://127.0.0.1:${port}`;
-  const command = process.platform === "darwin" ? "open" : process.platform === "win32" ? "rundll32.exe" : "xdg-open";
-  const args = process.platform === "win32" ? ["url.dll,FileProtocolHandler", url] : [url];
-  return new Promise((done) => {
-    const child = spawn(command, args, { stdio: "ignore", windowsHide: true });
-    const timer = setTimeout(() => { child.kill(); done(false); }, 3000);
-    child.once("error", () => { clearTimeout(timer); done(false); });
-    child.once("exit", (code) => { clearTimeout(timer); done(code === 0); });
-  });
 }
 
 /** Something already answers there as a MausBot server (before this one has started). */
@@ -566,39 +558,7 @@ export async function runLogout(options: CliOptions, io: CliIo = defaultIo()): P
 }
 
 export async function runBrowser(options: CliOptions, io: CliIo = defaultIo()): Promise<number> {
-  const { browserEngineStatus, describeBrowserEngine, ensureChrome, installAgentBrowserBinary, resolveAgentBrowserBinary } = await import("./browser-engine.ts");
-  const status = browserEngineStatus({ dataDir: options.dataDir });
-  if (options.browserAction === "status") {
-    io.log(describeBrowserEngine(status, status.kind === "ready" ? new (await import("./browser/chrome/launcher.ts")).ChromeLauncher({ dataDir: options.dataDir }).describe() : undefined));
-    if (status.kind !== "ready" && status.installable) io.log(`install it with:  ${cliCommand("browser install")}`);
-    return status.kind === "ready" ? 0 : 1;
-  }
-  let binary = resolveAgentBrowserBinary({ dataDir: options.dataDir });
-  if (binary) {
-    io.log(`agent-browser is already here: ${binary}`);
-  } else {
-    if (status.kind !== "ready" && !status.installable) {
-      io.error(status.reason);
-      return 1;
-    }
-    try {
-      binary = await installAgentBrowserBinary({ dataDir: options.dataDir, log: io.log });
-    } catch (error) {
-      io.error(`could not install agent-browser: ${message(error)}`);
-      return 1;
-    }
-    io.log(`installed ${binary}`);
-  }
-  try {
-    await ensureChrome(binary, { withDeps: options.withDeps === true, log: io.log });
-  } catch (error) {
-    io.error(`Chrome is not ready: ${message(error)}`);
-    if (process.platform === "linux" && !options.withDeps) io.error(`on Linux, install Chrome's system libraries with: sudo ${cliCommand("browser install --with-deps")}, then retry ${cliCommand("browser install")} as the user running serve`);
-    return 1;
-  }
-  io.log("browser installed for this user and data directory; run serve as the same user, then turn it on in Settings → Desktops & browser and for each bot");
-  if (process.platform === "linux" && options.withDeps) io.log(`if serve runs as another user, run ${cliCommand("browser install")} from that user's login shell too`);
-  return 0;
+  return runBrowserCommand(options, io);
 }
 
 export function serverEntry(here = HERE): { command: string; args: string[]; staticDir: string | null; skillsDir: string | null } {
@@ -666,13 +626,27 @@ async function planTunnel(options: CliOptions, log: (line: string) => void, reco
   return { access, binary, guardian, origin: createTunnelOrigin(), account };
 }
 
+function launchPublicOrigin(options: CliOptions): string | undefined {
+  const configured = configuredPublicOrigin();
+  if (options.publicUrl === undefined) return options.local ? undefined : configured;
+  const explicit = explicitPublicOrigin(options.publicUrl);
+  if (!explicit) throw new Error(publicUrlProblem(options.publicUrl.trim()) ?? "Invalid --public-url");
+  return explicit;
+}
+
 export async function runServe(options: CliOptions, log: (line: string) => void = console.log): Promise<number> {
+  let publicUrl: string | undefined;
+  try {
+    publicUrl = launchPublicOrigin(options);
+  } catch (error) {
+    console.error(message(error));
+    return 1;
+  }
   const { browserEngineStatus, describeBrowserEngine } = await import("./browser-engine.ts");
   if (await serverUp(options.port)) {
     console.error(`something already answers on http://127.0.0.1:${options.port}; use ${cliCommand("pair")} against it, or --port for a second server`);
     return 1;
   }
-  let publicUrl = options.publicUrl ?? (options.local ? undefined : envPublicUrl(process.env, log));
   let tailscale: TailscaleStatus | null = null;
   if (await clearLeftoverTailscaleServe(options.dataDir) && !options.tailscale) log(`Turned off a Tailscale share an earlier run left on. Add --tailscale to share again.`);
   if (options.tailscale) {
@@ -713,7 +687,10 @@ export async function runServe(options: CliOptions, log: (line: string) => void 
     OMB_PORT: String(options.port),
     OMB_WEBHOOK_PORT: process.env.OMB_WEBHOOK_PORT || String(options.port + 1), ...(options.relay ? { OMB_PHONE_RELAY: "1" } : {}),
   };
-  if (options.local) delete env.OMB_PUBLIC_URL;
+  if (options.local) {
+    delete env.OMB_PUBLIC_URL;
+    delete env.MOMO_PUBLIC_ORIGIN;
+  }
   // The per-launch secret goes over stdin, not the environment that every engine the server starts inherits.
   const serviceTrust = resolveLoopbackTrust({ env, desktopManaged: false, hostedWorkspace: hostedWorkspaceConfigured(env) }).trust === "service";
   const ownerToken = serviceTrust ? randomBytes(32).toString("base64url") : undefined;
@@ -752,7 +729,10 @@ export async function runServe(options: CliOptions, log: (line: string) => void 
       log(listening?.line ?? `tailscale: serving https://${tailscale.dnsName} → http://127.0.0.1:${options.port} (only your tailnet can reach it)`);
     }
     if (startupCancelled) throw new SetupCancelled();
-    if (publicUrl) env.OMB_PUBLIC_URL = publicUrl;
+    if (publicUrl) {
+      env.OMB_PUBLIC_URL = publicUrl;
+      if (env.MOMO_PUBLIC_ORIGIN !== undefined && (options.publicUrl || options.domain || plan || tailscaleShare)) env.MOMO_PUBLIC_ORIGIN = publicUrl;
+    }
     child = spawn(entry.command, entry.args, { env, stdio: [ownerToken ? "pipe" : "ignore", logFd ?? "inherit", logFd ?? "inherit"] });
     if (ownerToken) {
       child.stdin?.on("error", () => {});
@@ -912,6 +892,13 @@ export async function runOnboardingCommand(
   startServer: (options: CliOptions) => Promise<number> = serveUntilStopped,
   flow: { prompts?: SetupIo; phoneSetup?: typeof runPhoneSetup; running?: typeof isWorkspaceRunning; open?: typeof openDashboard } = {},
 ): Promise<number> {
+  try {
+    configuredPublicOrigin();
+    if (options.publicUrl !== undefined) explicitPublicOrigin(options.publicUrl);
+  } catch (error) {
+    io.error(message(error));
+    return 1;
+  }
   const interactive = process.stdin.isTTY === true && process.stdout.isTTY === true;
   if (options.command === "setup" && !interactive) {
     io.error(`Setup needs an interactive terminal. Run ${cliCommand("setup")} in a terminal, or start unattended with ${cliCommand("serve")}.`);
@@ -973,6 +960,13 @@ export async function runOnboardingCommand(
 }
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {
+  if (argv[0] === "fleet" && argv[1] === "inspect-store") {
+    if (argv.length === 2) {
+      return runFleetCommand({ action: "inspect-store" }, { log: (line) => console.log(line), error: (line) => console.error(line) });
+    }
+    console.error("fleet: inspect-store takes no options");
+    return 2;
+  }
   if (argv[0] === "sentinel") return runSentinelCli(argv.slice(1));
   if (argv[0] === "config") return runConfigCli(argv.slice(1));
   const routed = routeCli(argv); if (routed.headless) return (await import("./headless/main.ts")).runHeadless(routed.argv); argv = routed.argv;

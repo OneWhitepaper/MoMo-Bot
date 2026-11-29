@@ -100,3 +100,13 @@ it("sends a hosted Claude turn and helper through the approved model with synthe
   spawned = JSON.parse(readFileSync(dump, "utf8"));
   expect(spawned.argv[spawned.argv.indexOf("--model") + 1]).toBe("claude-fixture");
 });
+
+it("builds a snapshot policy without depending on portal membership aliases", async () => {
+  const { createHostedModelPolicy } = await import("./hosted-models.ts");
+  const policy = createHostedModelPolicy({ dataDirectory: directory(), adminOrigin: "https://platform.example.test", workspace: "acme",
+    catalog: { anthropic: ["fixture-model"], openai: ["fixture-model"], openrouter: ["plain-model"] }, token: `omb_workspace_${"A".repeat(43)}`, env: {} });
+  expect(policy.configs().opencode.config).toMatchObject({ url: "https://platform.example.test/api/gateway/acme/openrouter/v1", model: "plain-model" });
+  expect(policy.allows({ instanceId: "opencode", model: "plain-model" })).toBe(true);
+  expect(() => createHostedModelPolicy({ dataDirectory: directory(), adminOrigin: "https://platform.example.test/path", workspace: "acme",
+    catalog: { anthropic: [], openai: [], openrouter: [] }, token: `omb_workspace_${"A".repeat(43)}` })).toThrow();
+});

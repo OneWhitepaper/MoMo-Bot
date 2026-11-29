@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -64,6 +64,32 @@ describe.skipIf(process.platform === "win32")("fleet agent over its socket", () 
     stop = () => new Promise((resolve) => server.close(() => resolve()));
     return logs;
   }
+
+  it("closes the socket and omits subprocess output when group assignment fails", async () => {
+    const m = machine(root);
+    const run = m.deps.run;
+    m.deps.run = async argv => argv[0] === "chown" ? { code: 77, output: "chown-fixture-secret" } : run(argv);
+    await expect(startFleetAgent({ socketPath, node: "/usr/bin/node", script: "/fixture/cli.js", root, group: "operator", deps: m.deps }, { log() {} }))
+      .rejects.toThrow("could not hand the socket to operator (exit 77)");
+    expect(existsSync(socketPath)).toBe(false);
+  });
+
+  it("refuses a v2 layout before opening or replacing its socket", async () => {
+    const m = machine(root);
+    m.files.set(fleetLayout(root).registryFile, '{"version":2}');
+    await expect(boot(m)).rejects.toThrow("v2");
+    expect(existsSync(socketPath)).toBe(false);
+    expect(readdirSync(root)).toEqual([]);
+    expect(m.calls).toEqual([]);
+  });
+
+  it("refuses a non-root agent before creating directories or binding its socket", async () => {
+    const m = machine(root);
+    m.deps.isRoot = () => false;
+    await expect(boot(m)).rejects.toThrow("root");
+    expect(readdirSync(root)).toEqual([]);
+    expect(m.calls).toEqual([]);
+  });
 
   it("creates an OpenRouter-only workspace and updates its catalog through the real isolated socket", async () => {
     const m = machine(root);
@@ -148,6 +174,7 @@ describe.skipIf(process.platform === "win32")("fleet agent over its socket", () 
     const writeText = vi.spyOn(m.deps, "writeText");
     const remove = vi.spyOn(m.deps, "remove");
     await boot(m);
+    readText.mockClear();
     const files = [...m.files];
     expect(await fleetRequest(socketPath, "GET", "/workspaces?statusOnly=true")).toEqual({ status: 200, body: {
       domain: "example.test", operator: null, workspaces: [
@@ -175,7 +202,8 @@ describe.skipIf(process.platform === "win32")("fleet agent over its socket", () 
     const failed = await fleetRequest(socketPath, "POST", "/workspaces", { slug: "beta", admins: ["b@example.test"] });
     expect(failed.status).toBe(500);
     expect(JSON.stringify(failed.body)).toContain("could not start the workspace");
-    expect(JSON.stringify(failed.body)).toContain("unit failed");
+    expect(JSON.stringify(failed.body)).toContain("systemctl exited 1");
+    expect(JSON.stringify(failed.body)).not.toMatch(/unit failed|secret-token/);
     expect(JSON.parse(m.files.get(fleetLayout(root).registryFile)!)).toMatchObject({ nextPort: 8820, workspaces: { beta: { status: "error", accountCreated: true } } });
     expect(await fleetRequest(socketPath, "POST", "/workspaces", { slug: "beta", admins: ["b@example.test"] })).toMatchObject({ status: 400, body: { error: expect.stringContaining("already exists") } });
     expect(await fleetRequest(socketPath, "POST", "/workspaces/beta/resume")).toMatchObject({ status: 400, body: { error: expect.stringContaining("operator recovery") } });

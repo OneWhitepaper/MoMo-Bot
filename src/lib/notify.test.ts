@@ -259,3 +259,23 @@ describe("notification titles", () => {
     }
   });
 });
+
+
+it("opens a workspace spend banner in Usage without a conversation target", () => {
+  const { notices } = installNotification("granted", true);
+  const onOpen = vi.fn();
+  showNotification({ kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10" }, onOpen);
+  expect(notices).toHaveLength(1);
+  notices[0]!.onclick!();
+  expect(onOpen).toHaveBeenCalledWith({ settings: "usage" });
+  expect(notices[0]!.options).toMatchObject({ tag: "openmausbot:spend" });
+});
+
+it("sends only the Usage target to the desktop bridge for workspace spending", async () => {
+  installNotification("granted");
+  const show = vi.fn().mockResolvedValue(true);
+  vi.stubGlobal("window", { ogb: { desktopNotifications: { show } } });
+  showNotification({ kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10" }, vi.fn());
+  await Promise.resolve();
+  expect(show).toHaveBeenCalledWith({ title: "Monthly spend warning", body: "$0.06 of $0.10", tag: "openmausbot:spend", silent: false, picture: undefined, settings: "usage" });
+});

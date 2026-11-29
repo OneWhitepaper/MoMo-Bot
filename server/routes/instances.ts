@@ -53,6 +53,7 @@ export interface InstanceRouteDeps {
   sessions: Pick<SessionRegistry, "isLive">;
   providerAuthSessions: Pick<ProviderAuthSessions, "status" | "start" | "revokeOwner" | "signOut" | "complete" | "cancel">;
   hostedModels: boolean;
+  readOnlyInstance?(instanceId: string): boolean;
   providerConfigBusy: BusyFlag;
   providerInstancesChanging: Pick<Set<string>, "add" | "delete">;
   describeInstances(): Promise<unknown>;
@@ -92,7 +93,7 @@ export function createInstanceRoutes(deps: InstanceRouteDeps): RouteHandler {
   /** After the app installed its own copy of an engine whose CLI found a copy that does not start: point the engine at the
    * app's copy, as Set CLI would. Not while provider settings are changing or a bot is using the engine. */
   const useAppCopy = async (instanceId: string, cli: string): Promise<boolean> => {
-    if (providerConfigBusy.get() || busyProviderSelections().some((selection) => selection.instanceId === instanceId)) return false;
+    if (deps.readOnlyInstance?.(instanceId) || providerConfigBusy.get() || busyProviderSelections().some((selection) => selection.instanceId === instanceId)) return false;
     providerConfigBusy.set(true);
     providerInstancesChanging.add(instanceId);
     try {
@@ -139,6 +140,8 @@ export function createInstanceRoutes(deps: InstanceRouteDeps): RouteHandler {
       return json(res, 200, { app: "openmausbot", engines: available });
     }
     const companyMutation = /^\/api\/instances\/(company\.[\w.-]+)(?:\/|$)/.exec(path);
+    const managedMutation = /^\/api\/instances\/([^/]+)(?:\/|$)/.exec(path);
+    if (managedMutation && deps.readOnlyInstance?.(managedMutation[1]!) && method !== "GET") return json(res, 403, { error: "Cloud models are managed in the Cloud console." });
     if (hostedModels && path.startsWith("/api/instances/") && method !== "GET") return json(res, 403, { error: HOSTED_PROVIDER_SETTINGS_ERROR });
     if (companyMutation && method !== "GET") return json(res, 403, { error: "Company accounts are read-only here. Manage this connection in desktop Settings." });
 

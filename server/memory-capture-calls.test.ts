@@ -471,7 +471,7 @@ describe("capture calls", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(captures.map((call) => call.botId)).toEqual([LEAD.id]);
     await vi.advanceTimersByTimeAsync(MODEL_TIMEOUT_MS);
-    expect((await stuck).note).toBe("The capture call did not answer in time.");
+    expect((await stuck).note).toBe("The memory model call timed out. Try again later.");
     expect(await next).toMatchObject({ added: 1 });
     expect(captures.map((call) => call.botId)).toEqual([LEAD.id, HELPER.id]);
     expect(memory(HELPER.id)).toContain("The person keeps bees");

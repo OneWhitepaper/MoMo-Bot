@@ -1,0 +1,80 @@
+{
+  "capturedAt": "2026-11-29T22:31:20.830577+00:00",
+  "before": {
+    "startedAt": "2026-11-29T22:30:45.362617+00:00",
+    "service": {
+      "MainPID": "4422",
+      "NRestarts": "1",
+      "ActiveState": "active"
+    },
+    "run": {
+      "id": "4b8aa972-4230-401e-bbf9-536180e7858c",
+      "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+      "routineName": "读取专用样例资料并保存摘要（合成模型）",
+      "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+      "durationMinutes": 30,
+      "attachments": [],
+      "target": "bot",
+      "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+      "runOn": "maus",
+      "scheduledFor": 1795991455377,
+      "status": "running",
+      "manual": false,
+      "triggerSource": "schedule",
+      "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+      "createdAt": 1795991455378,
+      "threadId": "5fa70104-234f-4122-8aee-e3f12cb4ecf0",
+      "startedAt": 1795991455388
+    },
+    "providerReceiveQueue": [
+      "ESTAB 45889  0      127.0.0.1:18081 127.0.0.1:54958"
+    ],
+    "modelResponseHeldBySIGSTOP": true,
+    "sampleWritesAvailable": false
+  },
+  "after": {
+    "service": {
+      "MainPID": "5840",
+      "NRestarts": "2",
+      "ActiveState": "active"
+    },
+    "run": {
+      "id": "4b8aa972-4230-401e-bbf9-536180e7858c",
+      "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+      "routineName": "读取专用样例资料并保存摘要（合成模型）",
+      "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+      "durationMinutes": 30,
+      "attachments": [],
+      "target": "bot",
+      "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+      "runOn": "maus",
+      "scheduledFor": 1795991455377,
+      "status": "waiting",
+      "manual": false,
+      "triggerSource": "schedule",
+      "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+      "createdAt": 1795991455378,
+      "threadId": "5fa70104-234f-4122-8aee-e3f12cb4ecf0",
+      "startedAt": 1795991479306,
+      "retried": "restarted",
+      "retryAt": 1795991479283,
+      "attentionCode": "routines.server.retryAfterRestart",
+      "attention": "Waiting for your approval to use personal_sample_read_sample",
+      "asked": {
+        "requestId": "aca47d02-fe6c-48aa-adba-f70baf413205",
+        "approval": true,
+        "subject": "to use personal_sample_read_sample",
+        "since": 1795991480650
+      },
+      "waitingSince": 1795991480652,
+      "workedMs": 1024
+    },
+    "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af"
+  },
+  "sameRunId": true,
+  "sameThreadId": true,
+  "syntheticModelOnly": true,
+  "runtimeCodeChanged": false,
+  "fixtureCodeChanged": false,
+  "arbitrarySideEffectsExactlyOnceClaimed": false
+}

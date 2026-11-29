@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, AtSign, Bell, CheckCircle2, CircleHelp, HandHelping, Info, KeyRound, LogIn, Newspaper, Pin, RotateCcw, Wallet, X, type LucideIcon } from "lucide-react";
-import { api, useStore, openThread, type Action } from "@/state/store";
+import { api, useStore, openNotification, type Action } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { setNotificationTrayPinned } from "@/lib/notification-preferences";
@@ -11,6 +11,7 @@ import { threadUpdatedLabel } from "./SidebarThreadRow";
 import type { NotificationLogEntry, NotifyKind } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
 import { Select } from "./Select";
+import { notificationTarget } from "@/lib/notify";
 
 const KIND_LOOK: Record<NotifyKind, { Icon: LucideIcon; className: string; status: LocaleKey }> = {
   done: { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
@@ -36,12 +37,12 @@ interface ThreadLookupState {
   groups: Array<{ threadId: string; name: string; tasks?: TitledThread[] }>;
 }
 
-export function notificationBotForAvatar<T extends { id: string }>(entry: { botId: string }, bots: T[]): T | null {
+export function notificationBotForAvatar<T extends { id: string }>(entry: { botId?: string; scope?: "workspace" }, bots: T[]): T | null {
   return bots.find((bot) => bot.id === entry.botId) ?? null;
 }
 
 /** Null for an unknown or deleted thread, so the row falls back to the stored title. */
-export function notificationThreadName(entry: { botId: string; threadId: string }, state: ThreadLookupState): string | null {
+export function notificationThreadName(entry: { botId?: string; threadId?: string; scope?: "workspace" }, state: ThreadLookupState): string | null {
   const group = state.groups.find(
     (candidate) => candidate.threadId === entry.threadId || (candidate.tasks ?? []).some((task) => task.threadId === entry.threadId),
   );
@@ -56,13 +57,13 @@ export function notificationThreadName(entry: { botId: string; threadId: string 
 
 export const ALL_BOTS = "all";
 
-export function notificationBots(entries: Array<{ botId: string; botName: string }>): Array<{ id: string; name: string }> {
+export function notificationBots(entries: Array<{ botId?: string; botName?: string; scope?: "workspace" }>): Array<{ id: string; name: string }> {
   const seen = new Map<string, string>();
-  for (const entry of entries) if (!seen.has(entry.botId)) seen.set(entry.botId, entry.botName);
+  for (const entry of entries) if (entry.botId && entry.botName && !seen.has(entry.botId)) seen.set(entry.botId, entry.botName);
   return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function filterNotifications<T extends { botId: string }>(entries: T[], botId: string): T[] {
+export function filterNotifications<T extends { botId?: string; scope?: "workspace" }>(entries: T[], botId: string): T[] {
   return botId === ALL_BOTS ? entries : entries.filter((entry) => entry.botId === botId);
 }
 
@@ -136,7 +137,7 @@ export function NotificationsPanel() {
       dispatch({ type: "notificationRead", id: entry.id });
       void postNotificationRead(`/api/notifications/${entry.id}/read`, dispatch);
     }
-    openThread(dispatch, { botId: entry.botId, threadId: entry.threadId }, state, showThreads);
+    openNotification(dispatch, notificationTarget(entry), state, showThreads);
     if (!state.notificationsPinned) dispatch({ type: "toggleNotifications", open: false });
   };
 

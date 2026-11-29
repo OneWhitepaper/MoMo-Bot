@@ -417,6 +417,20 @@ describe("a Team Cloud's audiences", () => {
     expect((memberBot(bot, offTeam) as { tasks: Array<{ title: string }> }).tasks[0]!.title, "off a team nothing changes").toBe("Rooms today: 12");
   });
 
+  it("delivers only metadata-free workspace spend frames to an admin across private chat filtering", () => {
+    const notification = { kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10", id: "n-cost", at: 1, read: false };
+    const frame = { kind: "notify", notification };
+    for (const [viewer, person, allowed] of [[BEN_ADMIN, BEN_KEY, true], [ADA, ADA_KEY, false]] as const) {
+      const visible = new VisibleSet(open, openGroups, viewer, undefined, { of: audienceOf, person });
+      const ctx: FrameContext = { visible, webhook: () => undefined, freshBot: () => undefined, freshGroup: () => undefined };
+      const seen: StreamSeen = { bots: new Set(), groups: new Set() };
+      expect(frameForMember(frame, ctx, seen)).toBe(allowed ? frame : undefined);
+      for (const extra of [{ threadId: "t-pub-2" }, { botId: "pub" }, { botName: "Private name" }, { groupId: "private-room" }, { avatarUrl: "private-avatar" }, { forPerson: ADA_KEY }, { message: "Private content" }]) {
+        expect(frameForMember({ kind: "notify", notification: { ...notification, ...extra } }, ctx, seen)).toBeUndefined();
+      }
+    }
+  });
+
   it("a live frame from another person's private chat never reaches an admin's stream", () => {
     const admin = new VisibleSet(open, openGroups, BEN_ADMIN, undefined, { of: audienceOf, person: BEN_KEY });
     const ctx: FrameContext = { visible: admin, webhook: () => undefined, freshBot: () => undefined, freshGroup: () => undefined };

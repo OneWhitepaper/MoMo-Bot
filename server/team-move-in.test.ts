@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -84,6 +84,41 @@ describe("a move-in's sign-in", () => {
 });
 
 describe("beginning a move-in", () => {
+  const momoBinding = { bindingId: "de9e09b3-46bd-4c3c-a496-09ddccdb31e1", generation: 1, accessEpoch: 1, userId: "fixture-ada", membershipVersion: 1 };
+
+  it("does not reserve or persist anything while an enrolled authorization is pending or denied", async () => {
+    let release!: (allowed: boolean) => void;
+    const issued: string[] = [];
+    const { moveIn } = setup({ sessions: { isLive: () => true, authorizeCloudSession: () => new Promise(resolve => { release = resolve; }), issueMoveIn: input => { issued.push(input.bot); return { token: "fixture-token", session: {} as never }; }, revokeMoveIns: () => 0 } });
+    const before = readdirSync(dir);
+    const pending = call(moveIn.routes, "POST", "/api/team-move-in", session({ momoBinding }), { v: 1, bot: { id: SCOUT, name: "Scout" } });
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect(moveIn.list()).toEqual({});
+    expect(readdirSync(dir)).toEqual(before);
+    release(false);
+    expect((await pending).answer?.status).toBe(401);
+    expect(moveIn.list()).toEqual({});
+    expect(readdirSync(dir)).toEqual(before);
+    expect(issued).toEqual([]);
+  });
+
+  it("decides a shared bot reservation synchronously after both slow enrolled checks finish", async () => {
+    const releases = new Map<string, (allowed: boolean) => void>(), issued: string[] = [];
+    const { moveIn } = setup({ sessions: { isLive: () => true, authorizeCloudSession: id => new Promise(resolve => { releases.set(id, resolve); }), issueMoveIn: input => { issued.push(input.email); return { token: "fixture-token", session: {} as never }; }, revokeMoveIns: () => 0 } });
+    const body = { v: 1, bot: { id: SCOUT, name: "Scout" } };
+    const first = call(moveIn.routes, "POST", "/api/team-move-in", session({ momoBinding }), body);
+    const second = call(moveIn.routes, "POST", "/api/team-move-in", session({ id: "s-cleo", email: "cleo@acme.test", momoBinding: { ...momoBinding, userId: "fixture-cleo" } }), body);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect(releases.size).toBe(2);
+    expect(moveIn.list()).toEqual({});
+    releases.get("s-cleo")!(true);
+    expect((await second).answer?.status).toBe(200);
+    releases.get("s-ada")!(true);
+    expect((await first).answer?.status).toBe(409);
+    expect(issued).toEqual(["cleo@acme.test"]);
+    expect(moveIn.list()[SCOUT]?.email).toBe("cleo@acme.test");
+  });
+
   it("any person in the team may move a bot of their own in, under its name, or \"Scout (Ada)\" beside one of that name", async () => {
     const { moveIn, issued } = setup();
     const begun = await call(moveIn.routes, "POST", "/api/team-move-in", session(), { v: 1, bot: { id: SCOUT, name: "Scout", threadId: "my-main" }, label: "Ada" });

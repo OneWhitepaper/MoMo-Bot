@@ -1,0 +1,25 @@
+{
+  "cleanedAt": "2026-11-29T22:35:55.166725+00:00",
+  "temporaryProviderPid": 4723,
+  "temporaryProviderPort": 18081,
+  "providerListenerClosed": true,
+  "sampleRoutineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+  "sampleRoutinePaused": true,
+  "sampleMcpDisabled": true,
+  "sampleGatewayKeyId": 4,
+  "sampleKeyStatus": 2,
+  "sampleChannelId": 3,
+  "sampleChannelStatus": 2,
+  "observationDefinitionUnchanged": true,
+  "observationProviderStillRunning": true,
+  "historyRetained": true,
+  "realUpstreamKeyUnchanged": true,
+  "mainServiceStates": {
+    "momobot": "active",
+    "momo-gateway": "active",
+    "momo-platform": "active",
+    "momo-console": "active",
+    "momo-mail": "active",
+    "momo-synthetic-model": "active"
+  }
+}

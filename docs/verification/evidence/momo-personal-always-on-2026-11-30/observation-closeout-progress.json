@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-11-29T22:37:05.000640+00:00",
+  "observationStartedAt": "2026-11-29T16:49:12.475000+00:00",
+  "earliestEnd": "2026-11-30T16:49:12.475000+00:00",
+  "elapsedHours": 5.797923788888889,
+  "elapsed24Hours": false,
+  "counts": {
+    "expectedDue": 12,
+    "completed": 12,
+    "other": 0
+  },
+  "routineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+  "nextRunAt": 1795992597475,
+  "lastRun": {
+    "id": "9713d087-e7aa-4243-9f5f-82211821e2dd",
+    "routineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+    "routineName": "个人24小时观察（模拟模型）",
+    "prompt": "报告本次半小时观察任务已运行。",
+    "durationMinutes": 30,
+    "attachments": [],
+    "target": "bot",
+    "botId": "cd18e326-750c-41ac-af13-8007500349da",
+    "runOn": "maus",
+    "scheduledFor": 1795990797475,
+    "status": "completed",
+    "manual": false,
+    "triggerSource": "schedule",
+    "resultsThreadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+    "createdAt": 1795990797476,
+    "threadId": "42f28d7b-ce37-4fd6-8765-6c8f371f5606",
+    "startedAt": 1795990797486,
+    "output": "模拟模型验证：固定文件工具尚未启用，本次没有创建文件。",
+    "finishedAt": 1795990798058,
+    "report": {
+      "state": "posted",
+      "threadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+      "messageId": "deea605a-0812-46d3-bdb3-d66dab3b2867"
+    }
+  },
+  "mainServiceStates": {
+    "momobot": "active",
+    "momo-gateway": "active",
+    "momo-platform": "active",
+    "momo-console": "active",
+    "momo-mail": "active",
+    "momo-synthetic-model": "active"
+  },
+  "syntheticModelOnly": true,
+  "paidInferenceAddedThisTurn": false,
+  "fullPlanComplete": false,
+  "remaining": [
+    "Authorized real-upstream sample inference; budget not yet supplied, previous 429 unresolved",
+    "Actual 24-hour observation and final readback at/after earliestEnd"
+  ]
+}

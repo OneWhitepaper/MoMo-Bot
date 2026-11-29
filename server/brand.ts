@@ -1,25 +1,17 @@
-// White-label: a brand.json next to the data dir, applied only with the `whitelabel` entitlement (an unlicensed server
-// reports what it found and keeps the default). Read on every request, so an edit shows on the next reload.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
+import { runtimeBrandFields } from "../packages/platform-contracts/src/runtime-settings.ts";
 import { PRODUCT_NAME } from "../shared/product-brand.ts";
 import { DATA_DIR } from "./config.ts";
-import { entitled } from "./enterprise.ts";
 
-const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 const MAX_LOGO_CHARS = 300_000;
 const MAX_FAVICON_CHARS = 120_000;
 
 export const brandSchema = z
   .object({
-    /** Product name shown in the window title, onboarding and settings. */
-    name: z.string().trim().min(1, "name must not be empty").max(40, "name must be 40 characters or fewer"),
-    /** One line under the name on the welcome screen. */
-    tagline: z.string().trim().max(120, "tagline must be 120 characters or fewer").optional(),
-    /** Accent colour for buttons, links and focus rings; text on it is derived for contrast. */
-    accent: z.string().regex(HEX_COLOUR, "accent must be a 6-digit hex colour such as #C2510A").optional(),
+    ...runtimeBrandFields,
     /** Welcome-screen mark: an inline data:image/... URI or an https:// URL. */
     logo: z
       .string()
@@ -52,14 +44,14 @@ export interface BrandStatus {
   notice?: string;
 }
 
+type AppliedBrand = Omit<BrandStatus, "notice">;
+
 export function brandFile(): string {
   return process.env.OMB_BRAND_FILE || join(DATA_DIR, "brand.json");
 }
 
 /** Never throws. */
-export function loadBrand(options: { file?: string; isEntitled?: (feature: string) => boolean } = {}): BrandStatus {
-  const file = options.file ?? brandFile();
-  const isEntitled = options.isEntitled ?? entitled;
+export function readBrand(file = brandFile()): BrandStatus {
   const fallback = (notice?: string): BrandStatus =>
     notice ? { brand: DEFAULT_BRAND, source: "default", file, notice } : { brand: DEFAULT_BRAND, source: "default", file };
   if (!existsSync(file)) return fallback();
@@ -75,10 +67,24 @@ export function loadBrand(options: { file?: string; isEntitled?: (feature: strin
     const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
     return fallback(`${file}: ${where}${issue?.message ?? "invalid"}; using the default brand`);
   }
-  if (!isEntitled("whitelabel")) {
-    return fallback(`${file} found but this server is not licensed for whitelabel; using the default brand`);
-  }
   return { brand: parsed.data, source: "file", file };
+}
+
+let brandingAllowed = () => false;
+let appliedBrand = (): AppliedBrand | null => null;
+
+export function initializeBrandSource(allowed: () => boolean, applied: () => AppliedBrand | null = () => null): void {
+  brandingAllowed = allowed;
+  appliedBrand = applied;
+}
+
+/** Resolves the displayed brand from the current file and the runtime's branding capability. */
+export function loadBrand(options: { file?: string; allowed?: boolean } = {}): BrandStatus {
+  const retained = options.file === undefined && options.allowed === undefined ? appliedBrand() : null;
+  if (retained) return retained;
+  const status = readBrand(options.file);
+  if (status.source !== "file" || (options.allowed ?? brandingAllowed())) return status;
+  return { ...status, brand: DEFAULT_BRAND, source: "default", notice: `${status.file}: branding is unavailable on this runtime` };
 }
 
 export function describeBrand(status: BrandStatus): string {

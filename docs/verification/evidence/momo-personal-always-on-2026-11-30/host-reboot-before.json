@@ -1,0 +1,54 @@
+{
+  "requestedAt": "2026-11-29T16:44:09.433375+00:00",
+  "bootId": "fe983d16-2063-47c3-a0c7-94a4235896db",
+  "environment": {
+    "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+    "label": "MoMo-Personal-Demo",
+    "platform": "linux",
+    "version": "0.1.174",
+    "capabilities": {
+      "remoteSessions": true,
+      "move": 1,
+      "selfUpdate": "operator",
+      "install": "global",
+      "emailSignIn": false,
+      "jobs": true
+    }
+  },
+  "flow": {
+    "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+    "threadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+    "offlineRoutineId": "6139c99d-c375-48e2-b363-4ff2df81e62f",
+    "observationRoutineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+    "createdAt": 1795969752207,
+    "offlineDueAt": 1795969932207,
+    "observationFirstDueAt": 1795970172207,
+    "model": "gpt-4o (synthetic fixture)",
+    "timeZone": "Asia/Shanghai",
+    "offlineRetestRoutineId": "b01da9ef-d9bf-487b-849f-6fc1d930bbc5",
+    "offlineRetestDueAt": 1795970148330,
+    "desktopConfirmedAbsentAt": "2026-11-29T16:34:48.349128+00:00",
+    "scheduleBotId": "cd18e326-750c-41ac-af13-8007500349da",
+    "scheduleThreadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+    "offlineTextRoutineId": "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+    "offlineTextDueAt": 1795970483587,
+    "platformKeyId": "5f3aa474-820f-4c92-b567-a063e7e017f5",
+    "processRecoveryRoutineId": "f7e45ae7-b91c-4fb8-961d-40d2c2c818b5",
+    "processRecoveryDueAt": 1795970527541,
+    "hostRecoveryRoutineId": "7dee5ebf-89a1-4d05-a767-e26dbac18597",
+    "hostRecoveryDueAt": 1795970664415
+  },
+  "completedRunIds": [
+    "1822a82b-4da6-48ff-936b-2cda4baa5d3e",
+    "dac8922f-be48-46a9-9682-efed2c7a3f7f",
+    "fc5f64a3-dd09-4b33-8149-118890cc0578"
+  ],
+  "serviceEnabled": [
+    "enabled",
+    "enabled",
+    "enabled",
+    "enabled",
+    "enabled",
+    "enabled"
+  ]
+}

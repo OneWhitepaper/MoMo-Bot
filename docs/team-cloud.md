@@ -1134,3 +1134,8 @@ opens the team's page on the Cloud site (`/cloud/team/<id>`), not a chat. Nothin
   in Settings (`cloudPlanView` `invited`).
 - A sign-in the link started that finishes as an address the team isn't listed for says so, with the way to sign in with
   the other address, never nothing.
+
+The [isolated MoMo Cloud acceptance recipe](verification/momo-cloud-home-models.md) documents the account
+console handoff, machine/member revocation, native model delivery, Linux package
+boundary and deployment/rollback order. Its complete qualification is required
+before advertising an enrolled Cloud as ready.

@@ -13,11 +13,12 @@ const answer = (document: unknown, version = 1) => Response.json({ policy: { ver
 const dirs: string[] = [], clients: TeamPolicyClient[] = [];
 afterEach(() => { for (const client of clients.splice(0)) client.stop(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
-function world(fetchImpl: (body: { loaded: { fingerprint: string } | null; problem: string | null }, init: RequestInit, url: string) => Response | Promise<Response>, options: { dataDir?: string; now?: () => number } = {}) {
+function world(fetchImpl: (body: { loaded: { fingerprint: string } | null; problem: string | null }, init: RequestInit, url: string) => Response | Promise<Response>, options: { dataDir?: string; now?: () => number; enrolled?: boolean; legacyService?: boolean } = {}) {
   const dataDir = options.dataDir ?? mkdtempSync(join(tmpdir(), "omb-team-policy-"));
   if (!options.dataDir) dirs.push(dataDir);
   const applied: (ManagedPolicy | null)[] = [], logs: string[] = [], timers: { run: () => void; ms: number }[] = [], reports: { loaded: { fingerprint: string } | null; problem: string | null }[] = [];
   const client = startTeamPolicyClient({
+    enrolled: options.enrolled, legacyService: options.legacyService,
     team: TEAM, machineId: "cm-test-home", adminOrigin: "https://cloud.example.test", secret: "s".repeat(43), dataDir, random: () => 0,
     apply: (policy) => { applied.push(policy); }, log: (line) => logs.push(line), ...(options.now ? { now: options.now } : {}),
     setTimer: (run, ms) => { const timer = { run, ms, unref() {} }; timers.push(timer); return timer; }, clearTimer: (timer) => { timers.splice(timers.indexOf(timer as never), 1); },
@@ -290,4 +291,25 @@ it.each(["_1password", "_" + "a".repeat(63)])("accepts allowed app %s", (slug) =
 });
 it.each(["", "-x", "Bad Slug", "a/b", "__proto__", "Uppercase", "a".repeat(65)])("rejects invalid allowed app %s", (slug) => {
   expect(teamPolicyDocumentSchema.safeParse(doc({ allowedApps: [slug] })).success).toBe(false);
+});
+
+
+describe("enrolled Cloud held team policy", () => {
+  it("retains the held policy when an explicitly configured legacy service returns JSON 404", async () => {
+    const first = world(() => answer(doc({ remoteAccess: "off" })));
+    await first.client.settled(); first.client.stop();
+    const enrolled = world(() => Response.json({ error: "missing" }, { status: 404 }), { dataDir: first.dataDir, enrolled: true, legacyService: true });
+    await enrolled.client.settled();
+    expect(enrolled.applied.at(-1)?.remoteAccess).toBe(false);
+    expect(existsSync(join(first.dataDir, TEAM_POLICY_FILE))).toBe(true);
+  });
+  it("loads held policy without requesting an unconfigured private legacy service", async () => {
+    const first = world(() => answer(doc({ remoteAccess: "off" })));
+    await first.client.settled(); first.client.stop();
+    const fetcher = vi.fn(() => Response.json({ policy: null }));
+    const enrolled = world(fetcher, { dataDir: first.dataDir, enrolled: true });
+    await enrolled.client.settled();
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(enrolled.applied.at(-1)?.remoteAccess).toBe(false);
+  });
 });

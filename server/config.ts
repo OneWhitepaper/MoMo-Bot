@@ -6,6 +6,7 @@ export { signInFromEnv };
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { runtimeBudgetFields, runtimeCurrency, runtimeModelKey, runtimePriceFields } from "../packages/platform-contracts/src/runtime-settings.ts";
 import type { ImageGenerationConfig } from "../shared/image-generation.ts";
 import { imageGenConfigSchema, imageGenPatchSchema, keepKeysOutOfImageModels, type ImageGenCredentialPatch } from "./image-generation-config.ts";
 import { botAvatarUrlSchema } from "../shared/bot-avatar.ts";
@@ -333,29 +334,15 @@ const appConfigSchema = z.object({
   openai: z.object({ key: optionalText }).optional(),
   /** OpenRouter key, for the `openrouter` instance only. */
   openrouter: z.object({ key: optionalText }).optional(),
-  /** Workspace monthly spend limit; enforced only with the `budgets` entitlement. */
-  budgets: z
-    .object({
-      monthlyUsd: z.number().min(0).max(1_000_000).optional(),
-      warnAtPercent: z.number().int().min(1).max(100).optional(),
-    })
-    .optional(), /** Caps on a day's and a month's usage, for the server and for each bot; none by default (usage-caps.ts). */ usageCaps: usageCapsSchema.optional(),
-  /** Operator sell prices per million tokens by model id, `driver/model` or `default`; read only with the `billing` entitlement. */
-  billing: z
-    .object({
-      currency: z.string().regex(/^[A-Z]{3}$/).optional(),
-      prices: z
-        .record(
-          z.string().min(1).max(160),
-          z.object({
-            inputPerMillion: z.number().min(0).max(1_000_000),
-            outputPerMillion: z.number().min(0).max(1_000_000),
-            cachedInputPerMillion: z.number().min(0).max(1_000_000).optional(),
-          }),
-        )
-        .optional(),
-    })
-    .optional(),
+  /** Workspace monthly spend limit in USD. Zero disables the limit. */
+  budgets: z.object(runtimeBudgetFields).optional(),
+  /** Caps on a day's and a month's usage, for the server and for each bot; none by default (usage-caps.ts). */
+  usageCaps: usageCapsSchema.optional(),
+  /** Operator sell prices per million tokens by model id, `driver/model` or `default`. */
+  billing: z.object({
+    currency: runtimeCurrency.optional(),
+    prices: z.record(runtimeModelKey, z.object(runtimePriceFields)).optional(),
+  }).optional(),
   /** `model` seeds the default selection; `provider` pins an OpenRouter upstream (e.g. "fireworks"). */
   openaiCompat: z
     .object({ key: optionalText, url: optionalText, model: optionalText, provider: optionalText })

@@ -573,7 +573,7 @@ describe("notification_log", () => {
     mkdirSync(DATA_DIR, { recursive: true });
   });
 
-  const entry = (id: string, at: number, extra: Partial<NotificationLogEntry> = {}): NotificationLogEntry => ({
+  const entry = (id: string, at: number, extra: Partial<Extract<NotificationLogEntry, { threadId: string }>> = {}): NotificationLogEntry => ({
     id, at, kind: "done", botId: "bot-1", botName: "Scout", threadId: "thread-1", title: `${id} finished`, body: "", read: false, ...extra,
   });
 

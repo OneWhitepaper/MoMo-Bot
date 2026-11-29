@@ -1,0 +1,77 @@
+services:
+  platform:
+    depends_on:
+      gateway: { condition: service_healthy }
+    environment:
+      MOMO_PLATFORM_GATEWAY_ORIGIN: http://127.0.0.1:8804
+      MOMO_PLATFORM_GATEWAY_CREDENTIAL: ${MOMO_MANAGEMENT_CREDENTIAL:?Set an independent gateway service credential}
+      MOMO_PLATFORM_GATEWAY_RELAY_ORIGIN: http://127.0.0.1:8803
+
+  gateway-db:
+    network_mode: host
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    image: postgres:18.1-alpine3.23@sha256:aa6eb304ddb6dd26df23d05db4e5cb05af8951cda3e0dc57731b771e0ef4ab29
+    command: [postgres, -c, listen_addresses=127.0.0.1, -c, port=55433]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/gateway-db-bootstrap
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      MOMO_DB_APP_ROLE: momo_gateway
+      MOMO_DB_APP_NAME: momo_gateway
+      MOMO_DB_APP_PASSWORD_FILE: /run/secrets/gateway-db-application
+    secrets: [gateway-db-bootstrap, gateway-db-application]
+    volumes:
+      - gateway-data:/var/lib/postgresql
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-momo-application.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD=$$(cat "$$MOMO_DB_APP_PASSWORD_FILE") psql -X -q -h 127.0.0.1 -p 55433 -U momo_gateway -d momo_gateway -c "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  gateway:
+    image: ${MOMO_GATEWAY_IMAGE:?Choose a recorded MoMo gateway extension artifact}
+    pull_policy: never
+    network_mode: host
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      gateway-db: { condition: service_healthy }
+    environment:
+      HOST: 127.0.0.1
+      PORT: '8803'
+      SQL_DSN: ${MOMO_GATEWAY_DATABASE_URL:?Set the gateway application role DSN}
+      SESSION_SECRET: ${MOMO_GATEWAY_SESSION_SECRET:?Generate an independent gateway session secret}
+      CRYPTO_SECRET: ${MOMO_GATEWAY_CRYPTO_SECRET:?Generate an independent gateway encryption secret}
+      SQL_MAX_IDLE_CONNS: '5'
+      SQL_MAX_OPEN_CONNS: '20'
+      REDIS_CONN_STRING: ''
+      MEMORY_CACHE_ENABLED: 'false'
+      BATCH_UPDATE_ENABLED: 'false'
+      MOMO_MANAGEMENT_LISTEN: 127.0.0.1:8804
+      MOMO_MANAGEMENT_SERVICE_ID: momo-platform
+      MOMO_MANAGEMENT_CREDENTIAL: ${MOMO_MANAGEMENT_CREDENTIAL:?Set an independent gateway service credential}
+      MOMO_MANAGEMENT_DELIVERY_KEY: ${MOMO_MANAGEMENT_DELIVERY_KEY:?Set an independent gateway delivery key}
+      MOMO_MANAGEMENT_SCOPES: accounts:read,accounts:write,models:read,pricing:read,keys:read,keys:write,keys:deliver,operations:read,usage:read
+      MOMO_RECHARGE_ENABLED: '0'
+    tmpfs:
+      - /logs:rw,nosuid,nodev,noexec,uid=10001,gid=10001,mode=0700,size=32m
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8803/api/status']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+secrets:
+  gateway-db-bootstrap:
+    file: ${MOMO_PRIVATE_DIR:?Set the absolute private input directory}/gateway-db-bootstrap
+  gateway-db-application:
+    file: ${MOMO_PRIVATE_DIR:?Set the absolute private input directory}/gateway-db-application
+
+volumes:
+  gateway-data:

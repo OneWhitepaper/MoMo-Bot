@@ -5,7 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyStartupPreferences, parseArgs, runAccess, runLogin, runOnboardingCommand, serverEntry, type CliOptions, verifyPhoneEndpoint } from "./cli.ts";
+import { applyStartupPreferences, main, parseArgs, runAccess, runLogin, runOnboardingCommand, serverEntry, type CliOptions, verifyPhoneEndpoint } from "./cli.ts";
+import * as fleetCli from "./fleet-cli.ts";
 import { browserSignInLines, formatSessions, pairingBlock, qrToString, untilText } from "./cli-pairing.ts";
 import { reachableAddresses } from "./lan-address.ts";
 import { readAdminActivityRange } from "./admin-activity.ts";
@@ -19,17 +20,14 @@ const SERVER_DIR = dirname(fileURLToPath(import.meta.url));
 const setup = vi.hoisted(() => ({ runSetup: vi.fn(), isSetupComplete: vi.fn(), readCliStartup: vi.fn(), saveCliStartup: vi.fn() }));
 vi.mock("./cli-setup.ts", () => setup);
 
-describe("openmausbot command line", () => {
-  it("parses commands and flags, and explains mistakes", () => {
-    const serve = parseArgs(["serve", "--port", "9001", "--data-dir", "/tmp/x", "--label", "cab mini", "--tailscale", "--no-pair"], {});
-    // --data-dir is resolved against the platform: C:\tmp\x on Windows.
-    expect(serve).toMatchObject({ command: "serve", port: 9001, dataDir: resolve("/tmp/x"), label: "cab mini", tailscale: true, pair: false });
-    expect(parseArgs(["pair", "--client", "--public-url", "https://h/"], {})).toMatchObject({ command: "pair", client: true, publicUrl: "https://h" });
-    expect(parseArgs(["sessions", "revoke", "abc"], {})).toMatchObject({ command: "sessions", revoke: "abc" });
-    expect(parseArgs(["pair", "--client", "--ttl", "24h"], {})).toMatchObject({ command: "pair", client: true, pairTtlMs: 86_400_000 });
-    expect(parseArgs(["pair", "--ttl", "2d"], {})).toEqual({ error: "--ttl must be a duration from 1m to 24h, such as 90, 90s, 5m or 2h" });
-    expect(parseArgs(["pair", "--ttl", "30s"], {})).toMatchObject({ error: expect.stringContaining("from 1m to 24h") });
-    expect(parseArgs(["serve", "--ttl", "1h"], {})).toEqual({ error: 'unknown argument "--ttl"' });
+const fleetStore = vi.hoisted(() => ({ inspectFleetStore: vi.fn() }));
+vi.mock("./fleet-store.ts", () => fleetStore);
+
+describe("fleet command ingress", () => {
+  beforeEach(() => { fleetStore.inspectFleetStore.mockReset(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+
+  it("parses the observation verb and preserves legacy argument recognition", () => {
     expect(parseArgs(["fleet", "create", "acme", "--admin", "ada@example.test", "--member", "@acme.test", "--member", "bob@acme.test", "--cap", "40", "--memory", "1G", "--dry-run"], {})).toMatchObject({
       command: "fleet", fleetAction: "create", slug: "acme", admins: ["ada@example.test"], members: ["@acme.test", "bob@acme.test"], cap: 40, memory: "1G", dryRun: true,
     });
@@ -41,6 +39,69 @@ describe("openmausbot command line", () => {
     expect(parseArgs(["fleet", "create"], {})).toMatchObject({ error: "fleet create needs a workspace name" });
     expect(parseArgs(["fleet", "users", "acme"], {})).toMatchObject({ error: expect.stringContaining("add|remove") });
     expect(parseArgs(["fleet", "create", "acme", "--cap", "-5"], {})).toMatchObject({ error: expect.stringContaining("--cap") });
+    expect(parseArgs(["fleet", "inspect-store"], {})).toMatchObject({ command: "fleet", fleetAction: "inspect-store" });
+    expect(parseArgs(["fleet", "providers", "acme"], {})).toMatchObject({ command: "fleet", fleetAction: "providers", slug: "acme" });
+    for (const extra of [["/fixture"], ["--root", "/fixture"], ["--data-dir", "/fixture"], ["--json"], ["--dry-run"], ["--help"]]) {
+      expect(parseArgs(["fleet", "inspect-store", ...extra], {})).toEqual({ error: "fleet inspect-store takes no options" });
+    }
+  });
+
+  it("dispatches valid Fleet creation options to the root execution boundary", async () => {
+    const execute = vi.spyOn(fleetCli, "runFleetCommand").mockResolvedValue(0);
+    expect(await main(["fleet", "create", "acme", "--admin", "owner@example.test", "--dry-run"])).toBe(0);
+    expect(execute).toHaveBeenCalledWith(expect.objectContaining({ action: "create", slug: "acme", admins: ["owner@example.test"], dryRun: true }), expect.any(Object));
+    expect(fleetStore.inspectFleetStore).not.toHaveBeenCalled();
+  });
+
+  it("main invokes only zero-argument observation and prints its bounded result", async () => {
+    vi.stubEnv("OMB_DATA_DIR", "/fixture-existing-data");
+    const result = { status: "observed", bootstrap: "committed", content: "closed" } as const;
+    fleetStore.inspectFleetStore.mockReturnValue(result);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(await main(["fleet", "inspect-store"])).toBe(0);
+    expect(fleetStore.inspectFleetStore.mock.calls).toEqual([[]]);
+    expect(log.mock.calls).toEqual([[JSON.stringify(result)]]);
+    expect(error).not.toHaveBeenCalled();
+    expect(process.env.OMB_DATA_DIR).toBe("/fixture-existing-data");
+  });
+
+  it("main reports bounded unavailability without falling through to startup", async () => {
+    const result = { status: "unavailable", reason: "unsupported_platform" };
+    fleetStore.inspectFleetStore.mockReturnValue(result);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(await main(["fleet", "inspect-store"])).toBe(2);
+    expect(fleetStore.inspectFleetStore.mock.calls).toEqual([[]]);
+    expect(log.mock.calls).toEqual([[JSON.stringify(result)]]);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("main rejects observation arguments without reading them or calling the store", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const touched = vi.fn(() => { throw new Error("fixture-private-cli-option"); });
+    const argv = ["fleet", "inspect-store", "private-suffix"];
+    Object.defineProperty(argv, "2", { get: touched });
+    expect(await main(argv)).toBe(2);
+    expect(error.mock.calls).toEqual([["fleet: inspect-store takes no options"]]);
+    expect(log).not.toHaveBeenCalled();
+    expect(touched).not.toHaveBeenCalled();
+    expect(fleetStore.inspectFleetStore).not.toHaveBeenCalled();
+  });
+});
+
+describe("openmausbot command line", () => {
+  it("parses commands and flags, and explains mistakes", () => {
+    const serve = parseArgs(["serve", "--port", "9001", "--data-dir", "/tmp/x", "--label", "cab mini", "--tailscale", "--no-pair"], {});
+    // --data-dir is resolved against the platform: C:\tmp\x on Windows.
+    expect(serve).toMatchObject({ command: "serve", port: 9001, dataDir: resolve("/tmp/x"), label: "cab mini", tailscale: true, pair: false });
+    expect(parseArgs(["pair", "--client", "--public-url", "https://h/"], {})).toMatchObject({ command: "pair", client: true, publicUrl: "https://h" });
+    expect(parseArgs(["sessions", "revoke", "abc"], {})).toMatchObject({ command: "sessions", revoke: "abc" });
+    expect(parseArgs(["pair", "--client", "--ttl", "24h"], {})).toMatchObject({ command: "pair", client: true, pairTtlMs: 86_400_000 });
+    expect(parseArgs(["pair", "--ttl", "2d"], {})).toEqual({ error: "--ttl must be a duration from 1m to 24h, such as 90, 90s, 5m or 2h" });
+    expect(parseArgs(["pair", "--ttl", "30s"], {})).toMatchObject({ error: expect.stringContaining("from 1m to 24h") });
+    expect(parseArgs(["serve", "--ttl", "1h"], {})).toEqual({ error: 'unknown argument "--ttl"' });
     expect(parseArgs([], { OMB_PORT: "8123" })).toMatchObject({ command: "start", port: 8123 });
     expect(parseArgs(["--port", "8125", "--no-open", "--local"], {})).toMatchObject({ command: "start", port: 8125, open: false, local: true });
     expect(parseArgs(["--help"], {})).toMatchObject({ command: "help" });
@@ -138,7 +199,7 @@ describe("openmausbot command line", () => {
       const guided = browserSignInLines(local, "ABCD-EFGH-JKLM", Date.now() + 60_000);
       expect(guided).toContain(local);
       expect(guided).toContain("ABCD-EFGH-JKLM");
-      expect(guided).toContain("openmausbot pair");
+      expect(guided).toContain("momobot pair");
     });
   });
 
@@ -180,7 +241,7 @@ describe("openmausbot command line", () => {
       expect(out).toContain('server "cli test"');
       expect(out).toMatch(/Reach {4}✗ https:\/\/mini\.example doesn't reach this server/);
       expect(out, "not a terminal: no code goes into a log").not.toMatch(/Pairing code {3}[A-Z2-9]{4}-/);
-      expect(out).toContain("Get a pairing code: openmausbot pair");
+      expect(out).toContain("Get a pairing code: momobot pair");
       expect(out).not.toContain("Ctrl+C");
       const paired = spawnSync(process.execPath, ["--experimental-strip-types", join(SERVER_DIR, "openmausbot.ts"), "pair", "--port", String(port)], { cwd: join(SERVER_DIR, ".."), env: { PATH: process.env.PATH ?? "", HOME: home }, encoding: "utf8" });
       expect(paired.stdout).toMatch(/Pairing code {3}[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4} {3}works once, until .+ · everything/);
@@ -281,7 +342,7 @@ describe("terminal onboarding commands", () => {
     expect(setup.runSetup).toHaveBeenCalledWith({ dataDir: options.dataDir, port: options.port });
     expect(setup.isSetupComplete).not.toHaveBeenCalled();
     expect(serve).not.toHaveBeenCalled();
-    expect(output.log).toHaveBeenCalledWith(expect.stringContaining("Start with: openmausbot"));
+    expect(output.log).toHaveBeenCalledWith(expect.stringContaining("Start with: momobot"));
     expect(phoneSetup).toHaveBeenCalledOnce();
     expect(setup.saveCliStartup).toHaveBeenCalledWith(options.dataDir, { access: "local" });
   });
@@ -461,7 +522,7 @@ describe.skipIf(process.platform === "win32")("serve --tunnel", () => {
     child.stderr?.on("data", (chunk) => (err += String(chunk)));
     try {
       expect(await exited(child)).toBe(1);
-      expect(err).toContain("run openmausbot account login first");
+      expect(err).toContain("run momobot account login first");
       let dead = false;
       try {
         await fetch(`http://127.0.0.1:${port}/api/health`);

@@ -1,0 +1,510 @@
+[
+  {
+    "side": "source",
+    "method": "GET",
+    "route": "/.well-known/openmausbot/environment",
+    "status": 200
+  },
+  {
+    "side": "source",
+    "method": "GET",
+    "route": "/api/bots",
+    "status": 200
+  },
+  {
+    "side": "source",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "source",
+    "method": "POST",
+    "route": "/api/workspace-backup/export",
+    "status": 200
+  },
+  {
+    "side": "source",
+    "method": "GET",
+    "route": "/api/workspace-backup/download/dd55b982-22a6-4888-bc33-a0410f55ed47",
+    "status": 200
+  },
+  {
+    "action": "encrypted-export",
+    "bytes": 563260,
+    "sha256": "d14676f6a968e5bd75a4ed87ad4fa4356af3ffa33bac26acbec8438c8b03c19e",
+    "summary": {
+      "format": "openmaus.workspace-backup",
+      "version": 1,
+      "id": "dd55b982-22a6-4888-bc33-a0410f55ed47",
+      "createdAt": "2026-11-29T16:46:22.275Z",
+      "appVersion": "0.1.174",
+      "files": 52,
+      "directories": 19,
+      "bytes": 498390,
+      "bots": 3,
+      "groups": 0,
+      "threads": 10,
+      "messages": 43,
+      "exclusions": [
+        "Device pairing, server identity, live leases and runtime files (existing destination identities are preserved).",
+        "Saved credentials, provider and MCP connections, managed provider login homes and browser login profiles are not transferred. Destination connections are preserved; reconnect on a new device.",
+        "Downloaded tools and caches (they can be installed again), and recorded browser step screenshots (export them from a conversation to keep them).",
+        "Installed dependency folders (node_modules) and symbolic links inside conversation work folders; reinstall or recreate them in the project.",
+        "External project folders, CLI login homes, browser session homes, OS keychains, companion devices and other servers.",
+        "VM/container disk layers and remote cloud data; durable files inside this workspace are included.",
+        "Waits bots set up: they end within a week, so ask the bot again after restoring."
+      ],
+      "warnings": [
+        "Stop external editors and managed desktops before exporting; files written outside this server cannot be frozen by the backup gate.",
+        "Conversation text and user files are not redacted and may contain secrets you pasted. Keep the encrypted backup private.",
+        "Restoring pauses routines, webhooks and calendar calls, ends every wait, and does not resume pending delegations, queued chat messages or queued runs. Definitions and historical receipts are retained; review before enabling them again."
+      ]
+    }
+  },
+  {
+    "action": "target-started",
+    "cliPid": 1526,
+    "runtimePid": 1533,
+    "data": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/data",
+    "home": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/home",
+    "logPath": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/logs/restore-1795970782436.log"
+  },
+  {
+    "side": "target",
+    "method": "POST",
+    "route": "/api/workspace-backup/upload",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "POST",
+    "route": "/api/workspace-backup/preview",
+    "status": 200
+  },
+  {
+    "action": "preview-checked",
+    "restoreId": "93135ea0-a6f8-4e21-8353-33a7b6a4cffc",
+    "summary": {
+      "format": "openmaus.workspace-backup",
+      "version": 1,
+      "id": "dd55b982-22a6-4888-bc33-a0410f55ed47",
+      "createdAt": "2026-11-29T16:46:22.275Z",
+      "appVersion": "0.1.174",
+      "files": 52,
+      "directories": 19,
+      "bytes": 498390,
+      "bots": 3,
+      "groups": 0,
+      "threads": 10,
+      "messages": 43,
+      "exclusions": [
+        "Device pairing, server identity, live leases and runtime files (existing destination identities are preserved).",
+        "Saved credentials, provider and MCP connections, managed provider login homes and browser login profiles are not transferred. Destination connections are preserved; reconnect on a new device.",
+        "Downloaded tools and caches (they can be installed again), and recorded browser step screenshots (export them from a conversation to keep them).",
+        "Installed dependency folders (node_modules) and symbolic links inside conversation work folders; reinstall or recreate them in the project.",
+        "External project folders, CLI login homes, browser session homes, OS keychains, companion devices and other servers.",
+        "VM/container disk layers and remote cloud data; durable files inside this workspace are included.",
+        "Waits bots set up: they end within a week, so ask the bot again after restoring."
+      ],
+      "warnings": [
+        "Stop external editors and managed desktops before exporting; files written outside this server cannot be frozen by the backup gate.",
+        "Conversation text and user files are not redacted and may contain secrets you pasted. Keep the encrypted backup private.",
+        "Restoring pauses routines, webhooks and calendar calls, ends every wait, and does not resume pending delegations, queued chat messages or queued runs. Definitions and historical receipts are retained; review before enabling them again."
+      ]
+    },
+    "sourceProviderConnectionsExcluded": true
+  },
+  {
+    "side": "target",
+    "method": "POST",
+    "route": "/api/workspace-backup/restore",
+    "status": 200
+  },
+  {
+    "action": "target-stopped",
+    "cliPid": 1526,
+    "runtimePid": 1533,
+    "code": 0,
+    "signal": null
+  },
+  {
+    "action": "target-started",
+    "cliPid": 1591,
+    "runtimePid": 1598,
+    "data": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/data",
+    "home": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/home",
+    "logPath": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/logs/restore-1795970786898.log"
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/workspace-backup/status",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/bots",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "action": "restore-checked",
+    "restoreId": "93135ea0-a6f8-4e21-8353-33a7b6a4cffc",
+    "botId": "cd18e326-750c-41ac-af13-8007500349da",
+    "threadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+    "routineId": "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+    "pausedRoutineIds": [
+      "7dee5ebf-89a1-4d05-a767-e26dbac18597",
+      "f7e45ae7-b91c-4fb8-961d-40d2c2c818b5",
+      "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+      "b01da9ef-d9bf-487b-849f-6fc1d930bbc5",
+      "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+      "6139c99d-c375-48e2-b363-4ff2df81e62f"
+    ],
+    "completedRunIds": [
+      "dac8922f-be48-46a9-9682-efed2c7a3f7f"
+    ],
+    "safetyCopyPath": "/var/lib/momo-runtime/momo-personal-restore-zU8fz6/data/.backups/safety-93135ea0-a6f8-4e21-8353-33a7b6a4cffc",
+    "credentialsReconnectionRequired": true
+  },
+  {
+    "side": "target",
+    "method": "POST",
+    "route": "/api/instances/openai-compat",
+    "status": 201
+  },
+  {
+    "side": "target",
+    "method": "PATCH",
+    "route": "/api/instances/openai-compat-d01c7ac0-f4ec-474f-bad4-6c1a6a285a4e",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "POST",
+    "route": "/api/instances/openai-compat-d01c7ac0-f4ec-474f-bad4-6c1a6a285a4e/refresh-models",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "PATCH",
+    "route": "/api/routines/1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+    "status": 200
+  },
+  {
+    "action": "explicit-target-routine-reenabled",
+    "routineId": "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+    "instanceId": "openai-compat-d01c7ac0-f4ec-474f-bad4-6c1a6a285a4e",
+    "model": "gpt-4o",
+    "dueAt": 1795970835703,
+    "tools": false,
+    "allOtherRestoredRoutinesRemainPaused": true
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "side": "target",
+    "method": "GET",
+    "route": "/api/routines",
+    "status": 200
+  },
+  {
+    "action": "restored-scheduled-model-result-checked",
+    "runId": "3a4156b7-3de8-45e7-bb50-043503e377cf",
+    "routineId": "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+    "threadId": "79a738ed-d2ec-4b52-89ea-efa0b48a7791",
+    "scheduledFor": 1795970835703,
+    "startedAt": 1795970835719,
+    "finishedAt": 1795970836063,
+    "manual": false,
+    "triggerSource": "schedule",
+    "status": "completed",
+    "outputBytes": 81,
+    "outputSha256": "6e5ef9e6e94d3ee0c73e17e449b018173fb180e34f12b7dc24e03ecb232b505a",
+    "syntheticMarkerObserved": true,
+    "modelCredentialsFromPrivateDestinationInput": true,
+    "toolExecutionClaimed": false
+  },
+  {
+    "action": "target-stopped",
+    "cliPid": 1591,
+    "runtimePid": 1598,
+    "code": 0,
+    "signal": null
+  }
+]

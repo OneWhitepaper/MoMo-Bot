@@ -1,3 +1,4 @@
+import type { CloudHomeMembership } from "../platform/cloud-home-membership.ts";
 // The Admin's signed requests to a Cloud home. They run before the session gate: the signature is the credential. Never
 // log their headers, bodies or codes. A bad pairing signature counts against the pairing lockout; a health or power read
 // opens nothing, so each route has its own nonces and never locks the Admin out of pairing. The power routes are the sleep
@@ -31,6 +32,7 @@ export const CLOUD_PLAN_PATH = "/api/cloud/plan";
 
 export function createCloudSignedRoutes(deps: {
   secret: string;
+  enrollment?: Pick<CloudHomeMembership, "authorize">;
   sessions: Pick<SessionRegistry, "openPairing" | "revokeMember" | "attemptAllowed" | "noteFailure" | "clearFailures">;
   /** A Team Cloud: every pairing body must carry the Admin's member claim (cloud-team.ts). */
   team?: CloudTeam | null;
@@ -55,7 +57,7 @@ export function createCloudSignedRoutes(deps: {
   planTier?: ((tier: string) => void) | null;
   now?: () => number;
 }) {
-  const pairing = createCloudPairing({ secret: deps.secret, sessions: deps.sessions, team: deps.team ?? null, ...(deps.invited ? { invited: deps.invited } : {}), ...(deps.memberBrowserOff ? { memberBrowserOff: deps.memberBrowserOff } : {}), now: deps.now });
+  const pairing = createCloudPairing({ ...(deps.enrollment ? { enrollment: deps.enrollment } : {}), secret: deps.secret, sessions: deps.sessions, team: deps.team ?? null, ...(deps.invited ? { invited: deps.invited } : {}), ...(deps.memberBrowserOff ? { memberBrowserOff: deps.memberBrowserOff } : {}), now: deps.now });
   const healthRequests = createCloudRequestVerifier({ secret: deps.secret, now: deps.now });
   const powerReads = createCloudRequestVerifier({ secret: deps.secret, now: deps.now });
   const sleepRequests = createCloudRequestVerifier({ secret: deps.secret, now: deps.now });
@@ -166,7 +168,7 @@ export function createCloudSignedRoutes(deps: {
       json(res, 415, { error: "send the pairing request as JSON (content-type: application/json)" });
       return true;
     }
-    const result = pairing.handle({ ...signed, body: await readSignedBody(req), source });
+    const result = await pairing.handle({ ...signed, body: await readSignedBody(req), source });
     if (result.status !== 200) console.warn(`cloud pairing refused from ${source}: ${String(result.body.error)}`);
     json(res, result.status, result.body);
     return true;

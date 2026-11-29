@@ -28,6 +28,14 @@
     "check:contrast": "node scripts/check-skin-contrast.mjs",
     "i18n:check": "node scripts/generate-locale.mjs --check",
     "dev": "vite",
+    "console:dev": "pnpm --filter @momo/console dev",
+    "console:build": "pnpm --filter @momo/console build",
+    "console:check": "pnpm --filter @momo/console typecheck",
+    "platform:dev": "pnpm --filter @momo/platform dev",
+    "platform:check": "pnpm --filter @momo/platform typecheck && tsc -p scripts/platform-console/tsconfig.json && tsc -p scripts/platform-runtime/tsconfig.json",
+    "platform:test": "pnpm --filter @momo/platform test",
+    "platform:migrate": "pnpm --filter @momo/platform migrate",
+    "platform:fixture": "node --experimental-strip-types scripts/platform-console/fixture.ts",
     "docs:dev": "pnpm --filter @openmausbot/docs dev",
     "docs:build": "pnpm --filter @openmausbot/docs build",
     "docs:preview": "pnpm --filter @openmausbot/docs preview",
@@ -93,7 +101,10 @@
     "control-plane:types": "pnpm --filter @openmausbot/control-plane types",
     "control-plane:check": "pnpm --filter @openmausbot/control-plane check",
     "control-plane:test": "pnpm --filter @openmausbot/control-plane test",
-    "control-plane:dry-run": "pnpm --filter @openmausbot/control-plane dry-run"
+    "control-plane:dry-run": "pnpm --filter @openmausbot/control-plane dry-run",
+    "runtime:fixture": "node --experimental-strip-types scripts/platform-runtime/fixture.ts --mode desktop",
+    "runtime:desktop": "node --experimental-strip-types scripts/platform-runtime/desktop-flow.mjs",
+    "runtime:check": "tsc -p scripts/platform-runtime/tsconfig.json"
   },
   "dependencies": {
     "@1password/sdk": "0.5.0",

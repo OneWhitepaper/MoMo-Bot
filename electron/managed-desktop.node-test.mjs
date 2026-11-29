@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -256,6 +258,51 @@ test("slow-down responses increase the poll interval and consent denial stops re
   await f.client.begin({ portalOrigin: origin }); await f.tick(5000); await f.tick(5000);
   assert.equal(count, 1); await f.tick(5000); assert.equal(count, 2);
   assert.equal(f.client.state().status, "signed-out"); await f.tick(60_000); assert.equal(count, 2);
+});
+test("repeated slow-down responses stay capped and a timed-out grant retries in 60 seconds", async t => {
+  let elapsed = 0;
+  const startedAt = Date.now();
+  const polls = [];
+  const f = fixture(t, { now: () => startedAt + elapsed, handler: (url, options) => {
+    if (!url.endsWith("/enrollment/token")) return null;
+    polls.push(elapsed);
+    if (polls.length <= 2) return Response.json({ error: "slow_down", interval: 60 }, { status: 429 });
+    if (polls.length === 3) {
+      f.approve();
+      return new Promise((_, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    }
+    return null;
+  } });
+  t.mock.method(AbortSignal, "timeout", ms => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), ms);
+    return controller.signal;
+  });
+  const tick = async ms => { elapsed += ms; await f.tick(ms); };
+
+  await f.client.begin({ portalOrigin: origin });
+  await tick(5000);
+  await tick(59_999);
+  assert.deepEqual(polls, [5000]);
+  await tick(1);
+  await tick(59_999);
+  assert.deepEqual(polls, [5000, 65_000]);
+  await tick(1);
+  assert.deepEqual(polls, [5000, 65_000, 125_000]);
+  await tick(19_999);
+  assert.equal(f.requests.filter(({ url }) => url.endsWith("/enrollment/token")).at(-1).options.signal.aborted, false);
+  await tick(1);
+  assert.equal(f.requests.filter(({ url }) => url.endsWith("/enrollment/token")).at(-1).options.signal.reason.name, "TimeoutError");
+  await tick(59_999);
+  assert.deepEqual(polls, [5000, 65_000, 125_000]);
+  assert.equal(f.record.value, null);
+  await tick(1);
+  assert.deepEqual(polls, [5000, 65_000, 125_000, 205_000]);
+  assert.equal(f.client.state().status, "connected");
+  assert.equal(f.record.value.token, token);
+  assert.equal(f.record.value.deviceId, deviceId);
 });
 test("runtime failure never reports Company models as ready", async t => {
   const f = fixture(t, { saved: grant(), apply: async value => { if (value) throw new Error("fixture runtime down"); } });
@@ -566,4 +613,90 @@ test("the saved policy counts as known only once it has been read", async t => {
   const unreadable = fixture(t, { store: { read: async () => { throw new Error("locked"); }, write: async () => {}, remove: async () => {}, clear: async () => {} } });
   await unreadable.client.start();
   assert.equal(unreadable.client.policyKnown(), false, "a store that can't be read says nothing about the policy");
+});
+
+test("connected renderer frames wait for the owning runtime ACK and never include either bearer", async t => {
+  const relay = createManagedDesktopRelay();
+  let packet;
+  const runtime = { postMessage: value => { packet = value; } };
+  const f = fixture(t, { saved: grant(), apply: value => relay.send(runtime, value) });
+  const starting = f.client.start();
+  await until(() => packet);
+  assert.notEqual(f.client.state().status, "connected");
+  relay.receive({}, { type: "openmausbot:managed-desktop-result", requestId: packet.requestId, ok: true });
+  await settle();
+  assert.notEqual(f.client.state().status, "connected");
+  relay.receive(runtime, { type: "openmausbot:managed-desktop-result", requestId: packet.requestId, ok: true });
+  await starting;
+  assert.equal(f.client.state().status, "connected");
+  const frames = JSON.stringify(f.states);
+  assert.equal(frames.includes(token), false);
+  assert.equal(frames.includes(modelToken), false);
+  f.client.close();
+});
+
+test("acceptance observes both the saved grant and the exact credential file after disconnect", async t => {
+  const { requireDeletedStore } = await import("../scripts/platform-runtime/desktop-flow.mjs");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "momo-a5-deletion-control-")); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const file = path.join(root, "company-connection.bin"), saved = grant();
+  const retained = electron43Store(file); await retained.write(saved);
+  const broken = { read: retained.read, write: async value => { if (value !== null) await retained.write(value); } };
+  const f = fixture(t, { store: broken, handler: (url, options) => url.endsWith("/session") && options.method !== "DELETE" ? Response.json(session(saved)) : null }); await f.client.start();
+  assert.equal(f.client.state().status, "connected"); assert.ok(f.client.connection());
+  assert.equal((await f.client.disconnect()).status, "signed-out");
+  assert.equal(f.client.connection(), null);
+  assert.equal(Boolean(f.client.connection() && await broken.read()), false, "the old connection-gated observation falsely passed");
+  await assert.rejects(requireDeletedStore(broken, file), error => {
+    assert.match(error.message, /must read null/); assert.equal(error.message.includes(saved.token), false); assert.equal(error.message.includes("omd_"), false);
+    return true;
+  });
+  await assert.rejects(requireDeletedStore({ read: async () => null }, file), /Missing expected rejection/);
+  await retained.write(null);
+  assert.deepEqual(await requireDeletedStore(retained, file), { storeReadNull: true, grantFileAbsent: true });
+});
+
+test("an OS deadline uses only the exact attempt's persisted stage after availability returned", async t => {
+  const { osStageEvidence } = await import("../scripts/platform-runtime/desktop-flow.mjs");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "momo-a5-os-stage-control-")); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const file = path.join(root, "stage.json"), attemptId = deviceId;
+  const module = new URL("../scripts/platform-runtime/desktop-flow.mjs", import.meta.url).href;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", `import { writeOsStage } from ${JSON.stringify(module)}; await writeOsStage(${JSON.stringify(file)}, { ownerId:${JSON.stringify(organizationId)}, attemptId:${JSON.stringify(attemptId)}, pid:process.pid }, ["electron-starting","electron-ready","availability-started","availability-returned","encryption-started"], true); setInterval(()=>{},1000);`], { stdio: "ignore" });
+  const exited = once(child, "exit");
+  t.after(async () => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL"); await exited; });
+  const identity = { ownerId: organizationId, attemptId, pid: child.pid };
+  let receipt;
+  for (let attempt = 0; attempt < 200 && !receipt; attempt++) { receipt = await fs.readFile(file, "utf8").then(JSON.parse).catch(error => { if (error.code === "ENOENT") return null; throw error; }); if (!receipt) await new Promise(resolve => setTimeout(resolve, 10)); }
+  assert.ok(receipt);
+  assert.equal(await Promise.race([exited.then(() => "exited"), new Promise(resolve => setTimeout(() => resolve("deadline"), 50))]), "deadline");
+  child.kill("SIGTERM"); await exited;
+  assert.deepEqual(osStageEvidence(receipt, identity), { lastObservedStage: "encryption-started", availabilityReturned: true, available: true });
+  assert.notEqual(osStageEvidence(receipt, identity).availabilityReturned, false, "the old whole-process timeout attribution is rejected");
+  for (const changed of [{ ...identity, pid: identity.pid + 1 }, { ...identity, attemptId: organizationId }, { ...identity, ownerId: deviceId }]) assert.deepEqual(osStageEvidence(receipt, changed), { lastObservedStage: "unknown", availabilityReturned: null });
+  assert.deepEqual(osStageEvidence(null, identity), { lastObservedStage: "unknown", availabilityReturned: null });
+});
+
+test("browser proof reuse requires the immutable producer and served asset digests", async t => {
+  const { assertBrowserProof } = await import("../scripts/platform-runtime/desktop-flow.mjs");
+  const { directoryDigest } = await import("../scripts/platform-runtime/fixture.ts");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "momo-a5-build-control-")); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const file = path.join(root, "asset.js"); await fs.writeFile(file, "synthetic original build");
+  const binding = { version: 1, producerDigest: "a".repeat(64), buildDigest: await directoryDigest(root), binaryDigest: "c".repeat(64) };
+  const expected = { ownerId: organizationId, sourceSha256: "d".repeat(64), receiptSha256: "e".repeat(64), inputBinding: binding };
+  assert.doesNotThrow(() => assertBrowserProof(expected, expected));
+  const legacyProof = { ownerId: expected.ownerId, sourceSha256: expected.sourceSha256, receiptSha256: expected.receiptSha256 };
+  assert.equal(legacyProof.sourceSha256, expected.sourceSha256); assert.equal(legacyProof.receiptSha256, expected.receiptSha256);
+  assert.throws(() => assertBrowserProof(legacyProof, expected), /producer or served build changed/);
+  await fs.writeFile(file, "synthetic changed served asset");
+  const changed = { ...binding, buildDigest: await directoryDigest(root) }; assert.notEqual(changed.buildDigest, binding.buildDigest);
+  assert.throws(() => assertBrowserProof(expected, { ...expected, inputBinding: changed }), /producer or served build changed/);
+  assert.throws(() => assertBrowserProof(expected, { ...expected, inputBinding: { ...binding, producerDigest: "b".repeat(64) } }), /producer or served build changed/);
+});
+
+test("native acceptance refuses missing, relative and wrong-digest explicit binaries", async t => {
+  const { verifiedManagementBinary } = await import("../scripts/platform-runtime/fixture.ts");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "momo-a5-binary-control-")); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const wrong = path.join(root, "native-fixture"); await fs.writeFile(wrong, "synthetic wrong binary");
+  await assert.rejects(verifiedManagementBinary(""), /MOMO_VERIFY_MANAGEMENT_GATEWAY_BINARY/);
+  await assert.rejects(verifiedManagementBinary("relative-native"), /absolute approved/);
+  await assert.rejects(verifiedManagementBinary(wrong), /Unapproved native fixture binary digest/);
 });

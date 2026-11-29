@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-23",
+  "zone": "Asia/Shanghai",
+  "csvDisconnect": {
+    "buildTreeSha256": "bc9b2378f743acb88b5a32836e198c8e4f01dce4da48ea9fe22592594bd97876",
+    "entrySha256": "5318c05085c63b162c6a6c26d8cc17ee5503c6c28d457c8ce98e394633029fe9",
+    "socketCloseMs": 3.516,
+    "responseHeadersSent": false,
+    "csvResponse": {
+      "status": 200,
+      "bytes": 347,
+      "sha256": "73f08c013407755467c8eced249b1c9db9c96eb8778a8a55f64eb2aa2b941218",
+      "retrySha256": "73f08c013407755467c8eced249b1c9db9c96eb8778a8a55f64eb2aa2b941218"
+    },
+    "rows": {
+      "frozen": 1,
+      "fresh": 2
+    },
+    "postgresContainerRemoved": "68f8b8667c26da101cdf5fd576d9ebf53416a3f871cabdd5a5ab1c9e2578965d",
+    "portsClosed": [
+      58733,
+      58740,
+      58734,
+      58741,
+      58726
+    ],
+    "processesExited": true,
+    "sourceReport": {
+      "file": ".superpowers/sdd/2026-11-21-momo-migration-release/E5-A08-cross-nitro-csv-final-2026-11-23/report.json",
+      "bytes": 4941,
+      "sha256": "f6fec3797bd37d8db6eb48f181800f429794b7ee9aaf54fe00c922a12cdeb25e"
+    },
+    "scope": "Real private Nitro and platform, isolated database, synthetic runtime that pauses before headers; no production proxy or runtime ledger-scan cancellation qualification."
+  },
+  "v3LinuxOrdinaryUser": {
+    "runtime": {
+      "node": "v24.19.0",
+      "npm": "11.17.0",
+      "uid": 10001,
+      "gid": 10001,
+      "nodeSha256": "3e53e5ff5eaa922f1b4308312d50da9091db62d40b87716ad36c60b347e7f984",
+      "glibc": "2.36",
+      "osRelease": "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"12\"\nVERSION=\"12 (bookworm)\"\nVERSION_CODENAME=bookworm\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"\n"
+    },
+    "installation": {
+      "status": "not_installed_missing_offline_dependencies",
+      "npm": "11.17.0",
+      "offline": true,
+      "scriptsDisabled": true,
+      "exit": 1,
+      "reason": "No vetted dependency cache was supplied; npm reported ENOTCACHED."
+    },
+    "passedSubset": [
+      "exact archive and extracted file identity",
+      "Node CLI --version",
+      "Node CLI --help",
+      "serve --local ordinary-user startup",
+      "health identifies direct runtime child",
+      "local HTML response",
+      "graceful CLI/runtime shutdown and loopback refusal"
+    ],
+    "runtimeChecks": 19,
+    "filesComparedBeforeAndAfter": 2271,
+    "cliPid": 58,
+    "serverPid": 67,
+    "containerId": "2eb71357ab2eec5079baf955c14e68ecba9b36491750fb225cdc1a35d491db89",
+    "containerExit": 0,
+    "hostInitialExit": 1,
+    "cleanupReconciled": true,
+    "containerAbsent": true,
+    "imageId": "sha256:c133efe216ffb6e785ed9a8be55a29fcb86775e8008ae0a9f0ed6af4f175bb03",
+    "result": {
+      "file": ".superpowers/sdd/2026-11-23-momo-linux-posix-v3/summary.json",
+      "bytes": 3164,
+      "sha256": "edb2f064b3c459f1cd8ff002adfa211da18e791f8b7e8b9b6df378cf47d982e6"
+    },
+    "cleanup": {
+      "file": ".superpowers/sdd/2026-11-23-momo-linux-posix-v3/cleanup-reconciliation.json",
+      "bytes": 1573,
+      "sha256": "70bedc9842f2469f53f38b63c556572685763ffa7aceadff0489a5a2dc5bf630"
+    },
+    "scope": "Extracted archive served a local health check as an unprivileged user; empty-cache npm install failed. No login, Fleet or H5 qualification."
+  }
+}

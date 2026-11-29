@@ -145,12 +145,36 @@ it("does not restart any instance for an identical heartbeat and never substitut
   expect(fakes.flatMap(fake => fake.disposed)).not.toContain("personal");
 });
 
+it("requires at least one loaded Company provider for model readiness", async () => {
+  const personal = makeFakeDriver({ kind: "codex" });
+  const loaded = makeFakeDriver({ kind: "claudeAgent" });
+  const registry = new ProviderRegistry([personal.driver, loaded.driver], { npmAvailable: () => false });
+  registries.push(registry);
+  await registry.load({ personal: { driver: "codex" } });
+  const manager = new ManagedDesktopProviders({ registry, dataDirectory: join(DATA_DIR, `company-fixture-${randomUUID()}`) });
+  managers.push(manager);
+  const value = connection();
+  const shadow = value.providers.find((provider) => provider.id === "openrouter")!;
+  await manager.apply({ ...value, providers: [shadow] });
+  expect(registry.get(companyInstanceId(value, shadow.id))).toBeNull();
+  expect(registry.get("personal")).not.toBeNull();
+  expect(manager.modelsReady()).toBe(false);
+  const live = value.providers.find((provider) => provider.id === "anthropic")!;
+  await manager.apply({ ...value, providers: [shadow, live] });
+  expect(registry.get(companyInstanceId(value, shadow.id))).toBeNull();
+  expect(registry.get(companyInstanceId(value, live.id))).not.toBeNull();
+  expect(manager.modelsReady()).toBe(true);
+});
+
 it("expires Company access and cancels only its instances", async () => {
   let now = Date.now();
   const { registry, manager } = await setup({ now: () => now }), value = connection();
+  expect(manager.modelsReady()).toBe(false);
   await manager.apply(value);
+  expect(manager.modelsReady()).toBe(true);
   const company = registry.get(companyInstanceId(value, "openai"))!;
   now = value.expiresAt;
+  expect(manager.modelsReady()).toBe(false);
   await expect(company.adapter.sendTurn({ threadId: "company", text: "Fixture", model: "gpt-fixture" })).rejects.toThrow("ended");
   expect(await company.snapshot()).toMatchObject({ state: "unavailable" });
   await manager.apply(null);
@@ -165,9 +189,14 @@ it("does not revive a delayed Company creation after the parent revokes it", asy
   const entered = vi.fn();
   fakes[0].driver.create = async input => { entered(); await blocked; return create(input); };
   const applying = manager.apply(connection());
-  await vi.waitFor(() => expect(entered).toHaveBeenCalled());
-  const clearing = manager.apply(null);
-  release(); await applying; await clearing;
+  try {
+    await vi.waitFor(() => expect(entered).toHaveBeenCalled());
+    expect(manager.modelsReady()).toBe(false);
+  } finally {
+    const clearing = manager.apply(null);
+    release();
+    await Promise.all([applying, clearing]);
+  }
   expect(registry.instances().map(instance => instance.instanceId)).toEqual(["personal", "local"]);
 });
 
@@ -266,6 +295,7 @@ it("applies a renewal or a lapsed licence in place, without restarting or ending
   now = value.expiresAt + 1000;
   expect(await company.adapter.sendTurn({ threadId: "company", text: "Fixture", model: "claude-fixture" })).toEqual({ turnId: "fake-turn" });
   await manager.apply({ ...renewed, suspended: "license-expired" });
+  expect(manager.modelsReady()).toBe(false);
   expect(registry.get(id)).toBe(company); expect(before).toHaveBeenCalledTimes(1);
   expect(await company.snapshot()).toEqual({ state: "unavailable", reason: LICENSE_EXPIRED_MESSAGE });
   await expect(company.adapter.sendTurn({ threadId: "company", text: "Fixture", model: "claude-fixture" })).rejects.toThrow("license has expired");
@@ -337,4 +367,23 @@ it("sends new bots to a Company model that can run while enrolled, and disconnec
   expect(store.bot(personalBot.id)!.modelSelection).toEqual({ instanceId: "personal", model: "fake-default" });
   expect(store.bot(companyBot.id)!.modelSelection).toEqual({ instanceId: companyClaude, model: "claude-fixture" });
   expect(selectDefaultModelSelection(await described(), undefined, { company })).toEqual(before);
+});
+
+it("fences a cached model instance immediately when its assignment catalog is withdrawn", async () => {
+  const { registry, manager, before } = await setup(), value = connection();
+  await manager.apply(value);
+  const cached = registry.get(companyInstanceId(value, "openai"))!;
+  const personal = registry.get("personal"), local = registry.get("local");
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  before.mockImplementationOnce(() => blocked);
+  const replacement = manager.apply({ ...value, providers: value.providers.filter(provider => provider.id !== "openai") });
+  try {
+    await expect(cached.adapter.sendTurn({ threadId: "cached-company", text: "Synthetic request", model: "gpt-fixture" })).rejects.toThrow("Company access has ended");
+    expect(manager.modelsReady()).toBe(false);
+    expect(registry.get("personal")).toBe(personal);
+    expect(registry.get("local")).toBe(local);
+  } finally { release(); await replacement; }
+  expect(registry.get(companyInstanceId(value, "openai"))).toBeNull();
+  expect(manager.modelsReady()).toBe(true);
 });

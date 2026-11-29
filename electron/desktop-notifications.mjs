@@ -64,16 +64,18 @@ export function installDesktopNotifications({ ipcMain, Notification, nativeImage
   ipcMain.handle("desktop-notifications:show", async (event, note) => {
     const origin = askingOrigin(event);
     if (!origin || !Notification.isSupported() || !note || typeof note !== "object") return false;
-    const { title, body, tag, silent, picture, botId, threadId } = note;
-    if (!text(title) || !ID.test(String(botId)) || !ID.test(String(threadId))) return false;
-    const key = `${origin}\n${text(tag) || threadId}`;
+    const { title, body, tag, silent, picture, botId, threadId, settings } = note;
+    const workspace = settings === "usage" && picture === undefined && Object.keys(note).every((field) => ["settings", "title", "body", "tag", "silent", "picture"].includes(field));
+    if (!text(title) || (settings !== undefined ? !workspace : !ID.test(String(botId)) || !ID.test(String(threadId)))) return false;
+    const target = workspace ? { settings: "usage" } : { botId, threadId };
+    const key = `${origin}\n${text(tag) || (workspace ? "usage" : threadId)}`;
     const image = await pictureOf(origin, picture);
     const shown = new Notification({ title: text(title), body: text(body), silent: silent === true, ...(image ? { icon: image } : {}) });
     const replaced = live.get(key);
     live.set(key, shown);
     replaced?.close();
     shown.on("close", () => { if (live.get(key) === shown) live.delete(key); });
-    shown.on("click", () => { if (live.get(key) === shown) live.delete(key); bring(origin, { botId, threadId }); });
+    shown.on("click", () => { if (live.get(key) === shown) live.delete(key); bring(origin, target); });
     shown.show();
     return true;
   });

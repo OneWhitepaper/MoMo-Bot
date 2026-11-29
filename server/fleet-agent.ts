@@ -3,8 +3,8 @@
 import { appendFileSync, chmodSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname } from "node:path";
-import { defaultFleetDeps, executePlan, loadRegistry, markProvisioningFailed, planFleetAction, type FleetDeps, type FleetInput } from "./fleet-cli.ts";
-import { assertSlug, fleetLayout, fleetUser, openRouterModelIds, workspaceDataDir, type FleetLayout, type FleetWorkspace } from "./fleet.ts";
+import { assertLegacyFleetLayout, defaultFleetDeps, executePlan, loadRegistry, markProvisioningFailed, planFleetAction, type FleetDeps, type FleetInput } from "./fleet-cli.ts";
+import { assertSlug, assertUnixUser, fleetLayout, fleetUser, openRouterModelIds, workspaceDataDir, type FleetLayout, type FleetWorkspace } from "./fleet.ts";
 
 export interface FleetAgentOptions {
   socketPath: string;
@@ -76,6 +76,9 @@ export function workspaceUsage(layout: FleetLayout, slug: string, now: Date, dep
 export function createFleetAgent(options: FleetAgentOptions): Server {
   const deps = options.deps ?? defaultFleetDeps();
   const layout = fleetLayout(options.root ?? "/");
+  if (!deps.isRoot()) throw new Error("fleet agent must run as root");
+  if (options.group) assertUnixUser(options.group);
+  assertLegacyFleetLayout(layout, deps);
   const now = options.now ?? (() => new Date());
   const auditFile = options.auditFile ?? layout.auditFile;
   const base = (): FleetInput => ({
@@ -211,11 +214,16 @@ export async function startFleetAgent(options: FleetAgentOptions, io: { log(line
     server.once("error", reject);
     server.listen(options.socketPath, () => resolve());
   });
-  chmodSync(options.socketPath, 0o660);
-  if (options.group) {
-    const deps = options.deps ?? defaultFleetDeps();
-    const chown = await deps.run(["chown", `root:${options.group}`, options.socketPath]);
-    if (chown.code !== 0) throw new Error(`could not hand the socket to ${options.group}: ${chown.output.trim()}`);
+  try {
+    chmodSync(options.socketPath, 0o660);
+    if (options.group) {
+      const deps = options.deps ?? defaultFleetDeps();
+      const chown = await deps.run(["chown", `root:${options.group}`, options.socketPath]);
+      if (chown.code !== 0) throw new Error(`could not hand the socket to ${options.group} (exit ${chown.code})`);
+    }
+  } catch (error) {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    throw error;
   }
   io.log(`fleet agent listening on ${options.socketPath}${options.group ? ` for ${options.group}` : ""}`);
   return server;

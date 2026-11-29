@@ -1,11 +1,13 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { managedModelInstanceConfigs } from "./platform/managed-model-instances.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { cloudHomeConfigured } from "./cloud-home.ts";
-import { hostedWorkspaceConfiguration } from "./enterprise.ts";
+import { hostedWorkspaceConfiguration } from "./platform/runtime-config.ts";
 import type { InstanceConfigMap, ModelSelection, ProviderInstance } from "./contracts.ts";
 import type { Store } from "./store.ts";
+import type { ModelCatalog } from "../packages/platform-contracts/src/runtime.ts";
 
 export const HOSTED_MODEL_POLICY_HEADER = "X-Omb-Hosted-Model-Policy";
 export const HOSTED_MODEL_SETUP_ERROR = "No company models are assigned to this workspace. Ask your administrator to enable model access in Admin.";
@@ -34,8 +36,19 @@ export function hostedModelPolicy(dataDirectory: string, env: NodeJS.ProcessEnv 
     catalog = catalogSchema.parse(JSON.parse(env.OMB_HOSTED_MODELS));
   } catch { throw new Error("Invalid hosted model catalog."); }
   for (const key of ["anthropic", "openai", "openrouter"] as const) catalog[key] = [...new Set(catalog[key])];
-  const token = env.OMB_HOSTED_MODEL_TOKEN!;
-  const base = `${hosted.admin.origin}/api/gateway/${hosted.workspace}`;
+  return createHostedModelPolicy({ dataDirectory, adminOrigin: hosted.admin.origin, workspace: hosted.workspace, catalog, token: env.OMB_HOSTED_MODEL_TOKEN!, env });
+}
+
+export function createHostedModelPolicy(options: {
+  dataDirectory: string; adminOrigin: string; workspace: string; catalog: ModelCatalog; token: string; env?: NodeJS.ProcessEnv;
+}) {
+  const { dataDirectory, adminOrigin, workspace, token, env = process.env } = options;
+  if (!adminOrigin.startsWith("https://") || URL.parse(adminOrigin)?.origin !== adminOrigin ||
+      !/^[a-z][a-z0-9-]{1,30}$/.test(workspace) || !/^omb_workspace_[A-Za-z0-9_-]{43}$/.test(token)) throw new Error("Invalid hosted model binding.");
+  const model = z.string().min(1).max(255).refine(value => Buffer.byteLength(value) <= 255 && value === value.trim() && !/[\p{Cc},*]/u.test(value));
+  const models = z.array(model).max(100);
+  const catalog = z.strictObject({ anthropic: models, openai: models, openrouter: models }).parse(options.catalog);
+  const base = `${adminOrigin}/api/gateway/${workspace}`;
   const assigned = (id: string): string[] => Object.hasOwn(providerFor, id) ? catalog[providerFor[id as keyof typeof providerFor]] : [];
   const allows = (selection: ModelSelection) => assigned(selection.instanceId).includes(selection.model);
   const normalized = (selection: ModelSelection): ModelSelection => {
@@ -74,28 +87,12 @@ export function hostedModelPolicy(dataDirectory: string, env: NodeJS.ProcessEnv 
     },
     error: () => Object.values(catalog).some(models => models.length) ? HOSTED_MODEL_SELECTION_ERROR : HOSTED_MODEL_SETUP_ERROR,
     configs(): InstanceConfigMap {
-      const configs: InstanceConfigMap = {};
-      // Saved instance commands are tenant-editable; only the operator may replace the bundled executables.
-      const cli = (name: "CLAUDE" | "CODEX") => env[`OMB_HOSTED_${name}_CLI`]?.trim() || name.toLowerCase();
-      if (catalog.anthropic.length) configs.claude = {
-        driver: "claudeAgent", displayName: "Company · Claude",
-        config: { cli: cli("CLAUDE"), managed: true, managedModels: catalog.anthropic, configDir: home("claude") },
-        environment: { ANTHROPIC_API_KEY: token, ANTHROPIC_AUTH_TOKEN: token, ANTHROPIC_BASE_URL: `${base}/anthropic`,
-          ANTHROPIC_MODEL: catalog.anthropic[0], ANTHROPIC_DEFAULT_HAIKU_MODEL: catalog.anthropic[0],
-          ANTHROPIC_DEFAULT_SONNET_MODEL: catalog.anthropic[0], ANTHROPIC_DEFAULT_OPUS_MODEL: catalog.anthropic[0],
-          ANTHROPIC_SMALL_FAST_MODEL: catalog.anthropic[0] },
-      };
-      if (catalog.openai.length) configs.codex = {
-        driver: "codex", displayName: "Company · Codex",
-        config: { cli: cli("CODEX"), managed: { url: `${base}/openai/v1`, models: catalog.openai } },
-        environment: { OPENMAUSBOT_COMPANY_API_KEY: token, CODEX_HOME: home("codex") },
-      };
-      if (catalog.openrouter.length) configs.opencode = {
-        driver: "openai-compat", displayName: "Company · OpenRouter",
-        config: { url: `${base}/openrouter/v1`, apiKeyEnv: "OPENMAUSBOT_COMPANY_API_KEY", provider: "", model: catalog.openrouter[0], managedModels: catalog.openrouter },
-        environment: { OPENMAUSBOT_COMPANY_API_KEY: token },
-      };
-      return configs;
+      return managedModelInstanceConfigs({
+        catalog, baseUrl: base, modelBearer: token,
+        ids: { anthropic: "claude", openai: "codex", openrouter: "opencode" },
+        providerDirectory: provider => home(({ anthropic: "claude", openai: "codex", openrouter: "opencode" } as const)[provider]),
+        cli: provider => env[`OMB_HOSTED_${provider === "anthropic" ? "CLAUDE" : "CODEX"}_CLI`]?.trim() || (provider === "anthropic" ? "claude" : "codex"),
+      });
     },
     decorate(instance: ProviderInstance): ProviderInstance {
       const models = assigned(instance.instanceId);
@@ -114,7 +111,7 @@ export function hostedModelPolicy(dataDirectory: string, env: NodeJS.ProcessEnv 
     },
     reconcile(store: Store) {
       const marker = join(dataDirectory, "hosted-model-policy.json");
-      const identity = JSON.stringify({ version: 1, admin: hosted.admin.origin, workspace: hosted.workspace });
+      const identity = JSON.stringify({ version: 1, admin: adminOrigin, workspace });
       const changedRoute = !existsSync(marker) || readFileSync(marker, "utf8") !== identity;
       for (const bot of store.bots) {
         const previousDefault = bot.modelSelection;

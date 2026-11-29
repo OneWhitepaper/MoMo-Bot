@@ -1,0 +1,51 @@
+{
+  "observedAt": "2026-11-29T16:54:58.559192+00:00",
+  "createdThrough": "Existing Electron Automations -> New -> manual one-time schedule -> Save",
+  "timeZone": "Asia/Shanghai",
+  "routine": {
+    "id": "8719303d-44f4-4b4d-a4ad-f5adf22a563e",
+    "name": "界面创建定时演示",
+    "prompt": "报告本次界面创建的定时任务运行结果。",
+    "target": "bot",
+    "botId": "cd18e326-750c-41ac-af13-8007500349da",
+    "runOn": "maus",
+    "enabled": true,
+    "schedule": {
+      "type": "once",
+      "at": 1795971300000
+    },
+    "durationMinutes": 30,
+    "attachments": [],
+    "nextRunAt": 1795971300000,
+    "createdAt": 1795971274188,
+    "updatedAt": 1795971274188
+  },
+  "manualRunEndpointCalled": false,
+  "completedAt": "2026-11-29T16:55:01.589508+00:00",
+  "run": {
+    "id": "c6b8852b-f2ef-4e99-abe1-632172d3dfee",
+    "routineId": "8719303d-44f4-4b4d-a4ad-f5adf22a563e",
+    "routineName": "界面创建定时演示",
+    "prompt": "报告本次界面创建的定时任务运行结果。",
+    "durationMinutes": 30,
+    "attachments": [],
+    "target": "bot",
+    "botId": "cd18e326-750c-41ac-af13-8007500349da",
+    "runOn": "maus",
+    "scheduledFor": 1795971300000,
+    "status": "completed",
+    "manual": false,
+    "triggerSource": "schedule",
+    "resultsThreadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+    "createdAt": 1795971300002,
+    "threadId": "b6ac5bf9-54ac-4e1b-85d3-04ab5c4f540c",
+    "startedAt": 1795971300021,
+    "output": "模拟模型验证：已通过 New API 到达隔离的合成模型。这不是实际智能模型回答；可发送 momo-demo-write 验证固定文件工具。",
+    "finishedAt": 1795971300666,
+    "report": {
+      "state": "posted",
+      "threadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+      "messageId": "69da3639-2264-4a64-9d00-21f71f0f5562"
+    }
+  }
+}

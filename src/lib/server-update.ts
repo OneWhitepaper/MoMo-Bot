@@ -18,7 +18,7 @@ export interface ServerUpdateCheck {
   restart?: boolean;
 }
 
-export type ServerUpdatePhase = "idle" | "checking" | "up-to-date" | "available" | "reload" | "error";
+export type ServerUpdatePhase = "idle" | "checking" | "up-to-date" | "manual" | "available" | "reload" | "error";
 
 /**
  * What a finished check means for this page. A tab left open across a server update keeps running
@@ -26,8 +26,8 @@ export type ServerUpdatePhase = "idle" | "checking" | "up-to-date" | "available"
  */
 export function serverCheckPhase(check: ServerUpdateCheck, bundle = appVersion()): ServerUpdatePhase {
   if (check.available) return "available";
-  if (check.install === "desktop" || check.install === "managed") return "up-to-date";
-  return bundle !== "dev" && check.current !== bundle ? "reload" : "up-to-date";
+  if (check.install !== "desktop" && check.install !== "managed" && bundle !== "dev" && check.current !== bundle) return "reload";
+  return check.latest ? "up-to-date" : "manual";
 }
 
 /** `otherServer`: the name of the server the desktop app's window shows when it isn't this computer's own; its update is
@@ -40,6 +40,7 @@ export function serverUpdateRow(
 ): { label: string; subtitle?: string } {
   if (phase === "checking") return { label: t("sidebar.update.checking") };
   if (phase === "error") return { label: t("sidebar.update.checkFailed") };
+  if (phase === "manual" && check) return { label: t("settings.updates.manual"), subtitle: `v${check.current}` };
   if (check?.install === "desktop") return { label: t("sidebar.update.howDesktop") };
   if (check?.install === "managed") return { label: t("sidebar.update.managed") };
   if (phase === "available" && check?.latest) {
@@ -170,10 +171,12 @@ export function serverUpdateView(input: {
   if (input.checking) return { label: t("sidebar.update.checking"), action: null, busy: true, ...extra };
   if (input.failed) return { label: t("sidebar.update.checkFailed"), action: "check", busy: false, ...extra };
   if (!check) return { label: t("sidebar.update.check"), action: "check", busy: false, ...extra };
+  const phase = serverCheckPhase(check, bundle);
+  if (phase === "manual") return { ...serverUpdateRow(phase, check, bundle), action: null, busy: false, ...extra };
   if (check.install === "desktop" || check.install === "managed") {
     return { label: t(check.install === "desktop" ? "sidebar.update.howDesktop" : "sidebar.update.managed"), action: null, busy: false };
   }
-  if (bundle !== "dev" && check.current !== bundle && !check.available) {
+  if (phase === "reload") {
     return { label: t("sidebar.update.reloadPage", { version: check.current }), subtitle: t("sidebar.update.pageVersion", { version: bundle }), action: "reload", busy: false, ...extra };
   }
   const appBehind = Boolean(input.app && newerVersion(check.current, input.app));

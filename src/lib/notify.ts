@@ -1,10 +1,14 @@
-import type { Notification } from "../../shared/notification";
+import type { FeedNotification } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
 import { finishedNotificationsEnabled, notificationSoundsEnabled } from "./notification-preferences";
 
-export type NotifyFrame = Notification;
+export type NotifyFrame = FeedNotification;
 
-export type NotificationTarget = Pick<NotifyFrame, "botId" | "threadId">;
+export type NotificationTarget = { botId: string; threadId: string } | { settings: "usage" };
+
+export function notificationTarget(frame: NotifyFrame): NotificationTarget {
+  return frame.scope === "workspace" ? { settings: "usage" } : { botId: frame.botId, threadId: frame.threadId };
+}
 
 /** On a team's page in the desktop app, its name: notifications then say which place they come from ("Acme · Scout"). */
 let placeName: string | null = null;
@@ -48,19 +52,19 @@ export function showNotification(
   const body = plainPreviewText(frame.body);
   const options: NotificationOptions = {
     body,
-    ...buildNotificationOptions({ id: frame.botId, avatarUrl }),
+    ...(frame.scope === "workspace" ? {} : buildNotificationOptions({ id: frame.botId, avatarUrl })),
     ...(spend ? { tag: "openmausbot:spend", icon: undefined } : {}),
     ...(notificationSoundsEnabled() ? {} : { silent: true }),
   };
   const shownByPage = () => {
     new Notification(title, options).onclick = () => {
       window.focus();
-      onOpen({ botId: frame.botId, threadId: frame.threadId });
+      onOpen(notificationTarget(frame));
     };
   };
   const desktop = window.ogb?.desktopNotifications;
   if (!desktop) return shownByPage();
   void desktop.show({
-    title, body, tag: options.tag, silent: options.silent === true, picture: options.icon, botId: frame.botId, threadId: frame.threadId,
+    title, body, tag: options.tag, silent: options.silent === true, picture: options.icon, ...notificationTarget(frame),
   }).then((shown) => { if (!shown) shownByPage(); }, shownByPage);
 }

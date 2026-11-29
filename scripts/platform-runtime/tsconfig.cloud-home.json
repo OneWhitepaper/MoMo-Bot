@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.server.json","compilerOptions":{"lib":["ES2023","DOM"]},"include":["cloud-home-fixture.ts","cloud-home-acceptance.ts","cloud-home-linux.ts","cloud-home-fixture.node-test.ts"],"exclude":["../../enterprise/**"]}

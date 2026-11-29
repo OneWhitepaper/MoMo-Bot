@@ -1,4 +1,5 @@
 // What GET /api/config tells the app about the server and its settings (re-exported by store.tsx).
+import type { CloudHomeModelState, RuntimeCapabilityView } from "../../shared/runtime-capabilities";
 import type { EffortLevel, LiveSettings } from "../../shared/wire";
 import type { ImageComplexity, ImageProvider } from "../../shared/image-generation";
 import type { ToolGroup } from "../../shared/tool-groups";
@@ -41,6 +42,8 @@ export interface ConfigStatus {
   /** what this server is entitled to; Settings shows only what works here.
    * `license` reaches admins only, and only while the key is inside its
    * warning window or grace period. */
+  runtimeCapabilities?: RuntimeCapabilityView;
+  cloudModels?: CloudHomeModelState;
   edition?: {
     edition: "oss" | "enterprise";
     features: string[];

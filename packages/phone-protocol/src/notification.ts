@@ -38,6 +38,7 @@ export type NotifyKind =
 
 export interface Notification {
   kind: NotifyKind;
+  scope?: never;
   botId: string;
   botName: string;
   threadId: string;
@@ -55,9 +56,32 @@ export interface Notification {
   forPerson?: string;
 }
 
-/** A `Notification` as the feed stores it: the live `notify` frame and `GET /api/notifications` carry the same entry. */
-export interface NotificationLogEntry extends Notification {
+/** An admin-only workspace cost notice, independent of every conversation and its private metadata. */
+export interface WorkspaceSpendNotification {
+  kind: "spend";
+  scope: "workspace";
+  title: string;
+  body: string;
+  botId?: never;
+  botName?: never;
+  threadId?: never;
+  groupId?: never;
+  avatarUrl?: never;
+  forPerson?: never;
+}
+
+export type FeedNotification = Notification | WorkspaceSpendNotification;
+
+export function isWorkspaceSpendNotification(value: unknown): value is WorkspaceSpendNotification {
+  if (!value || typeof value !== "object") return false;
+  const entry = value as Record<string, unknown>;
+  return entry.kind === "spend" && entry.scope === "workspace" && typeof entry.title === "string" && typeof entry.body === "string"
+    && Object.keys(entry).every((field) => ["kind", "scope", "title", "body", "id", "at", "read"].includes(field));
+}
+
+/** A feed entry: the live `notify` frame and `GET /api/notifications` carry the same shape. */
+export type NotificationLogEntry = FeedNotification & {
   id: string;
   at: number;
   read: boolean;
-}
+};

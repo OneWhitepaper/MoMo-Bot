@@ -1,0 +1,76 @@
+@import '@fontsource-variable/geist';
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@theme {
+  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+:root {
+  --ui-radius: 0.625rem;
+  --momo-sidebar: var(--ui-bg-elevated);
+}
+
+body {
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.console-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.console-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+
+.console-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.console-table th {
+  padding: 12px 20px;
+  color: var(--ui-text-muted);
+  background: var(--ui-bg-elevated);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.console-table td {
+  padding: 16px 20px;
+  border-top: 1px solid var(--ui-border);
+  font-size: 13px;
+}
+
+.console-table tbody tr:hover {
+  background: var(--ui-bg-elevated);
+}
+
+.console-table .actions {
+  text-align: right;
+}
+
+.console-divider {
+  border-color: var(--ui-border);
+}
+
+.console-label {
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

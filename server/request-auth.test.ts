@@ -93,6 +93,12 @@ describe("request source for the lockout", () => {
 });
 
 describe("scopes", () => {
+  it("lets members read capabilities and keeps config writes and fleet under the existing admin scope", () => {
+    expect(requiredScope("GET", "/api/capabilities")).toBe("client");
+    expect(requiredScope("PUT", "/api/capabilities")).toBe("admin");
+    expect(requiredScope("PUT", "/api/config")).toBe("admin");
+    expect(requiredScope("GET", "/api/fleet")).toBe("admin");
+  });
   it("lets signed-in clients fork bot and room conversations without opening other task actions", () => {
     for (const path of ["/api/bots/bot-1/tasks/thread-1/forks", "/api/groups/room-1/tasks/thread-1/forks"]) {
       expect(requiredScope("POST", path), path).toBe("client");

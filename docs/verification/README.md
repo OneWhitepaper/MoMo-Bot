@@ -103,6 +103,17 @@ Use only mapped, tested commands:
 - [Optional company cloud backups](company-backups.md)
 - [Organization library: the desktop channel](desktop-library.md)
 - [Fleet: many workspaces on one server](fleet.md)
+- [MoMo Fleet registration, claims, receipts and tenant progress](momo-fleet-dispatch.md)
+- [MoMo Fleet private runtime seed delivery](momo-fleet-seeds.md)
+- [MoMo Fleet held store owner and retention publication](momo-fleet-store-owner.md)
+- [MoMo Fleet owned worker supervision](momo-fleet-owned-supervisor.md)
+- [MoMo Fleet fresh-host installation and worker admission](momo-fleet-fresh-host-admission.md)
+- [MoMo Fleet systemd empty-host admission](momo-fleet-systemd-parent-admission.md)
+- [MoMo Fleet explicit systemd native build](momo-fleet-systemd-native-build.md)
+- [MoMo Fleet first provisioning reservation](momo-fleet-provision-reservation.md)
+- [MoMo Fleet actual worker and cold preparation](momo-fleet-prepare-integration.md)
+- [MoMo Fleet diagnostic release health](momo-fleet-health.md)
+- [MoMo Fleet numeric tenant fence](momo-fleet-fence.md)
 - [Workspaces screen and the fleet agent](workspaces.md)
 - [Hosted workspace sign-in and revocation](hosted-workspaces.md)
 - [Shared-workspace trust: loopback, card answerers, decision log](shared-workspace-trust.md)
@@ -121,6 +132,28 @@ Other renderer-only behavior—Settings, sidebar drag-and-drop, the VM modal, th
 built-in browser panel, and updater UI—is still not proven by the harness. Use
 the relevant Electron/package smoke test and state that limitation. Add a map
 entry only after the shared control surface can really drive it.
+
+The [MoMo recharge platform verification](momo-recharge.md) records the customer
+command, manual checkout and independent support authorization fixtures. It
+does not yet establish the integrated two-replica payment workflow.
+
+The [MoMo Fleet store observation source](momo-fleet-store.md) describes the
+fixed-path read-only inspector, explicit native packaging and an isolated Linux
+fixture. Allocation recovery has passed its real-daemon failure exercise. The
+first native run exposed a procfs metadata comparison failure. After a scoped
+repair and independent review, all31 isolated Linux arm64 diagnostic scenarios
+passed and their exact containers were removed. A separate frozen run also
+passed three real held-lock/FIFO/non-directory-ancestor diagnostics, with its
+three exact containers removed. These are separate artifact runs, not a combined
+34-case qualification. A further independent run passed six existing scenarios
+in a fixed Node24.19.0 arm64 image, with actual container isolation and all six
+exact-ID removals independently checked. This does not qualify all earlier
+scenarios on Node24. Broader primitive, writer and lifecycle qualification are
+open; the inspector remains outside the command map.
+
+The [MoMo local candidate checks](momo-release.md) record the actual npm
+installation/runtime fixture and local macOS bundle content checks. They do not
+establish desktop OS credential storage, Fleet lifecycle or production release.
 
 The [switchable local environments recipe](local-environments.md) verifies
 creating, switching between and recovering named local environments by hand on
@@ -344,6 +377,69 @@ sent mentions, multiline scrolling and responsive wrapping in real chat views.
 
 The [Group and Goal Local VM recipe](group-local-vm.md) checks per-speaker
 desktop routing, cancellation, and computer authority cleanup.
+
+## MoMo platform services
+
+The [platform and console fixture](momo-platform-console.md) runs the independent
+account service, PostgreSQL, mail sink and production Nuxt console with synthetic
+users and organizations.
+
+The [OIDC fixture](momo-oidc.md) adds two synthetic identity providers, real
+HTTPS browser callbacks, and an isolated hosted workspace authorization check.
+
+The [workspace usage fixture](momo-workspace-usage.md) checks one-use runtime read
+authorization, bounded ledger reports, frozen pagination and private CSV exports.
+
+The [workspace settings and usage fixture](momo-workspace-console.md) checks
+tenant permissions, draft conflicts, lost save responses, runtime confirmation
+and frozen reports through two isolated runtimes and the built Nuxt console.
+
+The [workspace member and Slack fixture](momo-workspace-portal.md) checks scoped
+compatibility links, workspace sign-in, setup requests and member revocation
+through the built console and isolated platform.
+
+The [software plans fixture](momo-software-plans.md) checks the operator
+bootstrap, tenant entitlement views, exact replay after a lost response, and
+separation from a settled New API wallet.
+
+The [operator console checks](momo-operator-console.md) cover the bounded directory,
+immutable brand revisions, audited single-workspace applications, the HTTP CLI,
+and actual brand installation and privilege revocation in the built console.
+
+The [native model gateway qualification](momo-model-gateway.md) verifies the pinned
+unmodified New API release against synthetic model channels. The separate
+[gateway management fixture](momo-gateway-management.md) exercises the MoMo
+management extension, wallet and key lifecycle, and the connected console. Keep
+their evidence separate; native relay success alone does not verify platform
+permissions, managed credential recovery or payment processing.
+
+The [model price qualification](momo-model-pricing.md) compares wallet-scoped
+price disclosures with native settled usage and verifies the production Nuxt
+price panels in isolated fixtures. Its native three-database route checks are
+separate from SQLite relay and browser accounting evidence.
+
+The [Cloud home and team acceptance fixture](momo-cloud-home-models.md) joins the
+real account/console pairing, native model gateway and isolated Cloud runtimes.
+Its Linux package and browser profile are explicit requirements for full
+qualification; intermediate fixture runs do not establish that result.
+
+Additional MoMo recipes retain their own acceptance scope and unfinished gates:
+
+- [Cloud home](momo-cloud-home.md)
+- [Fleet actual cold recovery](momo-fleet-actual-cold-recovery.md)
+- [Fleet bootstrap](momo-fleet-bootstrap.md)
+- [Fleet existing installation](momo-fleet-existing-installation.md)
+- [Fleet pending recovery](momo-fleet-pending-recovery.md)
+- [Fleet recovery](momo-fleet-recovery.md)
+- [Fleet release selection](momo-fleet-release-selection.md)
+- [Fleet restart](momo-fleet-restart.md)
+- [Fleet rollback](momo-fleet-rollback.md)
+- [Ingress](momo-ingress.md)
+- [Linux offline package](momo-linux-offline.md)
+- [Original enterprise reuse](momo-original-enterprise-reuse.md)
+- [Personal always-on](momo-personal-always-on.md)
+- [Private material recovery](momo-private-material-recovery.md)
+- [Runtime platform](momo-runtime-platform.md)
 
 ## Evidence
 

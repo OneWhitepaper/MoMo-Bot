@@ -1,0 +1,165 @@
+{
+  "capturedAt": "2026-11-29T22:32:23.837470+00:00",
+  "beforeAndWaiting": {
+    "capturedAt": "2026-11-29T22:31:20.830577+00:00",
+    "before": {
+      "startedAt": "2026-11-29T22:30:45.362617+00:00",
+      "service": {
+        "MainPID": "4422",
+        "NRestarts": "1",
+        "ActiveState": "active"
+      },
+      "run": {
+        "id": "4b8aa972-4230-401e-bbf9-536180e7858c",
+        "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+        "routineName": "读取专用样例资料并保存摘要（合成模型）",
+        "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+        "runOn": "maus",
+        "scheduledFor": 1795991455377,
+        "status": "running",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+        "createdAt": 1795991455378,
+        "threadId": "5fa70104-234f-4122-8aee-e3f12cb4ecf0",
+        "startedAt": 1795991455388
+      },
+      "providerReceiveQueue": [
+        "ESTAB 45889  0      127.0.0.1:18081 127.0.0.1:54958"
+      ],
+      "modelResponseHeldBySIGSTOP": true,
+      "sampleWritesAvailable": false
+    },
+    "after": {
+      "service": {
+        "MainPID": "5840",
+        "NRestarts": "2",
+        "ActiveState": "active"
+      },
+      "run": {
+        "id": "4b8aa972-4230-401e-bbf9-536180e7858c",
+        "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+        "routineName": "读取专用样例资料并保存摘要（合成模型）",
+        "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+        "runOn": "maus",
+        "scheduledFor": 1795991455377,
+        "status": "waiting",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+        "createdAt": 1795991455378,
+        "threadId": "5fa70104-234f-4122-8aee-e3f12cb4ecf0",
+        "startedAt": 1795991479306,
+        "retried": "restarted",
+        "retryAt": 1795991479283,
+        "attentionCode": "routines.server.retryAfterRestart",
+        "attention": "Waiting for your approval to use personal_sample_read_sample",
+        "asked": {
+          "requestId": "aca47d02-fe6c-48aa-adba-f70baf413205",
+          "approval": true,
+          "subject": "to use personal_sample_read_sample",
+          "since": 1795991480650
+        },
+        "waitingSince": 1795991480652,
+        "workedMs": 1024
+      },
+      "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af"
+    },
+    "sameRunId": true,
+    "sameThreadId": true,
+    "syntheticModelOnly": true,
+    "runtimeCodeChanged": false,
+    "fixtureCodeChanged": false,
+    "arbitrarySideEffectsExactlyOnceClaimed": false
+  },
+  "finalRun": {
+    "id": "4b8aa972-4230-401e-bbf9-536180e7858c",
+    "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+    "routineName": "读取专用样例资料并保存摘要（合成模型）",
+    "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+    "durationMinutes": 30,
+    "attachments": [],
+    "target": "bot",
+    "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+    "runOn": "maus",
+    "scheduledFor": 1795991455377,
+    "status": "completed",
+    "manual": false,
+    "triggerSource": "schedule",
+    "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+    "createdAt": 1795991455378,
+    "threadId": "5fa70104-234f-4122-8aee-e3f12cb4ecf0",
+    "startedAt": 1795991479306,
+    "retried": "restarted",
+    "retryAt": 1795991479283,
+    "attentionCode": "routines.server.retryAfterRestart",
+    "waitingSince": 1795991480652,
+    "workedMs": 1024,
+    "waitedMs": 45428,
+    "output": "合成模型资料摘要（固定计算，非真实智能模型）\n标题：MoMo 个人资料定时汇总样例\n条目数：3\n金额合计：29.5\nsampleId：200d9920-5db4-43cf-9a20-45f57aa3df60\n来源 sha256：be6431b4f6c680a5b46da95295346b00fbb053fd4d585a2566d826bf04bdec02",
+    "finishedAt": 1795991526427,
+    "report": {
+      "state": "posted",
+      "threadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+      "messageId": "9c8376eb-bd11-4995-9bea-336926de3e2b"
+    }
+  },
+  "onlyOneReceiptWithOriginalRunId": true,
+  "originalRoutinePromptCount": 1,
+  "resumeNoteCount": 1,
+  "boundedMessages": [
+    {
+      "id": "4d84052c-43e4-4f49-9600-d421cae10d0f",
+      "role": "user",
+      "kind": "text",
+      "text": "[Scheduled routine \"读取专用样例资料并保存摘要（合成模型）\" — do this now:]\nTrigger id: 94d83a6f-8e67-4860-bce6-4c470def383a\n调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+      "cardAnswered": null
+    },
+    {
+      "id": "e8286e5d-bdb2-401a-a565-43f531ac9f06",
+      "role": "user",
+      "kind": "text",
+      "text": "[OpenMausBot: this run's first start was cut off when OpenMausBot restarted before it finished. The routine's instructions are in the message above and are not repeated here. Check what the first start already did (files, messages sent, anything started) so nothing is done twice; then finish the routine.]",
+      "cardAnswered": null
+    },
+    {
+      "id": "f1280519-0608-4b7f-b433-7d25f645a759",
+      "role": "bot",
+      "kind": "options",
+      "text": "",
+      "cardAnswered": "allow"
+    },
+    {
+      "id": "596ea5e2-4b16-479a-a6bd-a58a7f2b9251",
+      "role": "bot",
+      "kind": "activity",
+      "text": "",
+      "cardAnswered": null
+    },
+    {
+      "id": "468d3cf3-5612-4650-b8c9-610a6126eaf8",
+      "role": "bot",
+      "kind": "text",
+      "text": "合成模型资料摘要（固定计算，非真实智能模型）\n标题：MoMo 个人资料定时汇总样例\n条目数：3\n金额合计：29.5\nsampleId：200d9920-5db4-43cf-9a20-45f57aa3df60\n来源 sha256：be6431b4f6c680a5b46da95295346b00fbb053fd4d585a2566d826bf04bdec02",
+      "cardAnswered": null
+    },
+    {
+      "id": "37384b9d-9524-4c51-ae2c-c039460bf368",
+      "role": "bot",
+      "kind": "digest",
+      "text": "[digest] · tools: personal_sample_read_sample ×1 (from tool previews) · reply: 合成模型资料摘要（固定计算，非真实智能模型） 标题：MoMo 个人资料定时汇总样例 条目数：3 金额合计：29.5 sampleId：200d9920-5db4-43cf-9a20-45f57aa3df60 来源 sha256：be6431b4f6c680a5b46da95295346b00fbb053fd4d585a2566d826bf04bdec02",
+      "cardAnswered": null
+    }
+  ],
+  "uiResultConfirmed": true,
+  "readOnlySample": true,
+  "arbitraryExternalSideEffectsExactlyOnce": false
+}

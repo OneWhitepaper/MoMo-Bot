@@ -83,6 +83,7 @@ export class ManagedDesktopProviders {
   private connection: ManagedDesktopConnection | null = null;
   private currentSignature: string | null = signature(null);
   private revision = 0;
+  private readyRevision: number | null = null;
   private ids = new Set<string>();
   private tail: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -98,6 +99,11 @@ export class ManagedDesktopProviders {
   private readonly known = new Set<string>();
   owns(instanceId: string): boolean { return this.known.has(instanceId); }
   enrolled(): boolean { return this.connection !== null; }
+  modelsReady(): boolean {
+    if (this.readyRevision !== this.revision || !this.connection || this.connection.expiresAt <= this.now() || this.connection.suspended) return false;
+    for (const id of this.ids) if (this.options.registry.get(id)) return true;
+    return false;
+  }
 
   apply(raw: unknown, force = false): Promise<void> {
     const connection = parseManagedDesktopConnection(raw, this.now()), nextSignature = instanceSignature(connection);
@@ -159,6 +165,7 @@ export class ManagedDesktopProviders {
         } satisfies ProviderInstance;
       });
       if (revision === this.revision) {
+        this.readyRevision = revision;
         this.options.afterReplace?.([...this.ids]);
         this.scheduleExpiry(revision);
       }

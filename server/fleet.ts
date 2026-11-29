@@ -95,6 +95,7 @@ export function emptyRegistry(domain: string): FleetRegistry {
 export function parseRegistry(text: string): FleetRegistry {
   const value: unknown = JSON.parse(text);
   const record = value && typeof value === "object" ? (value as Partial<FleetRegistry>) : null;
+  if ((value as { version?: unknown } | null)?.version === 2) throw new Error("Fleet v2 registry or layouts cannot be managed by the original Fleet agent; existing data is unchanged");
   if (!record || record.version !== 1 || typeof record.domain !== "string" || typeof record.nextPort !== "number" || !record.workspaces || typeof record.workspaces !== "object") {
     throw new Error("fleet.json is not a fleet registry this version understands");
   }
@@ -450,7 +451,7 @@ export function deletePlan(input: { registry: FleetRegistry; slug: string; keepD
   const layout = input.layout ?? fleetLayout();
   const workspace = input.registry.workspaces[input.slug];
   if (!workspace) throw new Error(`no workspace "${input.slug}"`);
-  assertManagedWorkspace(workspace);
+  if (workspace.status !== "retained" || input.keepData) assertManagedWorkspace(workspace);
   const { [input.slug]: _gone, ...rest } = input.registry.workspaces;
   const registry: FleetRegistry = { ...input.registry, workspaces: input.keepData ? { ...rest, [input.slug]: { ...workspace, status: "retained" } } : rest };
   const unitsDir = layout.unitFile.replace(/openmausbot@\.service$/, "");
@@ -471,15 +472,6 @@ export function deletePlan(input: { registry: FleetRegistry; slug: string; keepD
       { kind: "write", path: layout.registryFile, content: `${JSON.stringify(registry, null, 2)}\n`, mode: 0o600 },
     ],
   };
-}
-
-export function upgradePlan(input: { registry: FleetRegistry }): FleetStep[] {
-  const running = Object.values(input.registry.workspaces).filter((workspace) => workspace.status === "running").sort((a, b) => a.slug.localeCompare(b.slug));
-  return [
-    { kind: "run", argv: ["npm", "install", "-g", "openmausbot@latest"], why: "install the release every workspace runs from" },
-    ...running.map((workspace) => ({ kind: "run" as const, argv: ["systemctl", "restart", `openmausbot@${workspace.slug}.service`], why: `restart ${workspace.slug} on the new release` })),
-    ...running.map((workspace) => ({ kind: "health" as const, url: `http://127.0.0.1:${workspace.port}/api/health`, why: `wait for ${workspace.slug}` })),
-  ];
 }
 
 /** The same shape `openmausbot access` writes; the server reads it live. */

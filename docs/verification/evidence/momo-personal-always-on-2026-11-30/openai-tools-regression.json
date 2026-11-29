@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-29T22:34:50.626122+00:00",
+  "workingDirectory": "/Users/zizimutou/Protect/MoMo-bot/.superpowers/sdd/2026-11-30-momo-personal-always-on/candidate/source",
+  "command": "pnpm exec vitest run server/openai-tools.e2e.test.ts",
+  "exitCode": 0,
+  "testFilesPassed": 1,
+  "testsPassed": 3,
+  "scope": "Existing frozen-source disposable fake-engine tests; complements actual Linux sample-task-success.json, does not replace it.",
+  "log": ".superpowers/sdd/2026-11-30-momo-personal-always-on/evidence/openai-tools-closeout.log",
+  "logSha256": "f9cf3e9b29950a295334ce4e53cb1142a109bdbd5739016fa103193125f07b4f",
+  "productSourceChanged": false
+}

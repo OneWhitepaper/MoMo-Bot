@@ -990,6 +990,16 @@ const playTurn = (prompt: JsonValue, late = false) => {
   // the real CLI re-announces init on every turn of a live process
   out({ type: "system", subtype: "init", session_id: sessionId, model, permissionMode, tools, ...mcpStatus() });
   const limitedFile = process.env.FAKE_CLAUDE_LIMITED_FILE;
+  if (process.env.FAKE_CLAUDE_MODEL_PROBE) {
+    void import(process.env.FAKE_CLAUDE_MODEL_PROBE).then(module => module.probe({ protocol: "messages", argv, input: prompt, model }))
+      .then(reply => {
+        out({ type: "assistant", session_id: sessionId, message: { model, content: [{ type: "text", text: reply.text }], usage: { input_tokens: reply.inputTokens, output_tokens: reply.outputTokens } } });
+        out({ type: "result", subtype: "success", session_id: sessionId, is_error: false, result: reply.text, num_turns: 1,
+          usage: { input_tokens: reply.inputTokens, output_tokens: reply.outputTokens } });
+      }).catch(() => out({ type: "result", subtype: "error_during_execution", session_id: sessionId, is_error: true, errors: ["Fixture native model request failed"] }))
+      .finally(() => { turnRunning = false; finishIfDone(); });
+    return;
+  }
   const limited = limitedFile && existsSync(limitedFile) ? readFileSync(limitedFile, "utf8") : null;
   const rateLimit = limited !== null ? JSON.parse(limited) : process.env.FAKE_CLAUDE_RATE_LIMIT ? JSON.parse(process.env.FAKE_CLAUDE_RATE_LIMIT) : null;
   if (rateLimit) out({ type: "rate_limit_event", rate_limit_info: rateLimit, session_id: sessionId });

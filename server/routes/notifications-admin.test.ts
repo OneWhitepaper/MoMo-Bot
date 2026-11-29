@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+import { join } from "node:path";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -6,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { NotificationLogEntry } from "../../shared/notification.ts";
 import { DATA_DIR } from "../config.ts";
 import { json, readBody } from "../harness/http.ts";
-import { closeMessageDb, insertNotificationLog, recentNotificationLog } from "../message-db.ts";
+import { closeMessageDb, insertNotificationLog, logNotification, recentNotificationLog } from "../message-db.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import type { SessionRecord } from "../sessions.ts";
 import { createNotificationRoutes, notificationListedFor, readThreadNotifications } from "./notifications.ts";
@@ -41,8 +43,8 @@ afterEach(async () => {
   server = undefined;
 });
 
-async function serve(auth: RequestAuth) {
-  const routes = [createNotificationRoutes()];
+async function serve(auth: RequestAuth, shown: (threadId: string) => boolean = () => true) {
+  const routes = [createNotificationRoutes(undefined, notificationListedFor(() => shown))];
   server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!await dispatchRoutes(routes, { req, res, url, path: url.pathname, method: req.method ?? "GET", auth, json, readBody })) {
@@ -88,4 +90,60 @@ describe.each(callers)("$label notification feed", ({ auth, admin }) => {
     expect(recentNotificationLog().filter((entry) => !entry.read).map((entry) => entry.id).sort())
       .toEqual(admin ? [] : ["spend", "workspace-spend"]);
   });
+});
+
+
+it("persists workspace notices separately from private thread history and authorizes each reader", () => {
+  const workspace = { id: "new-cost", at: 3, read: false, kind: "spend" as const, scope: "workspace" as const, title: "Monthly spend warning", body: "$0.06 of $0.10" };
+  insertNotificationLog(workspace);
+  closeMessageDb();
+  const saved = recentNotificationLog().find((entry) => entry.id === workspace.id)!;
+  expect(saved).toEqual(workspace);
+  const legacy = { ...sample, kind: "spend" as const, threadId: "private-chat" };
+  const privateDone = { ...sample, threadId: "private-chat" };
+  for (const { auth, admin } of callers) {
+    const listing = notificationListedFor(() => () => false)(auth);
+    expect(listing(saved)).toBe(admin);
+    expect(listing(legacy)).toBe(false);
+    expect(listing(privateDone)).toBe(false);
+  }
+  const frames: Record<string, unknown>[] = [];
+  readThreadNotifications("shared", (frame) => frames.push(frame), notificationListedFor()(callers.at(-1)!.auth));
+  expect(recentNotificationLog().find((entry) => entry.id === workspace.id)?.read).toBe(false);
+});
+
+
+it.each(callers)("$label can read and mark only its authorized workspace history", async ({ auth, admin }) => {
+  const workspace = { id: "new-cost", at: 3, read: false, kind: "spend" as const, scope: "workspace" as const, title: "Monthly spend warning", body: "$0.06 of $0.10" };
+  insertNotificationLog(workspace);
+  const url = await serve(auth, () => false);
+  const { notifications } = await (await fetch(url)).json() as { notifications: NotificationLogEntry[] };
+  expect(notifications.find((entry) => entry.id === workspace.id)).toEqual(admin ? workspace : undefined);
+  expect(notifications.some((entry) => entry.id === "spend" || entry.id === "done")).toBe(false);
+  expect((await fetch(`${url}/${workspace.id}/read`, { method: "POST" })).status).toBe(admin ? 200 : 404);
+  expect((await fetch(`${url}/read-all`, { method: "POST" })).status).toBe(200);
+  expect(recentNotificationLog().find((entry) => entry.id === workspace.id)?.read).toBe(admin);
+});
+
+
+it("rejects scoped notices carrying private metadata before either storage or live publication", () => {
+  const workspace = { id: "invalid", at: 3, read: false, kind: "spend", scope: "workspace", title: "Monthly spend warning", body: "$0.06 of $0.10" };
+  for (const extra of [{ botId: "private" }, { botName: "Private name" }, { threadId: "private" }, { groupId: "private" }, { avatarUrl: "private" }, { forPerson: "private" }, { message: "Private content" }, { scope: "unknown" }]) {
+    const malformed = { ...workspace, ...extra } as unknown as NotificationLogEntry;
+    expect(() => insertNotificationLog(malformed)).toThrow();
+    expect(() => logNotification(malformed)).toThrow();
+  }
+  expect(recentNotificationLog().some((entry) => entry.id === "invalid")).toBe(false);
+});
+
+it("does not promote legacy rows or malformed scope markers into workspace notices", () => {
+  closeMessageDb();
+  const db = new DatabaseSync(join(DATA_DIR, "messages.db"));
+  try {
+    db.prepare("UPDATE notification_log SET scope = ? WHERE id = ?").run("workspace", "spend");
+    db.prepare("UPDATE notification_log SET scope = ? WHERE id = ?").run("unknown", "done");
+  } finally { db.close(); }
+  const entries = recentNotificationLog();
+  expect(entries.map((entry) => entry.id)).toEqual(["workspace-spend"]);
+  expect(entries[0]).not.toHaveProperty("scope");
 });

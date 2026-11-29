@@ -10,7 +10,7 @@ const CLOUD = "https://studio.example.com", COMPUTER = "http://127.0.0.1:8799";
 const NOTE = { title: "Scout resumed", body: "Results in", tag: "openmausbot:scout", botId: "scout", threadId: "work-thread" };
 
 function world({ shown = CLOUD, supported = true, mayNotify = true, picture = async () => null } = {}) {
-  const banners = [], log = [];
+  const banners = [], log = [], targets = [];
   class Banner extends EventEmitter {
     closed = false;
     constructor(options) { super(); this.options = options; banners.push(this); }
@@ -22,7 +22,7 @@ function world({ shown = CLOUD, supported = true, mayNotify = true, picture = as
   const mainFrame = { url: `${shown}/` };
   const webContents = {
     mainFrame, isLoadingMainFrame: () => at.shown === null, getURL: () => `${at.shown}/somewhere`,
-    send: (channel, target) => { assert.equal(channel, "desktop-notifications:open"); log.push(`open ${target.botId}/${target.threadId}`); },
+    send: (channel, target) => { assert.equal(channel, "desktop-notifications:open"); targets.push(target); log.push(`open ${target.botId}/${target.threadId}`); },
   };
   let handler = null;
   const asked = [];
@@ -35,7 +35,7 @@ function world({ shown = CLOUD, supported = true, mayNotify = true, picture = as
     reveal: () => log.push("reveal"), openPlace: (origin) => log.push(`place ${origin}`), now: () => at.now,
   });
   const fromPage = { sender: webContents, senderFrame: mainFrame };
-  return { ...installed, at, banners, log, asked, fromPage, webContents, show: (note = NOTE, event = fromPage) => handler(event, note) };
+  return { ...installed, at, banners, log, targets, asked, fromPage, webContents, show: (note = NOTE, event = fromPage) => handler(event, note) };
 }
 
 test("a click with the place on screen raises the window and opens the thread", async () => {
@@ -201,4 +201,21 @@ test("the bridge asks main, and holds a click that comes back before the page ha
   channels.get("desktop-notifications:open")({}, { botId: "atlas", threadId: "next" });
   assert.equal(heard.length, 2);
   stop();
+});
+
+
+test("workspace spending survives a page change and opens Usage without a conversation", async () => {
+  const w = world();
+  assert.equal(await w.show({ title: "Monthly spend warning", body: "$0.06 of $0.10", tag: "openmausbot:spend", settings: "usage" }), true);
+  w.at.shown = COMPUTER;
+  w.banners[0].emit("click");
+  assert.deepEqual(w.targets, []);
+  w.at.shown = CLOUD;
+  w.arrived();
+  assert.deepEqual(w.targets, [{ settings: "usage" }]);
+});
+
+test("desktop workspace target accepts only Usage and refuses mixed private identifiers", async () => {
+  const w = world();
+  for (const note of [{ title: "x", body: "x", settings: "people" }, { ...NOTE, settings: "usage" }, { title: "x", settings: "usage", botId: "private" }, { title: "x", settings: "usage", botName: "Private name" }, { title: "x", settings: "usage", groupId: "private" }, { title: "x", settings: "usage", picture: "private" }]) assert.equal(await w.show(note), false);
 });

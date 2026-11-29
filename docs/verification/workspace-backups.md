@@ -93,3 +93,23 @@ workspaces. Evidence logs remain. These tests do not prove real cloud accounts,
 external providers, phone recovery or OS-specific file-picker appearance. Saved
 credentials are deliberately not transferred. No live mutation is part of this
 recipe.
+
+## MoMo self-hosted package: restoring a capped workspace
+
+`scripts/platform-release/workspace-restore-candidate.node-test.ts` starts two private self-hosted runtimes with distinct brands, homes and test model connections. It exports from one and confirms replacement and restart only on the other. Pin the exact candidate and tree before running:
+
+```sh
+MOMO_VERIFY_RESTORE_CANDIDATE="$MOMO_NPM_CANDIDATE" \
+MOMO_VERIFY_RESTORE_TREE="$MOMO_NPM_TREE" \
+  node --experimental-strip-types --test scripts/platform-release/workspace-restore-candidate.node-test.ts
+```
+
+On November 23 the downloaded encrypted archive restored the original bot, thread, two checked message IDs and texts, brand name, budget/alert state and byte-identical CSV. Running cost remained $0.02 and selling estimate $0.00028. A request rejected by the restored cap did not reach either provider. Raising only the restored workspace's cap allowed one new call through its **destination** connection, bringing runtime cost to $0.05. The source budget was unchanged. The old destination brand was present in its safety copy; normal writes were refused while replacement awaited restart. This tests the app's portable archive, not operating-system account encryption or a simultaneous backup of remote services.
+
+On the v3 candidate the [preview, abandon and retry check](../../scripts/platform-release/workspace-restore-retry.node-test.ts) also tried an incorrect password (HTTP 400), then successfully previewed the same upload. Abandoning that preview and restarting normally retained the destination brand and the original bot/thread IDs. A bot created after that restart survived a second preview of the exact same archive. Only confirming `REPLACE` and restarting applied the source; the safety copy retained the destination’s pre-replacement `bots.json` and `brand.json` byte for byte. All four recorded processes exited and all five loopback ports closed. This check did not apply the safety copy or simulate a crash during replacement.
+
+```sh
+MOMO_VERIFY_RESTORE_RETRY_CANDIDATE="$MOMO_NPM_CANDIDATE" \
+MOMO_VERIFY_RESTORE_RETRY_TREE="$MOMO_NPM_TREE" \
+  node --experimental-strip-types --test scripts/platform-release/workspace-restore-retry.node-test.ts
+```

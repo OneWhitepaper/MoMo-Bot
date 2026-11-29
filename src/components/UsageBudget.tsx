@@ -23,8 +23,8 @@ export interface ModelPrice {
   cachedInputPerMillion?: number;
 }
 
-export function entitledTo(config: ConfigStatus | null | undefined, feature: string): boolean {
-  return config?.edition?.features?.includes(feature) === true;
+export function spendingFeatureAvailable(config: ConfigStatus | null | undefined, feature: "budgets" | "pricing"): boolean {
+  return config?.runtimeCapabilities?.features[feature].available === true;
 }
 
 export function budgetTone(state: BudgetState | null): "quiet" | "warning" | "danger" {
@@ -195,8 +195,8 @@ export function PricesCard() {
 
 export function UsageBudgetCards({ budget }: { budget: BudgetState | null }) {
   const state = useStoreSelector((s) => ({ config: s.config }), sameFields);
-  const budgets = entitledTo(state.config, "budgets");
-  const billing = entitledTo(state.config, "billing");
+  const budgets = spendingFeatureAvailable(state.config, "budgets");
+  const billing = spendingFeatureAvailable(state.config, "pricing");
   if (!budgets && !billing) return null;
   return (
     <>

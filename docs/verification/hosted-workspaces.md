@@ -1,148 +1,119 @@
 # Hosted workspace sign-in and revocation
 
-This repository ships the workspace-side protocol adapter, not a hosted
-administration console. The adapter is optional, belongs to the licensed
-`enterprise/` layer, and does not add dependencies to the desktop or ordinary
-self-hosted server. An independently deployed identity service owns its own
-accounts, invitations and provider gateway.
+MoMo supplies an independent workspace authentication adapter in
+`server/platform/`. The platform owns accounts, workspace membership,
+PKCE approval, grants and their revocation. These checks use no implementation
+from `enterprise/`.
 
 ## Configuration and protocol
 
-An operator configures the workspace with an HTTPS `OMB_ADMIN_URL` origin,
-its `OMB_ADMIN_WORKSPACE` slug, its exact HTTPS `OMB_PUBLIC_URL`, and an
-active `admin` entitlement. Partial or invalid hosted configuration denies
-remote access; it never enables legacy email or QR sign-in as a fallback.
-Unproxied loopback without a session is a *service*, not the owner, on a hosted
-workspace (see [shared-workspace trust](shared-workspace-trust.md)): it keeps
-health, the Slack worker's guarded routes and the bots' capability routes, and
-every admin change needs a session. For recovery an operator restarts with
-`OMB_LOOPBACK_TRUST=owner`.
-The `identity.example.test` URLs below illustrate external identity-service
-endpoints; requests use the configured `OMB_ADMIN_URL`, not the tenant origin.
+A hosted runtime uses these operator settings:
 
-1. The workspace's `/api/auth/hosted/start` creates bounded, expiring state
-   and a secure host-only handoff cookie. It redirects to the identity
-   service's `/connect` with workspace, state and a SHA-256 PKCE challenge.
-2. The service returns a one-use code to `/api/auth/hosted/callback`.
-   State and cookie must match. The workspace consumes local state before
-   awaiting `POST https://identity.example.test/api/handoff/consume` with
-   workspace, code, verifier and `contractVersion: 1`.
-3. A successful response contains `contractVersion: 1`, email, role (`admin`
-   or `member`) and a high-entropy workspace-bound grant. The adapter issues a normal scoped
-   workspace session. By default the local email allow-list also narrows
-   its access.
-4. Every authenticated remote request checks the grant at
-   `POST https://identity.example.test/api/handoff/check`.
-   Membership removal or loss of an issued scope
-   revokes the session. Promotion does not widen an existing credential.
-   An unavailable service denies access and closes streams without treating
-   an outage as permanent membership removal.
+| Setting | Meaning |
+| --- | --- |
+| `MOMO_PLATFORM_ORIGIN` / `OMB_ADMIN_URL` | Exact HTTPS platform origin |
+| `MOMO_WORKSPACE_SLUG` / `OMB_ADMIN_WORKSPACE` | Existing workspace slug, retained for display and model paths |
+| `MOMO_WORKSPACE_ID` | Explicit stable workspace UUID used by connect, consume and check |
+| `MOMO_PUBLIC_ORIGIN` / `OMB_PUBLIC_URL` | Exact public HTTPS workspace origin |
+| `MOMO_WORKSPACE_MEMBERSHIP` / `OMB_ADMIN_MEMBERSHIP` | `local` for local allow-list narrowing, or `portal` for platform membership |
 
-The wire contract is defined in `server/hosted-contract.ts`, independently of
-application release numbers. Both consume and check use `contractVersion: 1`
-in requests and successful replies. The **legacy-v1** transition supports
-omitted versions only as the existing v1 payload, so either side can be
-upgraded first. Explicit unsupported versions (including strings, null and
-future versions) are not legacy: the identity service rejects them with `409`
-and code `HOSTED_CONTRACT_MISMATCH` before spending a one-use code. The runtime
-fails closed with an actionable, generic `503`, closes active streams, and
-preserves established sessions for recovery after compatible deployment.
-It never retries without the version or copies remote error details.
+Equivalent aliases may coexist; conflicting values fail closed. The UUID is
+separate from the slug and is never inferred from it. Existing slug-only
+configuration remains parse-compatible, but the MoMo adapter returns a generic
+503 without contacting a platform until a valid UUID is configured. A lone ID,
+partial identity, invalid origin or mixed Cloud-home/desktop configuration
+cannot restore email or pairing access.
 
-This compatibility window is release-bounded, not clock-dependent:
-unversioned support ends at the next breaking protocol version, v2. That
-rollout must first inventory and upgrade legacy peers; it must not silently
-reinterpret omitted versions as v2. Additive v1 fields do not require a bump;
-incompatible changes to identity, grant or revocation semantics do. Metadata
-advertises `contractVersion: 1`, `supportedContractVersions: [1]` and
-`legacyPolicy: "legacy-v1"`; supported versions are an explicit list, not an
-assumption that arbitrary older or newer versions work.
+The adapter takes a supplier of current hosted authority. Production keeps
+this supplier false until authenticated runtime snapshots are integrated.
+Configuring an adapter, a UUID or a portal membership setting does not grant
+hosted access. The isolated adapter fixtures explicitly inject authority;
+the full-server fixture proves that production remains closed.
 
-An operator may explicitly set `OMB_ADMIN_MEMBERSHIP=portal` when the identity
-service is the sole membership authority. This requires the complete valid
-hosted configuration above. Only sessions internally marked after a successful
-portal grant exchange may skip the local allow-list; ordinary email sessions,
-pairing credentials and a `portal:` user ID alone never gain that exemption.
-All remote grant checks and stream revocation still apply. Unset the mode (or
-set it to `local`) to restore local narrowing, including for saved sessions.
-Other mode values fail closed. This opt-in avoids rewriting tenant allow-lists
-or restarting a tenant for every accepted invitation.
+1. `GET /api/auth/hosted/start` creates independent 32-byte random state,
+   verifier and handoff cookie. The cookie is host-only, Secure, HttpOnly,
+   SameSite=Lax and Path=/. Pending state lasts ten minutes, with ten entries
+   per source and 1,000 per adapter. A full allocation returns 429 without
+   evicting another pending login.
+2. The runtime redirects to the configured platform `/connect` with the UUID,
+   state and SHA-256 PKCE challenge. Callback state, cookie, exact Host and
+   any Origin must match. Valid local state is removed and the handoff cookie
+   cleared before the first await, so concurrent callbacks cannot consume it
+   twice. Only validated own-site relative return paths are retained.
+3. The runtime posts `{contractVersion:1,workspace,code,verifier}` to
+   `https://identity.example.test/api/handoff/consume`. A valid identity issues an internally marked portal
+   session: admin receives `admin,client`; member receives `client`. In local
+   membership mode, the existing email allow-list also narrows access.
+4. Each authenticated request checks `{contractVersion:1,workspace,grant}` at
+   `https://identity.example.test/api/handoff/check`. The email and grant must match the original identity.
+   Losing any issued scope revokes the session; promotion does not expand it.
+   Remote 401/403 revokes access. Network and contract faults return generic
+   503, close streams and preserve the session for recovery.
 
-The public `GET /api/health/hosted` capability probe returns `200` only when
-complete hosted configuration, explicit portal membership, the loaded access
-hook, and a currently valid `admin` entitlement are all present; otherwise it
-returns a generic `503`. Its successful response
-includes `{ok:true,service:"openmausbot",membershipAuthority:"portal",workspace:"<slug>"}`
-plus the contract metadata above and the `X-OMB-Hosted-Contract-Version: 1`
-response header, emitted by the running runtime for an authenticated deployment
-probe to relay. A wrapper must not manufacture this version for an older runtime.
-It exposes no credentials or sessions
-and does not cache readiness. License expiry withdraws readiness without a
-restart. This is a runtime capability signal, not a portal reachability check.
-The existing `/api/health` remains an ordinary reachability probe and must not
-be used to infer hosted authentication support.
+`identity.example.test` is a documentation placeholder for the external
+identity service; its handoff endpoints are not runtime routes.
 
-Backchannel requests go only to the configured HTTPS origin, omit browser
-cookies, reject redirects, and have a five-second deadline. A ten-second
-revalidation cadence closes quiet event/browser streams after access ends;
-the combined bound is fifteen seconds. Invalid or revoked credentials may
-not fall back to the local owner merely by using a loopback address.
+Backchannels use only the configured exact HTTPS origin, omit browser cookies
+and authorization, reject redirects, limit JSON to 16 KiB and enforce a five
+second total deadline, including a stalled response body. Remote details are
+not copied into errors. Explicit v1 and omitted-version legacy-v1 replies are
+accepted; null, strings and unsupported versions fail with the generic contract
+error. HTTP 409 never triggers an unversioned retry. Legacy-v1 ends with the
+next breaking protocol revision; an omitted version must never imply v2.
 
-The public fleet supports this configuration plus workspace-scoped managed
-Anthropic/OpenRouter credentials. Never seed a hosted workspace with a
-provider gateway's master key. These runtime seams do not require a particular
-console repository, orchestration platform, or cloud provider.
+Portal membership exempts only records internally marked by verified portal
+issuance. Ordinary email sessions and a `portal:` user ID alone do not qualify.
+The internal console facade resolves only the lowercase SHA-256 digest of an
+exact live portal grant. A runtime logout removes that digest while another
+session for the same account remains independent. HTTP/session-list outputs
+expose no grant or digest.
 
-Hosted sign-in starts have a bounded per-source allocation limit. A full
-handoff table returns 429 without evicting existing sign-ins or preventing
-their callbacks from completing. Email/account sessions survive a successful
-graceful shutdown. An unclean shutdown or failed session persistence requires
-account sign-in again; paired-device sessions are preserved. A durable boot
-marker prevents old, revoked account tokens from reappearing after a failed
-write and restart. Local allow-list membership is read once per revalidation
-pass, not once per session on each streamed event.
+The runtime checks quiet sessions every ten seconds without overlapping a
+previous pass. With the five second backchannel timeout, the target revocation
+bound is fifteen seconds for quiet events and browser/viewer streams. Loopback
+without a session remains a service on hosted workspaces; an operator can use
+the existing explicit local owner recovery policy. A supplied session does not
+inherit owner privilege because its request arrived over loopback.
+
+`/api/health` is reachability only. `/api/health/hosted`, hosted Full Access,
+model readiness, and authenticated binding/snapshot refresh require their
+separate runtime integration. They remain unavailable in the current
+production fixture. No readiness/version metadata is manufactured by a test
+wrapper.
 
 ## Isolated verification
 
-Read [the verification entry point](README.md) first. Run only disposable
-fixtures; do not point these tests at an existing app, workspace or identity
-service.
+Read [the verification entry point](README.md) first. Run from this checkout:
 
 ```sh
-pnpm typecheck
-pnpm lint
-pnpm exec vitest run server/hosted-access.test.ts enterprise/server/workspace-access.test.ts server/email-signin.test.ts server/sessions.test.ts server/request-auth.test.ts server/enterprise.test.ts server/browser-live.test.ts server/fleet.test.ts server/fleet-cli.test.ts server/fleet-agent.test.ts server/fleet-cli-filesystem.test.ts src/components/WorkspacesSection.test.ts
-pnpm test:packaged-server
+pnpm exec vitest run server/platform/workspace-access.test.ts server/platform/runtime-config.test.ts
+pnpm exec vitest run server/platform/hosted-access.e2e.test.ts server/hosted-access.test.ts server/sessions.test.ts server/request-auth.test.ts server/email-signin.test.ts
 ```
 
-The full-server fixture launches an owned server with a disposable home and
-an injected fake HTTPS backchannel. It verifies hosted navigation, disabled
-legacy credentials, local recovery access, sign-in, outage, demotion,
-reauthentication and quiet event-stream closure. The bridge tests use real
-HTTP, cookies and sessions to check PKCE mismatch, expiry, replay, host
-binding and live permission checks. Fleet fixtures use disposable sockets,
-recording executors and bounded child processes for hostile file cases.
-The capability probe is also exercised against missing or invalid hosted
-settings, local membership, absent hooks, invalid licenses, missing admin
-entitlement, valid portal mode, and entitlement expiry in the running process.
-The contract fixtures cover explicit v1 and legacy-v1 peers, malformed/future
-versions, no downgrade retry, safe mismatch errors, and idle-stream closure
-with session recovery after compatibility is restored. The real server emits
-version metadata only when hosted readiness succeeds.
+The unit fixture uses the real adapter and SessionRegistry with an injected
+HTTPS transport and clock. It covers PKCE, replay, concurrent callbacks, state
+expiry, exact Host/Origin, pending allocation limits, versions, bounded bodies,
+a total request deadline, local membership, exact digest lookup and logout.
 
-These checks do not deploy a console, send real mail, issue TLS certificates,
-call a paid provider or prove Linux tenant isolation. Real root transitions,
-service/fence ordering, proxy boundaries, reboot recovery and backup restore
-still require a separately authorized disposable Linux deployment using the
-[fleet recipe](fleet.md).
+The process fixture launches separate Node platform and runtime processes,
+an owned PostgreSQL container, synthetic OTP mail and locally generated TLS.
+The platform executes its real connect/review/approval/consume/check routes;
+the runtime harness uses the real adapter, SessionRegistry and ten second
+cadence with injected authority. Its synthetic runtime binding is explicitly
+marked running for this protocol qualification; it is not production runtime
+readiness evidence. The harness measures quiet SSE and browser-style WebSocket
+closure for runtime logout, a stalled platform, demotion and membership removal,
+then verifies recovery using the same unrevoked session. It proves neither a
+real browser viewer engine nor full-server hosted readiness.
 
-## Observed local result — 2026-09-13 (Asia/Kolkata; September 12 UTC)
+The migrated full-server fixture uses the independent production adapter with
+an absent enterprise directory and false authority. It checks disabled hosted
+sign-in, old pairing credentials, portal session preservation during 503,
+service loopback policy and unchanged denial of Full Access readiness.
 
-The commands above passed after extracting the runtime changes onto public
-main `c610e6cd`: 240 targeted tests, typecheck, lint, all twelve packaged proxy
-paths and the packaged MCP round trip. The production UI build also passed.
-The full-server fixture additionally proved explicit portal membership with
-an empty local allow-list, including outage, demotion and quiet-stream
-revocation, plus live hosted-readiness attestation and entitlement expiry.
-All identities, sessions, fleet actions and backchannels were
-disposable or synthetic; no production deployment was exercised.
+Keep the printed log and receipt JSON. Receipts contain monotonic closure
+measurements, process IDs, ports, database-container lifecycle and cleanup
+results. Teardown stops only owned processes/container and removes their
+specific temporary homes. No real mail, identity provider, model, payment,
+user app or user workspace is used. Linux tenant provisioning and deployment
+still require the separate [fleet recipe](fleet.md).

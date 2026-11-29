@@ -147,7 +147,7 @@ export function buildUsageSnapshot(input: UsageInput): EventProps {
     decider_included: config.decider?.included === true,
     live_calls: config.live?.configured === true,
     ...deviceFacts(input.sessions, input.companionDevices),
-    cloud_home: config.cloudHome === true,
+    cloud_home: config.runtimeCapabilities ? config.runtimeCapabilities.mode === "cloudHome" : config.cloudHome === true,
     cloud_plan: input.cloud === undefined ? undefined : input.cloud?.plan ?? "unknown",
     cloud_trial: input.cloud?.trial,
     edition: allow(config.edition?.edition ?? "oss", EDITION),

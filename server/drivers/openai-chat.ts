@@ -54,7 +54,7 @@ interface Usage {
 export interface Completion {
   text: string;
   reasoning: string;
-  usage: Usage | null;
+  usage: (Usage & { reportedUsd?: number }) | null;
   toolCalls: ChatToolCall[];
   finishReason: string | null;
   protocolReasoning: string;
@@ -127,13 +127,16 @@ interface RuntimeOptions<Config> {
    * to fix a failed call instead of ending the turn on it. */
   localModel?: boolean;
 }
-const usageFrom = (usage: CompletionJson["usage"]): Usage | null => {
-  const cachedInput = usage?.prompt_tokens_details?.cached_tokens;
-  return usage
-    ? { input: usage.prompt_tokens ?? 0, output: usage.completion_tokens ?? 0,
-        ...(typeof cachedInput === "number" && Number.isFinite(cachedInput) && cachedInput >= 0 ? { cachedInput } : {}) }
-    : null;
-};
+const nonnegative = (value: unknown): number | undefined => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+
+function usageFrom(frame: CompletionJson["usage"], previous: Completion["usage"] = null): Completion["usage"] {
+  if (!frame || typeof frame !== "object") return previous;
+  const input = nonnegative(frame.prompt_tokens) ?? previous?.input ?? 0;
+  const output = nonnegative(frame.completion_tokens) ?? previous?.output ?? 0;
+  const cachedInput = nonnegative(frame.prompt_tokens_details?.cached_tokens) ?? previous?.cachedInput;
+  const reportedUsd = Object.hasOwn(frame, "cost") ? nonnegative(frame.cost) : previous?.reportedUsd;
+  return { input, output, ...(cachedInput === undefined ? {} : { cachedInput }), ...(reportedUsd === undefined ? {} : { reportedUsd }) };
+}
 
 const completionUsage = (json: CompletionJson) => json.usage ?? json.x_groq?.usage;
 
@@ -257,7 +260,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
     signal?: AbortSignal,
     onDelta?: (delta: string, kind: "assistant_text" | "reasoning_text") => void,
     tools: ChatToolDefinition[] = [],
-    onUsage?: TextGenerationOptions["onUsage"], variant?: string, threadId?: string,
+    onUsage?: TextGenerationOptions["onUsage"], variant?: string, threadId?: string, onRequest?: () => void,
   ): Promise<Completion> => {
     const timeoutController = new AbortController();
     let idleTimer: NodeJS.Timeout | null = null;
@@ -287,6 +290,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
           ...(tools.length ? { tools } : {}),
         });
       const send = options.timeoutMs > FETCH_LIMIT_MS ? fetchPastLimit : fetch;
+      onRequest?.();
       const response = await send(`${options.apiUrl}/${route === "responses" ? "responses" : "chat/completions"}`, {
         method: "POST",
         ...(messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === "image_url")) ? { redirect: "error" as const } : {}),
@@ -322,13 +326,12 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
         const tokenUsage = completionUsage(json);
         if (onUsage) {
           activeSignal.throwIfAborted();
-          const count = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
           onUsage({
             model: typeof json.model === "string" && json.model.trim() ? json.model : model,
-            input: count(tokenUsage?.prompt_tokens),
-            output: count(tokenUsage?.completion_tokens),
-            cachedInput: count(tokenUsage?.prompt_tokens_details?.cached_tokens),
-            costUsd: count(tokenUsage?.cost),
+            input: nonnegative(tokenUsage?.prompt_tokens),
+            output: nonnegative(tokenUsage?.completion_tokens),
+            cachedInput: nonnegative(tokenUsage?.prompt_tokens_details?.cached_tokens),
+            costUsd: nonnegative(tokenUsage?.cost),
           });
         }
         const bodyError = completionError(json, "completion error");
@@ -364,7 +367,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
       let text = "";
       let reasoning = "";
       let protocolReasoning = "";
-      let usage: Usage | null = null;
+      let usage: Completion["usage"] = null;
       let finishReason: string | null = null;
       let malformedFrame = false;
       let sawChoice = false;
@@ -408,8 +411,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
           text += contentDelta;
           onDelta?.(contentDelta, "assistant_text");
         }
-        const tokenUsage = completionUsage(chunk);
-        if (tokenUsage) usage = usageFrom(tokenUsage);
+        usage = usageFrom(completionUsage(chunk), usage);
         return false;
       };
       try {
@@ -462,7 +464,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
     signal?: AbortSignal,
     onDelta?: (delta: string, kind: "assistant_text" | "reasoning_text") => void,
     tools: ChatToolDefinition[] = [],
-    onUsage?: TextGenerationOptions["onUsage"], variant?: string, threadId?: string,
+    onUsage?: TextGenerationOptions["onUsage"], variant?: string, threadId?: string, onRequest?: () => void,
   ): Promise<Completion> => {
     for (;;) {
       let replied = false;
@@ -470,7 +472,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
         return await completeOn(routes.routeFor(model, tools.length > 0), messages, model, stream, signal, onDelta && ((text, kind) => {
           replied = true;
           onDelta(text, kind);
-        }), tools, onUsage, variant, threadId);
+        }), tools, onUsage, variant, threadId, onRequest);
       } catch (error) {
         if (!(error instanceof ModelRouteRefused) || replied || signal?.aborted) throw error;
         if (!routes.advance(model, error.refusal)) throw new ChatProtocolError(noRouteLeft(error.message));
@@ -584,6 +586,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
       let tools: ChatToolSession | undefined;
       const usage: Usage = { input: 0, output: 0 };
       let hasUsage = false;
+      let modelRequests = 0, pricedRequests = 0, reportedTurnUsd = 0;
       let ok = false;
       let stopReason: string | null = null;
       let failure: string | undefined;
@@ -661,7 +664,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
                 if (streamKind === "assistant_text") answerStreamed = true;
                 const shown = holdback && streamKind === "assistant_text" ? holdback.feed(text) : text;
                 if (shown) delta(shown, streamKind);
-              }, tools.definitions, undefined, turn.variant, turn.threadId);
+              }, tools.definitions, undefined, turn.variant, turn.threadId, () => { modelRequests++; });
               // A reply cut off at the token limit may be a call cut short; running half of one is worse than saying so.
               const written = holdback && !completion.toolCalls.length && completion.finishReason !== "length" ? textToolCalls(completion.text, tools.definitions) : null;
               unreadable = written?.kind === "unreadable" && !askedAgain;
@@ -732,6 +735,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
           }
           native("in", options.nativeLog.incoming(completion));
           unread = [];
+          if (completion.usage?.reportedUsd !== undefined) { pricedRequests++; reportedTurnUsd += completion.usage.reportedUsd; }
           if (completion.usage) {
             usage.input += completion.usage.input;
             usage.output += completion.usage.output;
@@ -795,9 +799,6 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
           }
           if (seenCalls.size > MAX_TURN_TOOL_CALLS) throw new ChatProtocolError(`Stopped after ${MAX_TURN_TOOL_CALLS} tool calls without a final answer. The steps so far already ran, so ask only for what's left.`);
           messages.push(assistantReply(model, completion, completion.text || null, replayableToolCalls(completion.toolCalls)));
-          // A failure stays pending only until the bot runs tools again: one that went on to use more tools has read the error
-          // and reacted (a wrong guess, a bad query, then the right call), so its turn is not failed for it, on any model. The
-          // failed step still shows as failed; a failure in the last calls before the answer, or a person's no, still ends it.
           if (!denials.length) { toolFailed = false; failedCalls.length = 0; }
           const screenshotParts: ChatContentPart[] = [];
           for (const call of completion.toolCalls) {
@@ -920,7 +921,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
           }
         }
         active.delete(turn.threadId);
-        emit({ ...base(turn.threadId, turnId), type: "turn.completed", ok, stopReason, cost: null,
+        emit({ ...base(turn.threadId, turnId), type: "turn.completed", ok, stopReason, cost: pricedRequests > 0 && pricedRequests === modelRequests && Number.isFinite(reportedTurnUsd) ? reportedTurnUsd : null,
           ...(hasUsage && (options.includeUsageInCompleted || seenCalls.size) ? { usage } : {}),
           ...(denials.length ? { denials } : {}),
         });

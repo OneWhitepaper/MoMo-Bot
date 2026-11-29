@@ -1,0 +1,40 @@
+{
+  "recordedAt": "2026-11-29T22:23:46.665214+00:00",
+  "scope": "Unmodified frozen-candidate source; existing local disposable fake-engine fixtures. Not Linux package/systemd in-flight acceptance.",
+  "runtimeArchiveSha256": "843ffa3ffa6e5a23ab16e739f3a9fcde730e89ff92b1b120c0c87587244a61e8",
+  "unitPassed": 74,
+  "targetedE2ePassed": 2,
+  "targetedE2eSkipped": 23,
+  "asserted": [
+    "running task SIGTERM then same run/thread restart resumes and completes once; old handoff cancelled",
+    "13-hour overdue occurrence becomes missed with no execution thread and reports into main conversation",
+    "12-hour boundary, bounded recovery attempt and check-prior-work prompt"
+  ],
+  "notAsserted": [
+    "arbitrary external side effects exactly once",
+    "Linux installed package in-flight SIGKILL",
+    "actual 13-hour outage"
+  ],
+  "evidence": [
+    {
+      "path": ".superpowers/sdd/2026-11-30-momo-personal-always-on/evidence/recovery-source-identity.json",
+      "bytes": 3063,
+      "sha256": "6e83494481f0641a6865d3904008be81bf973ff9c47e0465d47a1cbaa3e5a7f2"
+    },
+    {
+      "path": ".superpowers/sdd/2026-11-30-momo-personal-always-on/evidence/recovery-unit-review.log",
+      "bytes": 12579,
+      "sha256": "206847bdf42f9beee4090a7c72be44a3ccbf73176e29ea17bea5c2551dbaef8d"
+    },
+    {
+      "path": ".superpowers/sdd/2026-11-30-momo-personal-always-on/evidence/recovery-e2e-review.log",
+      "bytes": 4778,
+      "sha256": "e6a23c29d429e118b560e36077c9d2bf8e158a6922d3fb9f7ee494dd1cf49920"
+    },
+    {
+      "path": ".superpowers/sdd/2026-11-30-momo-personal-always-on/evidence/recovery-fixture-cleanup.json",
+      "bytes": 342,
+      "sha256": "98cebc24e611903914d2f9f180d3f53b3ec56c35f1cb2ecd1db5db1681868c2b"
+    }
+  ]
+}

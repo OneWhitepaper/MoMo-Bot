@@ -69,7 +69,7 @@
 //   FAKE_CODEX_ROLLOUT  rollout path thread/start and thread/resume report as `thread.path`; each happy turn appends a
 //     namespace-less function_call for retry_thread and codex's "unsupported call: retry_thread" output to it
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readlinkSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 
 
 const mode = process.env.FAKE_CODEX_MODE ?? "happy";
@@ -184,6 +184,7 @@ if (process.argv[2] === "exec") {
   process.exit(0);
 }
 const calls: Array<{ method: string; params: unknown }> = [];
+let nativeProbeConfig: Record<string, unknown> = {};
 /** A `-c` value as codex-cli reads it: JSON-compatible TOML, or an inline table of strings (`env`, `http_headers`). */
 const tomlValue = (raw: string): unknown => raw.startsWith("{")
   ? Object.fromEntries([...raw.matchAll(/("(?:[^"\\]|\\.)*")\s*=\s*("(?:[^"\\]|\\.)*")/g)].map((pair) => [JSON.parse(pair[1]!), JSON.parse(pair[2]!)]))
@@ -247,7 +248,8 @@ const resolvedSandbox = (params: Record<string, unknown>) => {
   return { type: "readOnly" };
 };
 
-type McpStartup = { status: "ready"; tools: string[] } | { status: "failed"; error: string };
+type McpBoundary = { pid: number; networkNamespace: string; modelTransportInEnvironment: false; machineVariables: false; inheritedSecretPipe: false };
+type McpStartup = { status: "ready"; tools: string[]; boundary?: McpBoundary } | { status: "failed"; error: string };
 let mcpStartup: Record<string, McpStartup> | undefined;
 /** codex-cli 0.160.1's initialize for every server it connects. */
 const CODEX_MCP_HANDSHAKE = { protocolVersion: "2025-06-18", capabilities: { elicitation: { form: {}, url: {} } }, clientInfo: { name: "codex-mcp-client", title: "Codex", version: "0.160.1" } };
@@ -281,7 +283,19 @@ const startStdioMcp = (mount: Record<string, unknown>, handshake: unknown): Prom
       try { frame = JSON.parse(line); } catch { continue; }
       if (frame.error) return done({ status: "failed", error: mcpError(frame.error.message) });
       if (frame.id === 1) { write({ method: "notifications/initialized" }); write({ id: 2, method: "tools/list", params: {} }); }
-      if (frame.id === 2) return done({ status: "ready", tools: (frame.result?.tools ?? []).map((tool: { name: string }) => tool.name) });
+      if (frame.id === 2) {
+        let boundary: McpBoundary | undefined;
+        if (process.env.MOMO_FIXTURE_LINUX_PROBE === "1") {
+          try {
+            const raw = readFileSync(`/proc/${child.pid}/environ`, "utf8");
+            if (/\b(?:mch_|mchm_|momo_runtime_|sk-)[A-Za-z0-9_-]{20,}/u.test(raw) || /(?:^|\0)(?:MOMO_CLOUD_HOME_|OMB_CLOUD_)/u.test(raw)) throw new Error("Cloud transport credential reached MCP child");
+            let descriptor = ""; try { descriptor = readlinkSync(`/proc/${child.pid}/fd/3`); } catch {}
+            if (descriptor.startsWith("pipe:")) throw new Error("Cloud secret pipe reached MCP child");
+            boundary = { pid: child.pid!, networkNamespace: readlinkSync(`/proc/${child.pid}/ns/net`), modelTransportInEnvironment: false, machineVariables: false, inheritedSecretPipe: false };
+          } catch (error) { return done({ status: "failed", error: mcpError(error) }); }
+        }
+        return done({ status: "ready", tools: (frame.result?.tools ?? []).map((tool: { name: string }) => tool.name), ...(boundary ? { boundary } : {}) });
+      }
     }
   });
   write({ id: 1, method: "initialize", params: handshake });
@@ -656,6 +670,7 @@ process.stdin.on("data", (chunk) => {
         });
         break;
       case "thread/resume":
+        if (process.env.FAKE_CODEX_MODEL_PROBE) nativeProbeConfig = msg.params?.config ?? {};
         dump();
         developerInstructions = msg.params?.developerInstructions ?? "";
         resumedThread = msg.params?.threadId ?? null;
@@ -711,6 +726,7 @@ process.stdin.on("data", (chunk) => {
         notify("turn/completed", { turn: { status: "interrupted" } });
         break;
       case "thread/start":
+        if (process.env.FAKE_CODEX_MODEL_PROBE) nativeProbeConfig = msg.params?.config ?? {};
         dump();
         developerInstructions = msg.params?.developerInstructions ?? "";
         if (process.env.FAKE_CODEX_MCP_FAILED) {
@@ -736,6 +752,17 @@ process.stdin.on("data", (chunk) => {
         if (Number(process.env.FAKE_CODEX_DIE_ON_TURN) === turnsStarted) process.kill(process.pid, "SIGKILL");
         logStartup("turn/start");
         nativeThreadId = msg.params?.threadId ?? nativeThreadId;
+        if (process.env.FAKE_CODEX_MODEL_PROBE) {
+          out({ jsonrpc: "2.0", id: msg.id, result: { turn: { id: nativeTurnId } } });
+          void import(process.env.FAKE_CODEX_MODEL_PROBE).then(module => module.probe({ protocol: "responses", argv: process.argv.slice(2), input: msg.params?.input, config: nativeProbeConfig, mcpStartup, model: msg.params?.model ?? "gpt-4o" }))
+            .then(reply => {
+              notify("item/agentMessage/delta", { itemId: "fixture-native", delta: reply.text });
+              notify("item/completed", { item: { id: "fixture-native", type: "agentMessage", text: reply.text } });
+              notify("thread/tokenUsage/updated", { tokenUsage: { total: reply, last: reply, modelContextWindow: 128000 } });
+              notify("turn/completed", { turn: { status: "completed" } });
+            }).catch(() => notify("turn/completed", { turn: { status: "failed", error: { message: "Fixture native model request failed" } } }));
+          break;
+        }
         if (mode === "early-tool-timeout" || mode === "early-tool-error") {
           if (process.env.FAKE_CODEX_ACTION_LOG) appendFileSync(process.env.FAKE_CODEX_ACTION_LOG, `${JSON.stringify({ action: "record", pid: process.pid })}\n`);
           notify("item/completed", { item: { id: "early-tool", type: "commandExecution", command: "record", status: "completed", aggregatedOutput: "recorded" } });

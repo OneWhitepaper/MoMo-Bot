@@ -1,6 +1,6 @@
 import { userError } from "../user-errors.ts";
 import { markNotificationLogRead, recentNotificationLog } from "../message-db.ts";
-import type { NotificationLogEntry } from "../../shared/notification.ts";
+import { isWorkspaceSpendNotification, type NotificationLogEntry } from "../../shared/notification.ts";
 import { ownerOrAdmin, type RequestAuth } from "../request-auth.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
@@ -35,7 +35,9 @@ export function notificationListedFor(shown: (auth: RequestAuth) => (threadId: s
     const seen = shown(auth);
     const admin = ownerOrAdmin(auth);
     const person = reader(auth);
-    const listed = (entry: NotificationLogEntry) => (entry.kind !== "spend" || admin) && (!entry.threadId || seen(entry.threadId)) && reaches(auth, entry);
+    const listed = (entry: NotificationLogEntry) => entry.scope === "workspace"
+      ? admin && isWorkspaceSpendNotification(entry) && reaches(auth, entry)
+      : (entry.kind !== "spend" || admin) && (!entry.threadId || seen(entry.threadId)) && reaches(auth, entry);
     return person === null ? listed : Object.assign(listed, { reader: person });
   };
 }

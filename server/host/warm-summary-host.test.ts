@@ -82,6 +82,7 @@ function setup(overrides: Partial<WarmSummaryHostDeps> = {}, options: { tokens?:
     store: store as unknown as WarmSummaryHostDeps["store"],
     instance: (id) => (id === "claude" ? { adapter } : undefined),
     enabled: () => true,
+    assertWithinBudget: () => {},
     nativeCompactAt: () => 200_000,
     busy: () => false,
     memoryShort: () => false,
@@ -182,6 +183,31 @@ describe("warm summaries for a Claude conversation", () => {
     await again;
     for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
     expect(warm.compactCalls).toHaveLength(1);
+  });
+
+  it("checks the spend cap again after the native summary gets its background slot", async () => {
+    const slots = createJobSlots(1);
+    let release!: () => void;
+    const background = slots.run(() => new Promise<void>((resolve) => { release = resolve; }));
+    let capped = false;
+    const f = setup({ slots, assertWithinBudget: () => { if (capped) throw new Error("spend cap reached"); } });
+    try {
+      f.finishTurn();
+      await f.advance(WARM_SUMMARY_IDLE_MS);
+      expect(slots.waiting).toBe(1);
+      capped = true;
+      release();
+      await background;
+      await f.advance(0);
+      expect(f.compactCalls).toEqual([]);
+      expect(f.book).not.toHaveBeenCalled();
+      expect(f.task.resumeCursors.claude).toBe("live-session");
+      expect(f.host.state("t1")?.last?.outcome).toBe("failed: spend cap reached");
+    } finally {
+      release();
+      f.host.dispose();
+      await background;
+    }
   });
 
   it("moves the conversation to the summarized fork and carries the last two exchanges on word for word", async () => {

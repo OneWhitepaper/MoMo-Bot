@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appVersion } from "@/lib/app-links";
 import { setLocale } from "@/lib/i18n";
+import { applyBrand, DEFAULT_BRAND } from "@/lib/brand";
 import { AboutDialog, aboutVersionLines } from "./AboutDialog";
 
 function about(page: object): string {
@@ -13,10 +14,20 @@ function about(page: object): string {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  applyBrand({ brand: DEFAULT_BRAND, source: "default", file: "" });
   setLocale("en");
 });
 
 describe("About", () => {
+  it("renders only the current workspace tagline and keeps the upstream attribution", () => {
+    const page = { location: { host: "bots.example.test" } };
+    applyBrand({ source: "file", file: "fixture", brand: { name: "Example", tagline: "Alpha & fieldwork" } });
+    expect(about(page)).toContain("Alpha &amp; fieldwork");
+    expect(about(page)).toContain("OpenMausBot");
+    applyBrand({ source: "file", file: "fixture", brand: { name: "Second" } });
+    expect(about(page)).not.toContain("fieldwork");
+  });
+
   it("in the app on this computer, shows the app's own version on one line", () => {
     const html = about({ ogb: { platform: "darwin", app: { version: "0.1.127", ownPage: true } }, location: { host: "127.0.0.1:8799" } });
     expect(html).toContain(">Version 0.1.127 · macOS</p>");

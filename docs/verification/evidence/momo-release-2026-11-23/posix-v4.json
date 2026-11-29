@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-23",
+  "zone": "Asia/Shanghai",
+  "scope": "Private and unpublished macOS/POSIX npm candidate. Ordinary CLI and isolated self-hosted fixture only; no Electron, Fleet or H5 acceptance.",
+  "candidate": {
+    "version": "0.1.174",
+    "directory": "/private/tmp/momo-memory-status-v4-_6pm6t3w/release/npm",
+    "treeSha256": "2a0e1f228240dba74aaaa0472165322da0a0efc66e9e55b9d1265e911ef22441",
+    "serverTreeSha256": "75376e8c139101388a0663107f426728554de7960d41ad654d0c0337572fa45d",
+    "entrySha256": "97190d18073fce44b9847c62dc7dad26ec4150d0dab0e3876cd18ae4aa3b9e4c",
+    "regularFilesComparedInStagingAndArchive": 2271,
+    "unchangedRendererFilesFromV3": 300,
+    "changedFilesFromV3": [
+      "dist-server/index.js",
+      "dist-server/openmausbot.js",
+      "dist-server/pair-cli.js",
+      "dist-server/server/index.js",
+      "dist-server/server/memory-upkeep.js"
+    ],
+    "archive": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-Mn5oAe/artifacts/momobot-0.1.174.tgz",
+      "bytes": 23010049,
+      "sha256": "b81db4df697d1fd245447fa997ac87d2035eeb57a886dee8192123bbfda4f114"
+    },
+    "inventory": {
+      "file": "/private/tmp/momo-memory-status-v4-_6pm6t3w/inventory.json",
+      "bytes": 444731,
+      "sha256": "3b8065357f7bca8c7a598eab7ed2996797325c5c10c30546e0ff9f98beddc434"
+    },
+    "buildCommands": {
+      "file": "/private/tmp/momo-memory-status-v4-_6pm6t3w/build-commands.json",
+      "bytes": 1876,
+      "sha256": "a09a7d2f6f6f8b154f58cb23c7db76d1d617d9fb2da5fb5805e7dddcf073725e"
+    },
+    "sourceManifest": {
+      "file": "/private/tmp/momo-memory-status-v4-_6pm6t3w/build-source-manifest.json",
+      "bytes": 2327347,
+      "sha256": "cbbfa5312c20153e36be7ab664fc551eb12512103a8d8bf27ee8428e1bbb14c4"
+    },
+    "sourceChecks": {
+      "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/A07-memory-status-fix/affected-source-consistency.json",
+      "bytes": 504698,
+      "sha256": "c735193e8dfa7b0b903039820aeadeb5c851efbb3cea968c6a6bf08dcb982fbc"
+    }
+  },
+  "installation": {
+    "node": "v24.13.0",
+    "npm": "11.6.2",
+    "cliLookup": "installed .bin on PATH",
+    "cliVersion": "0.1.174",
+    "packageLockSha256": "cc882410ed32e394d57ca609bcb47ebacfe4dd01f45b86c7777cc648b46019b9",
+    "chatCompleted": true,
+    "brandPreservedAfterRestart": true,
+    "budgetRefusedBeforeAndAfterRestart": true,
+    "exactInstalledCliChild": true,
+    "serverPids": [
+      55494,
+      55578
+    ],
+    "cleanupConfirmed": true,
+    "directChildren": 11,
+    "report": {
+      "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-npm-evidence-Mn5oAe/report.json",
+      "bytes": 5569,
+      "sha256": "5b0a5fc06c68acbf42e3f20d14dbfcfe6560cce880be3b10938fb040f4beb206"
+    }
+  },
+  "budget": {
+    "byok": {
+      "refusals": [
+        409,
+        409
+      ],
+      "reportedUsd": "0.018",
+      "inFlightEstimatedUsd": "0.0048",
+      "newReportedZeroAdmitted": true,
+      "providerCalls": 3,
+      "serverPids": [
+        55421,
+        55439
+      ]
+    },
+    "warning": {
+      "report": {
+        "file": "/private/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-warning-evidence-fhn8ln/report.json",
+        "bytes": 18827,
+        "sha256": "0faff9fe8c0c2a649b42d8fe3a5fe6a555b76395feb55be33821e14719d5b6a4"
+      },
+      "calls": 7,
+      "utcMonths": 2,
+      "warningsInEachMonth": 1
+    },
+    "memory": {
+      "report": {
+        "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/A07-memory-status-fix/report.json",
+        "bytes": 22966,
+        "sha256": "b33bc3252673fd94a7ab70397e806f684a84173a271e98d4898ca986d8c283c2"
+      },
+      "stages": 7,
+      "calls": [
+        "organize",
+        "tidy",
+        "owner-1",
+        "owner-2",
+        "capture"
+      ],
+      "entries": 5,
+      "totalUsd": "0.05",
+      "localizedSpendCap": [
+        "en",
+        "zh"
+      ],
+      "cleanupConfirmed": true,
+      "ports": [
+        {
+          "port": 22255,
+          "listening": false
+        },
+        {
+          "port": 22256,
+          "listening": false
+        },
+        {
+          "port": 59009,
+          "listening": false
+        }
+      ],
+      "scope": "Engine internal memory background jobs, not the configurable cross-engine fallback."
+    },
+    "sourceTests": {
+      "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/A07-memory-status-fix/targeted-green.json",
+      "bytes": 51686,
+      "sha256": "6e1b524086aa3c1bab84669d2cfeb873f454ecdb3225c58fb505e27b26eb3421"
+    },
+    "regressionBeforeFix": {
+      "file": ".superpowers/sdd/2026-11-23-momo-budget-candidate/A07-memory-status-fix/unit-red.json",
+      "bytes": 5836,
+      "sha256": "bac5b5f166f0faba69a5b73114757b389de9d502289d0c75fd777f024fd23aa8"
+    }
+  }
+}

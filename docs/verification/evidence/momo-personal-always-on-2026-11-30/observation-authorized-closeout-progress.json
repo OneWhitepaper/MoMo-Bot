@@ -1,0 +1,163 @@
+{
+  "checkedAt": "2026-11-29T22:42:17.492932+00:00",
+  "observationStartedAt": "2026-11-29T16:49:12.475000+00:00",
+  "earliestEnd": "2026-11-30T16:49:12.475000+00:00",
+  "elapsedHours": 5.884727203333333,
+  "elapsed24Hours": false,
+  "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+  "runtimeArchiveSha256": "843ffa3ffa6e5a23ab16e739f3a9fcde730e89ff92b1b120c0c87587244a61e8",
+  "routineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+  "enabled": true,
+  "modelSelection": {
+    "instanceId": "openaiCompat",
+    "model": "gpt-4o"
+  },
+  "counts": {
+    "expectedDue": 12,
+    "completed": 12,
+    "other": 0
+  },
+  "missingScheduledFor": [],
+  "duplicateScheduledFor": false,
+  "allAutomaticScheduled": true,
+  "runs": [
+    {
+      "id": "33bd5887-eb58-4785-aba5-f94c8ebe4a7e",
+      "scheduledFor": 1795970997475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795970997487,
+      "finishedAt": 1795970998104,
+      "threadId": "83ce1266-38d3-4398-82b9-2119e5711689"
+    },
+    {
+      "id": "75d194fb-c983-4e8f-82f8-ef2d69609197",
+      "scheduledFor": 1795972797475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795972797484,
+      "finishedAt": 1795972798155,
+      "threadId": "35473d8e-a69b-474b-8014-0508a98c414e"
+    },
+    {
+      "id": "a196409e-e82b-4f0b-9856-3cc6ee2ffe1e",
+      "scheduledFor": 1795974597475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795974597483,
+      "finishedAt": 1795974598059,
+      "threadId": "0c15f66b-7cf5-440e-8eea-10d9ad042dcc"
+    },
+    {
+      "id": "4d45d1d3-346e-4712-b0d1-0fb5604fedd9",
+      "scheduledFor": 1795976397475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795976397484,
+      "finishedAt": 1795976398099,
+      "threadId": "2deee676-7cf7-459c-abef-864a6e070701"
+    },
+    {
+      "id": "b716bbd8-a5d9-4130-8efd-ab942f131cc4",
+      "scheduledFor": 1795978197475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795978197483,
+      "finishedAt": 1795978198041,
+      "threadId": "68735840-e296-4ea0-80e9-455ea4458f97"
+    },
+    {
+      "id": "cbce8fba-c164-4b35-83ed-02600b5b1071",
+      "scheduledFor": 1795979997475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795979997484,
+      "finishedAt": 1795979997984,
+      "threadId": "35669001-34fe-4de0-a4d2-337cde7938d5"
+    },
+    {
+      "id": "f43d95c8-59dd-4220-aa3d-d823b7f364bf",
+      "scheduledFor": 1795981797475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795981797484,
+      "finishedAt": 1795981797996,
+      "threadId": "775a59c0-47cc-4997-827d-5dfd3168d339"
+    },
+    {
+      "id": "0b3cddaf-38f2-4ac0-866e-a22344c9ce35",
+      "scheduledFor": 1795983597475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795983597484,
+      "finishedAt": 1795983597973,
+      "threadId": "580a2565-1fe2-40c1-a73b-7140059fdc3e"
+    },
+    {
+      "id": "b8a28c6f-b3b6-49a1-b8c9-cc756db562b3",
+      "scheduledFor": 1795985397475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795985397484,
+      "finishedAt": 1795985398243,
+      "threadId": "916437bf-602b-4497-beb5-eacee0115dcd"
+    },
+    {
+      "id": "0b1a1f55-f85d-4709-8cd7-7b0da641acbe",
+      "scheduledFor": 1795987197475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795987197484,
+      "finishedAt": 1795987198091,
+      "threadId": "39499ec3-6e5a-4126-8366-bfd940d7ca2e"
+    },
+    {
+      "id": "91e219f1-2ecf-4a53-9522-618ce006eba4",
+      "scheduledFor": 1795988997475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795988997485,
+      "finishedAt": 1795988998006,
+      "threadId": "96bfa345-4faf-41e2-a400-3580d26ef547"
+    },
+    {
+      "id": "9713d087-e7aa-4243-9f5f-82211821e2dd",
+      "scheduledFor": 1795990797475,
+      "status": "completed",
+      "manual": false,
+      "triggerSource": "schedule",
+      "startedAt": 1795990797486,
+      "finishedAt": 1795990798058,
+      "threadId": "42f28d7b-ce37-4fd6-8765-6c8f371f5606"
+    }
+  ],
+  "nextRunAt": 1795992597475,
+  "mainServiceStates": {
+    "momobot": "active",
+    "momo-gateway": "active",
+    "momo-platform": "active",
+    "momo-console": "active",
+    "momo-mail": "active",
+    "momo-synthetic-model": "active"
+  },
+  "syntheticModelOnly": true,
+  "realUpstreamObservation": false,
+  "latestRealModelProbeStatus": 502,
+  "budgetAuthorization": "User explicitly removed this acceptance run cost limit",
+  "fullPlanComplete": false,
+  "remaining": [
+    "Real-upstream sample inference: latest single authorized probe returned 502; awaiting upstream diagnosis",
+    "Actual 24-hour observation and final readback at/after earliestEnd"
+  ]
+}

@@ -10,7 +10,7 @@ import {
   openExternalLink,
   platformLabel,
 } from "@/lib/app-links";
-import { productLogo, productName } from "@/lib/brand";
+import { brand, productLogo, productName } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { useOtherServerName } from "@/lib/other-server";
 
@@ -46,6 +46,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
 
   if (!open) return null;
 
+  const tagline = brand().tagline;
   const [version, connected] = aboutVersionLines({ app: window.ogb?.app, bundle: appVersion(), platform: platformLabel(window.ogb?.platform), server });
 
   return (
@@ -63,6 +64,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
         <h2 id="about-dialog-title" className="mt-3 text-[17px] font-semibold text-ink">
           {productName()}
         </h2>
+        {tagline && <p dir="auto" className="mt-1 break-words text-[13px] text-ink-secondary">{tagline}</p>}
         <p className="mt-1 text-[13px] text-ink-secondary">{version}</p>
         {connected && <p className="mt-0.5 text-[13px] text-ink-secondary">{connected}</p>}
         <p className="mt-3 text-[13px] leading-relaxed text-ink-secondary">

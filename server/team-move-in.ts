@@ -102,7 +102,7 @@ export function moveInRefusal(session: Pick<SessionRecord, "moveIn">, method: st
 export interface TeamMoveInDeps {
   team: CloudTeam;
   dataDir: string;
-  sessions: Pick<SessionRegistry, "issueMoveIn" | "revokeMoveIns">;
+  sessions: Pick<SessionRegistry, "issueMoveIn" | "revokeMoveIns"> & Partial<Pick<SessionRegistry, "authorizeCloudSession" | "isLive">>;
   store: {
     bots: ReadonlyArray<{ id: string; name: string }>;
     bot(id: string): { id: string; threadId: string; tasks?: ReadonlyArray<{ threadId: string }> } | null | undefined;
@@ -222,6 +222,7 @@ export function createTeamMoveIn(deps: TeamMoveInDeps) {
       }
       const parsed = beginSchema.safeParse(await readBody(req, 64 * 1024));
       if (!parsed.success) return json(res, 400, { error: "send { v: 1, bot: { id, name, threadId }, label }" });
+      if (auth.session.momoBinding && (!await deps.sessions.authorizeCloudSession?.(auth.session.id) || !deps.sessions.isLive?.(auth.session.id))) return json(res, 401, { error: "Cloud session ended." });
       const { bot, label } = parsed.data;
       const person = personKey(auth.session);
       const held = moves[bot.id];
@@ -235,7 +236,7 @@ export function createTeamMoveIn(deps: TeamMoveInDeps) {
           threadId: bot.threadId ?? null, state: "moving", at: now() };
         save();
       }
-      const issued = deps.sessions.issueMoveIn({ label: `Move to ${deps.team.name}`, email: auth.session.email, teamRole: auth.session.teamRole, bot: bot.id });
+      const issued = deps.sessions.issueMoveIn({ ...(auth.session.momoBinding ? { momoBinding: { ...auth.session.momoBinding } } : {}), label: `Move to ${deps.team.name}`, email: auth.session.email, teamRole: auth.session.teamRole, bot: bot.id });
       return json(res, 200, { v: 1, token: issued.token, name: moves[bot.id]!.name });
     }
     const done = /^\/api\/team-move-in\/([\w-]+)\/done$/u.exec(path);

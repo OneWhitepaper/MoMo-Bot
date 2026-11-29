@@ -50,7 +50,7 @@ export const BOX_ENV_NEVER: ReadonlySet<string> = new Set([
   "OMB_DATA_DIR", "OMB_STATIC_DIR", "OMB_DUCKDB_DIR", "OMB_PORT", "OMB_WEBHOOK_PORT",
   "OPENMAUSBOT_TOKEN", "OPENMAUSBOT_URL",
 ]);
-export const BOX_ENV_NEVER_PREFIXES: readonly string[] = ["OMB_CLOUD_"];
+export const BOX_ENV_NEVER_PREFIXES: readonly string[] = ["OMB_CLOUD_", "MOMO_CLOUD_HOME_"];
 
 /** `allow` is what one spawn vouches for: the keys the person saved for its engine, under whatever name that engine reads
  * (NANO_GPT_API_KEY, OPENCODE_API_KEY). Security: it lifts the allow-list and `deny` for that process only, and never for

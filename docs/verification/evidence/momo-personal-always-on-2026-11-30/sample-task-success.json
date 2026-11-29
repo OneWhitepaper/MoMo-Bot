@@ -1,0 +1,99 @@
+{
+  "capturedAt": "2026-11-29T22:30:16.574810+00:00",
+  "flow": {
+    "createdAt": "2026-11-29T22:25:19.671677+00:00",
+    "environmentId": "af200cc6-aea6-4997-8bf7-656c4918c4af",
+    "channelId": 3,
+    "keyId": 4,
+    "instanceId": "openai-compat-01bfd706-8be7-4197-900d-8b3a357cb3d1",
+    "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+    "threadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+    "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+    "scheduledFor": 1795991164617,
+    "mcpName": "personal-sample",
+    "approvalMode": "ask",
+    "syntheticModelOnly": true,
+    "observationUnchanged": true,
+    "temporaryFixture": true,
+    "fixedProviderSha256": "cfe7c812799c5b5b1a56f25733d1e3cc45dd675023ebe25898a1efcba9ddabac",
+    "retryScheduledFor": 1795991333285,
+    "reusedSameRoutine": true,
+    "manualRunNow": false,
+    "initialFailedRunId": "5291ab67-2827-4287-94ee-2721377b0955"
+  },
+  "run": {
+    "id": "3e76e963-2e92-4a82-a084-c04bcec6eed2",
+    "routineId": "94d83a6f-8e67-4860-bce6-4c470def383a",
+    "routineName": "读取专用样例资料并保存摘要（合成模型）",
+    "prompt": "调用 read_sample 读取服务器专用样例资料，整理标题、条目数与金额合计；将本次 sampleId 和来源 sha256 一起保存在当前会话和运行结果中。不要调用任何写入、发送或支付工具。",
+    "durationMinutes": 30,
+    "attachments": [],
+    "target": "bot",
+    "botId": "6653c015-cdb6-48d6-9da8-4c552f33d022",
+    "runOn": "maus",
+    "scheduledFor": 1795991333285,
+    "status": "completed",
+    "manual": false,
+    "triggerSource": "schedule",
+    "resultsThreadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+    "createdAt": 1795991333286,
+    "threadId": "a959bcfc-e3e6-4b05-a9a2-891116d85569",
+    "startedAt": 1795991333295,
+    "waitingSince": 1795991334034,
+    "workedMs": 649,
+    "waitedMs": 38953,
+    "output": "合成模型资料摘要（固定计算，非真实智能模型）\n标题：MoMo 个人资料定时汇总样例\n条目数：3\n金额合计：29.5\nsampleId：200d9920-5db4-43cf-9a20-45f57aa3df60\n来源 sha256：be6431b4f6c680a5b46da95295346b00fbb053fd4d585a2566d826bf04bdec02",
+    "finishedAt": 1795991373140,
+    "report": {
+      "state": "posted",
+      "threadId": "e82a795b-da8e-4836-b805-163de6c490ea",
+      "messageId": "beb84c77-e05f-4e69-b2af-ba33eee1b225"
+    }
+  },
+  "source": {
+    "path": "/var/lib/momo-personal-demo/sample-task/input.json",
+    "bytes": 319,
+    "sha256": "be6431b4f6c680a5b46da95295346b00fbb053fd4d585a2566d826bf04bdec02",
+    "sampleId": "200d9920-5db4-43cf-9a20-45f57aa3df60",
+    "items": 3,
+    "total": 29.5
+  },
+  "gatewayConsumeRows": [
+    {
+      "id": 39,
+      "type": 2,
+      "created_at": 1795991334,
+      "model_name": "gpt-4o-mini",
+      "token_id": 4,
+      "channel_id": 3,
+      "prompt_tokens": 11,
+      "completion_tokens": 7,
+      "quota": 3,
+      "request_id": "202611292228539775402408268d9d6BG8scCAl"
+    },
+    {
+      "id": 40,
+      "type": 2,
+      "created_at": 1795991373,
+      "model_name": "gpt-4o-mini",
+      "token_id": 4,
+      "channel_id": 3,
+      "prompt_tokens": 11,
+      "completion_tokens": 7,
+      "quota": 3,
+      "request_id": "202611292229330226546708268d9d6RFQ8D2Du"
+    }
+  ],
+  "gatewayActualTestQuota": 6,
+  "reportMessageVerified": true,
+  "uiVerified": [
+    "Scheduled trigger visible",
+    "Allow once through original Ask card",
+    "Recent executions shows checkmarked result",
+    "Execution transcript displays matching sampleId/hash"
+  ],
+  "syntheticModelOnly": true,
+  "realModelCalls": false,
+  "productCodeChanged": false,
+  "globalFullAccessEnabled": false
+}

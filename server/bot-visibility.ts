@@ -4,6 +4,7 @@
 // only when they can see every bot in it, and bots reach each other only with the same audience (sameAudience): a room
 // transcript or a delegation would otherwise carry a restricted bot's words to people who cannot see it.
 import { z } from "zod";
+import { isWorkspaceSpendNotification } from "../shared/notification.ts";
 
 import { accessFromVisibility, entryMatches, higherLevel, sharedLevel, type BotAccess, type BotAccessLevel } from "../shared/bot-access.ts";
 import { botOwner, type OwnedBot } from "../shared/bot-owner.ts";
@@ -587,6 +588,7 @@ export function frameForMember(payload: Record<string, unknown>, ctx: FrameConte
       return seen.groups.delete(str(payload.groupId)) ? payload : undefined;
     case "notify": {
       const notification = field("notification");
+      if (notification.scope === "workspace") return !visible.member && isWorkspaceSpendNotification(notification) ? payload : undefined;
       return visible.thread(str(notification.threadId)) && (!notification.botId || visible.bot(str(notification.botId))) ? payload : undefined;
     }
     case "routine": {

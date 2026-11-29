@@ -156,8 +156,11 @@ const probe = join(staging, "server", "probe-proxy-paths.mjs");
 writeFileSync(
   probe,
   [
+    'import assert from "node:assert/strict";',
     'import { existsSync } from "node:fs";',
     'import { SPAWNED_PROXIES } from "./proxy-paths.js";',
+    'import { boxRefusal } from "./bot-box/egress-gate.js";',
+    'assert.equal(await boxRefusal({ host: "localhost", port: 443 }, [{ address: "127.0.0.1", family: 4 }]), "omb");',
     "const missing = Object.entries(SPAWNED_PROXIES).filter(([, p]) => !existsSync(p));",
     "console.log(JSON.stringify({ resolved: SPAWNED_PROXIES, missing }));",
   ].join("\n"),
@@ -471,7 +474,7 @@ if (layerShipped || editionReport?.edition !== "oss") {
 }
 
 if (!proxyReport || proxyReport.error || proxyReport.missing.length > 0) {
-  console.error("spawned proxy paths do not resolve inside the packaged server dir:");
+  console.error("A packaged proxy path did not resolve or the bot-box egress gate did not load:");
   console.error(JSON.stringify(proxyReport, null, 2));
   console.error("\nthe server would still answer /api/health — and every one of these");
   console.error("features would be dead: permission prompts, computer use, dweb, peer comms.");
@@ -518,6 +521,7 @@ if (!serviceTrustReport || serviceTrustReport.error || serviceTrustReport.servin
 }
 console.log(`packaged server started with no node_modules in reach (port ${port}) ✓`);
 console.log(`all ${count} spawned proxy paths resolve inside the packaged server dir ✓`);
+console.log("packaged bot-box egress classifier loads and refuses loopback ✓");
 console.log("packaged MCP stdio server reached the API and flushed its final frames ✓");
 console.log("packaged openmausbot doctor and bots answered from the bundle ✓");
 console.log("packaged backup worker exported an encrypted archive ✓");

@@ -1,0 +1,216 @@
+{
+  "observedAt": "2026-11-29T16:41:30.120317+00:00",
+  "confirmedDesktopAbsentAt": "2026-11-29T16:34:48.349128+00:00",
+  "result": {
+    "routines": [
+      {
+        "id": "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+        "name": "桌面离线文本任务验收",
+        "prompt": "报告本次定时任务已运行。",
+        "target": "bot",
+        "botId": "cd18e326-750c-41ac-af13-8007500349da",
+        "runOn": "maus",
+        "enabled": false,
+        "schedule": {
+          "type": "once",
+          "at": 1795970483587
+        },
+        "durationMinutes": 30,
+        "attachments": [],
+        "nextRunAt": null,
+        "createdAt": 1795970438594,
+        "updatedAt": 1795970483587,
+        "resultsThreadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+        "weekRuns": {
+          "ok": 1,
+          "total": 1
+        }
+      },
+      {
+        "id": "b01da9ef-d9bf-487b-849f-6fc1d930bbc5",
+        "name": "桌面完全退出后定时验收",
+        "prompt": "桌面已完全退出的定时任务验收：只回复模拟任务运行结果，不调用工具。",
+        "target": "bot",
+        "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+        "runOn": "maus",
+        "enabled": false,
+        "schedule": {
+          "type": "once",
+          "at": 1795970148330
+        },
+        "durationMinutes": 30,
+        "attachments": [],
+        "nextRunAt": null,
+        "createdAt": 1795970088337,
+        "updatedAt": 1795970148331,
+        "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be"
+      },
+      {
+        "id": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+        "name": "个人24小时观察（模拟模型）",
+        "prompt": "报告本次半小时观察任务已运行。",
+        "target": "bot",
+        "botId": "cd18e326-750c-41ac-af13-8007500349da",
+        "runOn": "maus",
+        "enabled": true,
+        "schedule": {
+          "type": "interval",
+          "everyMinutes": 30,
+          "anchorAt": 1795970172207
+        },
+        "durationMinutes": 30,
+        "attachments": [],
+        "nextRunAt": 1795971972207,
+        "createdAt": 1795969752234,
+        "updatedAt": 1795970438622,
+        "resultsThreadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e"
+      },
+      {
+        "id": "6139c99d-c375-48e2-b363-4ff2df81e62f",
+        "name": "桌面离线执行验收",
+        "prompt": "个人常驻服务验收：只回复模拟任务运行结果，不调用工具。",
+        "target": "bot",
+        "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+        "runOn": "maus",
+        "enabled": false,
+        "schedule": {
+          "type": "once",
+          "at": 1795969932207
+        },
+        "durationMinutes": 30,
+        "attachments": [],
+        "nextRunAt": null,
+        "createdAt": 1795969752211,
+        "updatedAt": 1795969932208,
+        "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+        "weekRuns": {
+          "ok": 1,
+          "total": 1
+        }
+      }
+    ],
+    "runs": [
+      {
+        "id": "dac8922f-be48-46a9-9682-efed2c7a3f7f",
+        "routineId": "1fb6352c-2fd4-443a-a9c7-6266b6f3bdec",
+        "routineName": "桌面离线文本任务验收",
+        "prompt": "报告本次定时任务已运行。",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "cd18e326-750c-41ac-af13-8007500349da",
+        "runOn": "maus",
+        "scheduledFor": 1795970483587,
+        "status": "completed",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+        "createdAt": 1795970483588,
+        "threadId": "f1973ed4-f2f5-478d-bdef-eebc3357fa48",
+        "startedAt": 1795970483595,
+        "output": "模拟模型验证：已通过 New API 到达隔离的合成模型。这不是实际智能模型回答；可发送 momo-demo-write 验证固定文件工具。",
+        "finishedAt": 1795970484161,
+        "report": {
+          "state": "posted",
+          "threadId": "fa36cd2f-2ca0-40b3-8e3e-deb6dcb3350e",
+          "messageId": "4adc8b69-3040-4e71-94fb-68098f0ae462"
+        }
+      },
+      {
+        "id": "49d6cc8c-96e7-4773-b157-cb54275e19c1",
+        "routineId": "c5b773d0-de7f-46df-aa2c-bd653537b4fb",
+        "routineName": "个人24小时观察（模拟模型）",
+        "prompt": "个人24小时观察：只回复模拟任务运行结果，不调用工具。",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+        "runOn": "maus",
+        "scheduledFor": 1795970172207,
+        "status": "cancelled",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+        "createdAt": 1795970172209,
+        "threadId": "f488dd05-e5f1-45e9-9be7-66ce0e9c58c7",
+        "startedAt": 1795970172220,
+        "asked": {
+          "requestId": "a2bdf71c-256c-4cbd-9ce3-61108fa3815c",
+          "approval": true,
+          "subject": "to use personal_demo_write_file",
+          "since": 1795970172874
+        },
+        "waitingSince": 1795970172875,
+        "workedMs": 581,
+        "finishedAt": 1795970280326
+      },
+      {
+        "id": "1fbeacc2-f595-4786-8a41-9b8440a2ab98",
+        "routineId": "b01da9ef-d9bf-487b-849f-6fc1d930bbc5",
+        "routineName": "桌面完全退出后定时验收",
+        "prompt": "桌面已完全退出的定时任务验收：只回复模拟任务运行结果，不调用工具。",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+        "runOn": "maus",
+        "scheduledFor": 1795970148330,
+        "status": "cancelled",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+        "createdAt": 1795970148332,
+        "threadId": "dab975f5-fa5e-4e9e-b314-b6efc4c6f1ca",
+        "startedAt": 1795970148340,
+        "asked": {
+          "requestId": "47606b33-8509-4a38-9730-7dc763c115a4",
+          "approval": true,
+          "subject": "to use personal_demo_write_file",
+          "since": 1795970148934
+        },
+        "waitingSince": 1795970148936,
+        "workedMs": 513,
+        "finishedAt": 1795970280403
+      },
+      {
+        "id": "fc5f64a3-dd09-4b33-8149-118890cc0578",
+        "routineId": "6139c99d-c375-48e2-b363-4ff2df81e62f",
+        "routineName": "桌面离线执行验收",
+        "prompt": "个人常驻服务验收：只回复模拟任务运行结果，不调用工具。",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "84fe558d-1730-4645-9d11-0d23e669e551",
+        "runOn": "maus",
+        "scheduledFor": 1795969932207,
+        "status": "completed",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+        "createdAt": 1795969932214,
+        "threadId": "ef319c75-5856-4b3c-bd90-f75020548df2",
+        "startedAt": 1795969932227,
+        "output": "模拟模型验证：已通过 New API 到达隔离的合成模型。这不是实际智能模型回答；可发送 momo-demo-write 验证固定文件工具。",
+        "finishedAt": 1795969932968,
+        "report": {
+          "state": "posted",
+          "threadId": "1b6bcf78-b5f2-4542-9910-110b026134be",
+          "messageId": "722135e3-1c2c-466a-a417-98cffc40f62e"
+        }
+      }
+    ],
+    "occurrences": [
+      {
+        "dueAt": 1795970483587,
+        "state": "ran",
+        "attempts": 1,
+        "startedAt": 1795970483595,
+        "madeAt": 1795970483588,
+        "endedAt": 1795970484161,
+        "runIds": [
+          "dac8922f-be48-46a9-9682-efed2c7a3f7f"
+        ]
+      }
+    ]
+  }
+}

@@ -102,6 +102,31 @@ it("after: the conversation is summarized while idle, so the next turn starts sm
   expect(prompt).not.toContain("MSG-1 build the landing page");
 }), 120_000);
 
+it("refuses a scheduled native summary when the cap closes before dispatch", () => fixture({
+  FAKE_CLAUDE_CONTEXT_GROWTH: "100000:10000", FAKE_CLAUDE_COMPACT_MS: "1", OMB_WARM_SUMMARY_TIME_SCALE: "0.04",
+}, async (f) => {
+  const { url, logPath } = f.session.info;
+  const cap = (monthlyUsd: number) => request("/api/config", { method: "PUT", body: JSON.stringify({ budgets: { monthlyUsd } }) }, url);
+  const usage = async () => (await request("/api/usage", {}, url)) as { budget: { exceeded: boolean; spentUsd: number }; total: { turns: number } };
+  await cap(1);
+  for (const text of ["Build the landing page", "Make the title bold", "And the subtitle"]) await f.send(text);
+  expect(await usage()).toMatchObject({ budget: { exceeded: false, spentUsd: 0.03 }, total: { turns: 3 } });
+  const cursor = f.task().resumeCursors.claude;
+  await cap(0.03);
+  expect(await usage()).toMatchObject({ budget: { exceeded: true, spentUsd: 0.03 } });
+  console.info(JSON.stringify(f.session.info));
+  expect(Boolean(f.compactDump())).toBe(false);
+
+  await expect.poll(() => {
+    if (f.compactDump()) return "Claude started a fork";
+    return readFileSync(logPath, "utf8").split("\n")
+      .find((line) => line.startsWith(`warm summary ${f.thread}: failed:`));
+  }, { timeout: 25_000 }).toContain("this workspace has reached its monthly spend limit");
+  expect(Boolean(f.compactDump())).toBe(false);
+  expect(f.task().resumeCursors.claude).toBe(cursor);
+  expect(await usage()).toMatchObject({ budget: { exceeded: true, spentUsd: 0.03 }, total: { turns: 3 } });
+}), 120_000);
+
 it("a message sent while the summary it needs is being written waits for it rather than starting a second one", () => fixture({}, async (f) => {
   for (const text of ["MSG-1 build the landing page", "MSG-2 make the title bold", "MSG-3 and the subtitle"]) await f.send(text);
   await sleep(1_000);

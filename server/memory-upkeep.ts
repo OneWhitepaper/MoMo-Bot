@@ -11,6 +11,7 @@ import { mergeTopicText } from "./memory-topics.ts";
 import { isForgotten } from "./profile-learned.ts";
 import { applyMoves, MAX_MOVES, organizeCandidates, organizePrompt, parseMoves } from "./memory-organize.ts";
 import { recordMemoryChange } from "./memory-journal.ts";
+import { serverLine } from "./server-lines.ts";
 import { applyTidy, contradictionCandidates, contradictionPrompt, parseContradictions, planChanges, planTidy, type Contradiction } from "./memory-tidy.ts";
 import { appendMemoryArchive, ARCHIVE_TOPIC, ensureWorkspace, listMemoryTopics, memoryDate, memoryEntry, memoryTopicIndex, readMemoryText, updateMemory, workspaceDir, writeMemoryFile, writeMemoryTopic } from "./workspace.ts";
 
@@ -65,6 +66,7 @@ export interface UpkeepDeps {
   tidyHour: () => number;
   writing?: <T>(botId: string, write: () => T) => T;
   now?: () => Date;
+  language?: () => string | undefined;
   log?: (line: string) => void;
 }
 
@@ -214,8 +216,11 @@ function readRaw(botId: string, relative: string): string | null {
   }
 }
 
-async function askModel(engine: UpkeepEngine, prompt: string, timeoutMs = MODEL_TIMEOUT_MS): Promise<string | null> {
-  if (!engine.generateText) return null;
+type ModelFailure = "spend_cap" | "timeout" | "unavailable";
+type ModelAnswer = { ok: true; text: string } | { ok: false; cause: ModelFailure };
+
+async function askModel(engine: UpkeepEngine, prompt: string, timeoutMs = MODEL_TIMEOUT_MS): Promise<ModelAnswer> {
+  if (!engine.generateText) return { ok: false, cause: "unavailable" };
   const expiry = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
@@ -228,9 +233,10 @@ async function askModel(engine: UpkeepEngine, prompt: string, timeoutMs = MODEL_
   });
   try {
     const answer = await Promise.race([engine.generateText(prompt, { signal: expiry.signal, timeoutMs }), expired]);
-    return typeof answer === "string" ? answer : null;
-  } catch {
-    return null;
+    return typeof answer === "string" ? { ok: true, text: answer } : { ok: false, cause: "unavailable" };
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "spend_cap") return { ok: false, cause: "spend_cap" };
+    return { ok: false, cause: expiry.signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? "timeout" : "unavailable" };
   } finally {
     clearTimeout(timer);
   }
@@ -445,8 +451,8 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       topics: memoryTopicIndex(id),
     }));
     if (started !== generation) return { ...off, note: "upkeep stopped" };
-    if (answer === null) {
-      const report = { at, added: 0, topics: 0, aboutMe: 0, note: "The capture call did not answer in time." };
+    if (!answer.ok) {
+      const report = { at, added: 0, topics: 0, aboutMe: 0, note: modelFailureNote(answer.cause) };
       record(id, { lastCapture: report });
       return report;
     }
@@ -458,7 +464,7 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     if (!upkeepEnabled(deps.bot(id))) return off;
     const still = conversations.map((conversation) => allowed(conversation.threadId));
     if (!still.some(Boolean)) return refused;
-    const filed = attribute(parseCandidates(answer, today, captureItemLimit(conversations.length)), conversations, still).flatMap((item) => {
+    const filed = attribute(parseCandidates(answer.text, today, captureItemLimit(conversations.length)), conversations, still).flatMap((item) => {
       const turns = conversations[item.at]!.turns;
       if (isForgotten(item.candidate.text) || !statedInConversation(item.candidate, turns, false)) return [];
       return [{ ...item, aboutMe: item.aboutMe && statedInConversation(item.candidate, turns, true) }];
@@ -477,8 +483,9 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     });
     const learned = filed.filter((item) => item.aboutMe).map((item) => item.candidate.text);
     const aboutMe = learned.length ? deps.addToAboutMe({ botId: id, botName: bot.name }, learned) : 0;
-    const organized = await organize(id);
-    const report: CaptureReport = { at, added, topics, aboutMe, organized };
+    const organization = await organize(id);
+    const report: CaptureReport = { at, added, topics, aboutMe, organized: organization.organized,
+      ...(organization.failure ? { note: modelFailureNote(organization.failure) } : {}) };
     if (cancelled(started)) return report;
     record(id, { lastCapture: report });
     if (added || topics || aboutMe) log(`memory upkeep: noticed ${added} fact(s) for MEMORY.md, ${topics} for topic files and ${aboutMe} for About me — ${bot.name} (${id}) from ${conversations.map((conversation) => conversation.threadId).join(", ")}`);
@@ -551,27 +558,33 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     },
   });
 
-  async function organize(botId: string): Promise<number> {
+  function modelFailureNote(cause: ModelFailure): string {
+    const keys = { spend_cap: "server.memory.upkeepSpendCap", timeout: "server.memory.upkeepTimeout", unavailable: "server.memory.upkeepUnavailable" } as const;
+    return serverLine(deps.language?.(), keys[cause]);
+  }
+
+  async function organize(botId: string): Promise<{ organized: number; failure?: ModelFailure }> {
     const started = generation;
     const engine = deps.engine(botId);
-    if (!engine?.generateText) return 0;
+    if (!engine?.generateText) return { organized: 0 };
     const today = memoryDate(now());
     const core = new Set(loaded().bots[botId]?.core ?? []);
     const first = readRaw(botId, "MEMORY.md") ?? "";
     const candidates = organizeCandidates(first, today, core);
-    if (!candidates.length) return 0;
+    if (!candidates.length) return { organized: 0 };
     const answer = await askModel(engine, organizePrompt(candidates, memoryTopicIndex(botId), today));
-    if (answer === null || cancelled(started) || !upkeepEnabled(deps.bot(botId))) return 0;
+    if (cancelled(started) || !upkeepEnabled(deps.bot(botId))) return { organized: 0 };
+    if (!answer.ok) return { organized: 0, failure: answer.cause };
     const before = readRaw(botId, "MEMORY.md") ?? "";
-    if (before !== first) return 0;
-    const proposed = parseMoves(answer, candidates);
-    if (proposed === null) return 0;
+    if (before !== first) return { organized: 0 };
+    const proposed = parseMoves(answer.text, candidates);
+    if (proposed === null) return { organized: 0 };
     const moved = new Set(proposed.map((move) => move.entry.line));
     const moves = proposed.slice(0, MAX_MOVES);
     const judgedCore = candidates.filter((entry) => !moved.has(entry.line)).map((entry) => factIdentity(entry.body));
     record(botId, { core: [...new Set([...(loaded().bots[botId]?.core ?? []), ...judgedCore])].slice(-MAX_CORE) });
-    if (!moves.length) return 0;
-    return writing(botId, () => {
+    if (!moves.length) return { organized: 0 };
+    const organized = writing(botId, () => {
       const { byTopic } = applyMoves(before, moves);
       const sourceLines = before.split("\n");
       const written = new Set<number>();
@@ -621,6 +634,7 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       log(`memory upkeep: moved ${count} entr${count === 1 ? "y" : "ies"} from MEMORY.md into topic files for ${deps.bot(botId)?.name ?? botId}`);
       return count;
     });
+    return { organized };
   }
 
   function appendArchive(botId: string, archived: readonly string[]): void {
@@ -637,7 +651,9 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     const stopped: TidyReport = { at, expired: 0, duplicates: 0, superseded: 0, deferred: 0, contradictionsChecked: false, note: "Memory upkeep is off or paused; no further changes were made." };
     if (cancelled(started) || !upkeepEnabled(bot)) return stopped;
     ensureWorkspace(botId);
-    const organized = await organize(botId);
+    const organization = await organize(botId);
+    const organized = organization.organized;
+    const modelNotes = new Set<string>(organization.failure ? [modelFailureNote(organization.failure)] : []);
     if (cancelled(started) || !upkeepEnabled(deps.bot(botId))) return stopped;
     const first = readRaw(botId, "MEMORY.md") ?? "";
     const engine = deps.engine(botId);
@@ -649,9 +665,9 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     else if (candidates.length < MIN_ENTRIES_FOR_CONTRADICTIONS) note = `Contradictions are checked from ${MIN_ENTRIES_FOR_CONTRADICTIONS} notes on.`;
     else {
       const answer = await askModel(engine, contradictionPrompt(candidates));
-      if (answer === null) note = "The contradiction check did not answer in time.";
+      if (!answer.ok) modelNotes.add(modelFailureNote(answer.cause));
       else {
-        contradictions = parseContradictions(answer, candidates.length);
+        contradictions = parseContradictions(answer.text, candidates.length);
         contradictionsChecked = true;
       }
     }
@@ -700,11 +716,14 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
             topicsDeferred++;
             continue;
           }
-          if (answer !== null) {
-            topicContradictions = parseContradictions(answer, topicCandidates.length);
+          if (answer.ok) {
+            topicContradictions = parseContradictions(answer.text, topicCandidates.length);
             contradictionsChecked = true;
             if (note?.startsWith("Contradictions are checked from")) note = undefined;
-          } else topicsDeferred++;
+          } else {
+            topicsDeferred++;
+            modelNotes.add(modelFailureNote(answer.cause));
+          }
         }
       }
       const topicPlan = planTidy(topicBefore, today, topicContradictions, 1);
@@ -720,7 +739,8 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       topicExpired += topicPlan.expired.length;
       topicDuplicates += topicPlan.duplicates.length;
     }
-    if (topicsDeferred) note = [note, `${topicsDeferred} topic checks deferred because of the budget, a timeout or concurrent edits.`].filter(Boolean).join(" ");
+    if (topicsDeferred) modelNotes.add(serverLine(deps.language?.(), "server.memory.upkeepTopicsDeferred", { count: topicsDeferred }));
+    note = [...modelNotes, note].filter(Boolean).join(" ") || undefined;
     const report: TidyReport = {
       at,
       expired: plan.expired.length + topicExpired,
@@ -776,12 +796,12 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     const notebook = contradictionCandidates(first, today);
     const answer = await askModel(engine, dreamPrompt({ botName: bot.name, today, conversations, notebook, topics: memoryTopicIndex(botId) }), DREAM_TIMEOUT_MS);
     if (cancelled(started) || !upkeepEnabled(deps.bot(botId))) return report("Memory upkeep was stopped, switched off or paused during the dream; no changes were made.", conversations.length);
-    if (answer === null) {
-      const late = report("The dream did not answer in time.", conversations.length);
+    if (!answer.ok) {
+      const late = report(modelFailureNote(answer.cause), conversations.length);
       record(botId, { lastDream: late });
       return late;
     }
-    const dreamt = parseDream(answer, conversations.length, notebook.length);
+    const dreamt = parseDream(answer.text, conversations.length, notebook.length);
     dreamt.learned = dreamt.learned.filter((item) => checkDreamFacts(item.text, item.from, item.evidence, conversations) && !isForgotten(item.text));
     dreamt.outdated = dreamt.outdated.filter((item) => checkDreamFacts(item.now, item.from, item.evidence, conversations) && !isForgotten(item.now));
     const source = `dream across ${conversations.length} chats`;

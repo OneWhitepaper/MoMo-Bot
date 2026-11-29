@@ -4,6 +4,7 @@ import { appendFileSync, closeSync, existsSync, fsyncSync, lstatSync, mkdirSync,
 import { posix } from "node:path";
 import { writeFileAtomic } from "./atomic.ts";
 import { unstableInstallWarning } from "./service-unit.ts";
+import { inspectFleetStore } from "./fleet-store.ts";
 import {
   applySignIn,
   assertManagedWorkspace,
@@ -21,7 +22,6 @@ import {
   parseRegistry,
   resumePlan,
   suspendPlan,
-  upgradePlan,
   workspaceDataDir,
   workspaceHome,
   type FleetLayout,
@@ -247,7 +247,7 @@ export function defaultFleetDeps(): FleetDeps {
 
 const HEALTH_TIMEOUT_MS = 60_000;
 
-/** Stops at the first failed step, showing only the tool's last lines, never a secret from the plan. */
+/** Child output may contain credentials and must not cross the operator log boundary. */
 export async function executePlan(steps: FleetStep[], deps: FleetDeps, io: FleetIo): Promise<number> {
   for (const step of steps) {
     switch (step.kind) {
@@ -265,11 +265,11 @@ export async function executePlan(steps: FleetStep[], deps: FleetDeps, io: Fleet
         break;
       case "run": {
         const result = await deps.run(step.argv);
-        if (result.code !== 0) return failed(io, `${step.why} (${step.argv[0]} exited ${result.code ?? "without a code"})`, result.output);
+        if (result.code !== 0) return failed(io, `${step.why} (${step.argv[0]} exited ${result.code ?? "without a code"})`);
         break;
       }
       case "health":
-        if (!(await deps.health(step.url, HEALTH_TIMEOUT_MS))) return failed(io, step.why, `${step.url} did not answer within ${HEALTH_TIMEOUT_MS / 1000}s; check journalctl -u openmausbot@<slug>`);
+        if (!(await deps.health(step.url, HEALTH_TIMEOUT_MS))) return failed(io, `${step.why}: ${step.url} did not answer within ${HEALTH_TIMEOUT_MS / 1000}s; check journalctl -u openmausbot@<slug>`);
         break;
       case "note":
         io.log(step.text);
@@ -279,15 +279,22 @@ export async function executePlan(steps: FleetStep[], deps: FleetDeps, io: Fleet
   return 0;
 }
 
-function failed(io: FleetIo, what: string, output: string): number {
+function failed(io: FleetIo, what: string): number {
   io.error(`fleet: could not ${what}`);
-  const tail = output.trim().split("\n").slice(-6).join("\n");
-  if (tail) io.error(tail);
   return 1;
 }
 
+export function assertLegacyFleetLayout(layout: FleetLayout, deps: FleetDeps): string | null {
+  const markers = [posix.join(layout.homesDir, ".fleet"), posix.join(layout.etcDir, "fleet-install.json"), posix.join(layout.etcDir, "fleet-parent.json"),
+    posix.join(posix.dirname(layout.homesDir), ".momo-fleet-install.lock"), posix.join(posix.dirname(layout.homesDir), ".momo-fleet-install.json")];
+  if (markers.some(path => deps.pathExists(path))) throw new Error("Fleet v2 registry or layouts cannot be managed by the original Fleet agent; existing data is unchanged");
+  const raw = deps.readText(layout.registryFile);
+  if (raw !== null) parseRegistry(raw);
+  return raw;
+}
+
 export function loadRegistry(layout: FleetLayout, deps: FleetDeps): FleetRegistry {
-  const text = deps.readText(layout.registryFile);
+  const text = assertLegacyFleetLayout(layout, deps);
   if (text === null) throw new Error(`no fleet on this server yet: run \`openmausbot fleet init --domain your.domain\` first`);
   return parseRegistry(text);
 }
@@ -295,6 +302,7 @@ export function loadRegistry(layout: FleetLayout, deps: FleetDeps): FleetRegistr
 /** Throws on anything invalid before a single step runs. */
 export function planFleetAction(input: FleetInput, deps: FleetDeps): FleetStep[] {
   const layout = fleetLayout(input.root ?? "/");
+  assertLegacyFleetLayout(layout, deps);
   switch (input.action) {
     case "init": {
       if (!input.domain) throw new Error("fleet init needs --domain, the domain whose subdomains the workspaces live at");
@@ -326,7 +334,10 @@ export function planFleetAction(input: FleetInput, deps: FleetDeps): FleetStep[]
       }
       const brandJson = input.brandJson ?? (input.brandFile ? deps.readText(input.brandFile) : undefined);
       if (input.brandFile && brandJson === null) throw new Error(`${input.brandFile} not found`);
-      if (brandJson) JSON.parse(brandJson);
+      if (brandJson) {
+        try { JSON.parse(brandJson); }
+        catch { throw new Error("brand must be valid JSON"); }
+      }
       const anthropicKey = input.anthropicKey?.trim() || (input.anthropicKeyFile ? deps.readText(input.anthropicKeyFile)?.trim() : undefined);
       if (input.anthropicKeyFile && !anthropicKey) throw new Error(`${input.anthropicKeyFile} is missing or empty`);
       return createPlan({
@@ -394,7 +405,7 @@ export function planFleetAction(input: FleetInput, deps: FleetDeps): FleetStep[]
       return deletePlan({ registry, slug: input.slug, keepData: input.keepData, layout }).steps;
     }
     case "upgrade":
-      return upgradePlan({ registry: loadRegistry(layout, deps) });
+      throw new Error("fleet upgrade requires a verified fixed MoMo release; upstream package upgrades are unavailable");
     case "list":
       return [];
   }
@@ -414,11 +425,24 @@ export function markProvisioningFailed(input: FleetInput, deps: FleetDeps): void
 function printPlan(steps: FleetStep[], io: FleetIo, reason: string): number {
   io.log(`${reason}; inspect this plan, then rerun the fleet command as root without --dry-run (with --yes where required):`);
   io.log("");
-  for (const line of describeSteps(steps)) io.log(line);
+  const visible: FleetStep[] = steps.map(step => step.kind === "write" && step.path.endsWith(".env")
+    ? { kind: "note", text: `Write ${step.path} mode ${step.mode.toString(8)} (private environment omitted)` }
+    : step);
+  for (const line of describeSteps(visible)) io.log(line);
   return 0;
 }
 
-export async function runFleetCommand(input: FleetInput, io: FleetIo, deps: FleetDeps = defaultFleetDeps()): Promise<number> {
+export async function runFleetCommand(input: FleetInput | { action: "inspect-store" }, io: FleetIo, suppliedDeps?: FleetDeps): Promise<number> {
+  if (input.action === "inspect-store") {
+    if (Reflect.ownKeys(input).length !== 1) {
+      io.error("fleet: inspect-store takes no options");
+      return 2;
+    }
+    const result = inspectFleetStore();
+    io.log(JSON.stringify(result));
+    return result.status === "unavailable" ? 2 : 0;
+  }
+  const deps = suppliedDeps ?? defaultFleetDeps();
   const layout = fleetLayout(input.root ?? "/");
   const asRoot = deps.isRoot() && !input.dryRun;
   try {

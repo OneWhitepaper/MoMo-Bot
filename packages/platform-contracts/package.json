@@ -1,0 +1,10 @@
+{
+  "name": "@momo/platform-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./runtime-settings": "./src/runtime-settings.ts", "./workspace-usage": "./src/workspace-usage.ts" },
+  "types": "./src/index.ts",
+  "scripts": { "test": "node --experimental-strip-types --test test/*.test.ts" },
+  "dependencies": { "zod": "4.6.7" }
+}

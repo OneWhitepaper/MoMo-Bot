@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markProvisioningFailed, runFleetCommand, type FleetDeps, type FleetInput } from "./fleet-cli.ts";
 import { emptyRegistry, fenceRules, MANAGED_OPENROUTER, type FleetWorkspace } from "./fleet.ts";
 
@@ -37,7 +37,13 @@ const base: FleetInput = {
   action: "list", admins: [], members: [], dryRun: false, yes: false, keepData: false,
   node: "/usr/bin/node", script: "/usr/lib/node_modules/openmausbot/cli.js", root: "/",
 };
+
+const store = vi.hoisted(() => ({ inspectFleetStore: vi.fn() }));
+vi.mock("./fleet-store.ts", () => store);
+beforeEach(() => { store.inspectFleetStore.mockReset(); });
+
 const registryFile = "/etc/openmausbot/fleet.json";
+const output = () => ({ log: vi.fn<(line: string) => void>(), error: vi.fn<(line: string) => void>() });
 const withRegistry = (workspaces = {}) => ({ [registryFile]: JSON.stringify({ ...emptyRegistry("agentada.cc"), workspaces }) });
 
 describe("openmausbot fleet", () => {
@@ -81,10 +87,11 @@ describe("openmausbot fleet", () => {
 
     const rooted = machine({ root: true, files: withRegistry() });
     const dry = io();
-    expect(await runFleetCommand({ ...base, action: "create", slug: "acme", admins: ["ada@example.test"], dryRun: true }, dry.io, rooted.deps)).toBe(0);
+    expect(await runFleetCommand({ ...base, action: "create", slug: "acme", admins: ["ada@example.test"], licenseKey: "fixture-private-license", dryRun: true }, dry.io, rooted.deps)).toBe(0);
     expect(dry.out[0]).toBe("dry run; inspect this plan, then rerun the fleet command as root without --dry-run (with --yes where required):");
     expect(dry.out.join("\n")).toContain("useradd --system --create-home --home-dir /var/lib/openmausbot/acme");
     expect(rooted.calls).toEqual([]);
+    expect(dry.out.join("\n")).not.toContain("fixture-private-license");
   });
 
   it("refuses an npx cache as the unit's script and asks for the domain", async () => {
@@ -95,6 +102,15 @@ describe("openmausbot fleet", () => {
     const missing = io();
     expect(await runFleetCommand({ ...base, action: "init" }, missing.io, deps)).toBe(2);
     expect(missing.err[0]).toContain("--domain");
+  });
+
+  it("rejects malformed brand JSON without repeating its contents", async () => {
+    const { deps, calls } = machine({ root: true, files: withRegistry() });
+    const log = io();
+    expect(await runFleetCommand({ ...base, action: "create", slug: "acme", admins: ["ada@example.test"], brandJson: '{"private":"brand-fixture-secret",' }, log.io, deps)).toBe(2);
+    expect(log.err.join("\n")).not.toContain("brand-fixture-secret");
+    expect(log.err.join("\n")).toContain("brand must be valid JSON");
+    expect(calls).toEqual([]);
   });
 
   it("creates a workspace as root in order, and stops at the first failed step without repeating secrets", async () => {
@@ -123,7 +139,7 @@ describe("openmausbot fleet", () => {
     const failed = io();
     expect(await runFleetCommand({ ...base, action: "create", slug: "beta", admins: ["b@example.test"] }, failed.io, broken.deps)).toBe(1);
     expect(failed.err[0]).toContain("could not start the workspace now and at boot");
-    expect(failed.err.join("\n")).toContain("boom");
+    expect(failed.err.join("\n")).not.toMatch(/boom|secret-token/);
     expect(broken.calls.some((call) => call.startsWith("health"))).toBe(false);
     expect(JSON.parse(broken.files.get(registryFile)!).workspaces.beta).toMatchObject({ status: "error", accountCreated: true });
   });
@@ -145,6 +161,12 @@ describe("openmausbot fleet", () => {
     expect(await runFleetCommand({ ...base, action: "delete", slug: "acme", yes: true, keepData: true }, confirmed.io, ready.deps)).toBe(0);
     expect(ready.calls.some((call) => call.startsWith("run userdel"))).toBe(false);
     expect(JSON.parse(ready.files.get(registryFile)!).workspaces.acme).toMatchObject({ status: "retained" });
+    const retainedCalls = [...ready.calls];
+    expect(await runFleetCommand({ ...base, action: "delete", slug: "acme" }, io().io, ready.deps)).toBe(2);
+    expect(ready.calls).toEqual(retainedCalls);
+    expect(await runFleetCommand({ ...base, action: "delete", slug: "acme", yes: true }, io().io, ready.deps)).toBe(0);
+    expect(ready.calls).toContain("run userdel --remove omb-acme");
+    expect(JSON.parse(ready.files.get(registryFile)!).workspaces.acme).toBeUndefined();
   });
 
   it("edits a workspace's sign-in list in place, owned by the workspace, and lists what runs", async () => {
@@ -209,5 +231,71 @@ describe("openmausbot fleet", () => {
     expect(await runFleetCommand({ ...base, action: "create", slug: "acme", admins: ["a@example.test"] }, duplicate.io, ready.deps)).toBe(2);
     expect(duplicate.err.join("\n")).toContain('workspace "acme" already exists');
     expect(ready.calls).toEqual([]);
+  });
+});
+
+describe("fleet inspect-store observation", () => {
+  it.each(["uninitialized", "legacy", "pending", "closed", "unresolved", "blocked"] as const)("prints bounded %s content without a readiness or execution claim", async (content) => {
+    const result = { status: "observed", bootstrap: "committed", content } as const;
+    store.inspectFleetStore.mockReturnValue(result);
+    const io = output();
+    const touched = vi.fn(() => { throw new Error("fixture-private-dependency"); });
+    const deps = new Proxy({} as FleetDeps, { get: touched });
+    expect(await runFleetCommand({ action: "inspect-store" }, io, deps)).toBe(0);
+    expect(store.inspectFleetStore.mock.calls).toEqual([[]]);
+    expect(io.log.mock.calls).toEqual([[JSON.stringify(result)]]);
+    expect(io.error).not.toHaveBeenCalled();
+    expect(touched).not.toHaveBeenCalled();
+  });
+
+  it("prints the bounded unavailable result and returns failure", async () => {
+    const result = { status: "unavailable", reason: "unsupported_platform" };
+    store.inspectFleetStore.mockReturnValue(result);
+    const io = output();
+    expect(await runFleetCommand({ action: "inspect-store" }, io)).toBe(2);
+    expect(store.inspectFleetStore.mock.calls).toEqual([[]]);
+    expect(io.log.mock.calls).toEqual([[JSON.stringify(result)]]);
+    expect(io.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["root", "backend", "inspect", "licenseKey", "dryRun", Symbol("fixture")])("rejects an extra %s property without inspecting its value or the store", async (name) => {
+    const value = vi.fn(() => { throw new Error("fixture-private-value"); });
+    const input = Object.defineProperty({ action: "inspect-store" as const }, name, { get: value });
+    const io = output();
+    expect(await runFleetCommand(input, io)).toBe(2);
+    expect(io.error.mock.calls).toEqual([["fleet: inspect-store takes no options"]]);
+    expect(io.log).not.toHaveBeenCalled();
+    expect(value).not.toHaveBeenCalled();
+    expect(store.inspectFleetStore).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("Fleet legacy execution boundaries", () => {
+  it.each(["init", "create", "list", "users", "providers", "suspend", "resume", "delete"] as const)("refuses %s on a v2 registry without mutation", async (action) => {
+    const raw = JSON.stringify({ version: 2, private: "fixture-retained-v2" });
+    const m = machine({ root: true, files: { [registryFile]: raw } });
+    const result = io();
+    expect(await runFleetCommand({ ...base, action, slug: "acme", domain: "example.test", admins: ["owner@example.test"], userAction: "add", email: "member@example.test", yes: true }, result.io, m.deps)).toBe(2);
+    expect(result.err.join("\n")).toContain("v2");
+    expect(m.calls).toEqual([]);
+    expect(m.files.get(registryFile)).toBe(raw);
+  });
+
+  it.each(["/var/lib/openmausbot/.fleet", "/etc/openmausbot/fleet-install.json", "/etc/openmausbot/fleet-parent.json", "/var/lib/.momo-fleet-install.lock", "/var/lib/.momo-fleet-install.json"])("refuses occupied v2 layout %s even without its registry", async (path) => {
+    const m = machine({ root: true, files: { [path]: "fixture-retained-v2" } });
+    const result = io();
+    expect(await runFleetCommand({ ...base, action: "init", domain: "example.test", yes: true }, result.io, m.deps)).toBe(2);
+    expect(result.err.join("\n")).toContain("v2");
+    expect(m.calls).toEqual([]);
+    expect([...m.files]).toEqual([[path, "fixture-retained-v2"]]);
+  });
+
+  it("refuses upgrade before executing any upstream package installer", async () => {
+    const m = machine({ root: true, files: withRegistry() });
+    const result = io();
+    expect(await runFleetCommand({ ...base, action: "upgrade" }, result.io, m.deps)).toBe(2);
+    expect(result.err.join("\n")).toContain("fixed MoMo release");
+    expect(m.calls).toEqual([]);
   });
 });

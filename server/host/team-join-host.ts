@@ -15,5 +15,6 @@ export function teamOnboarding<T extends { hintsSeen: string[] }>(onboarding: T,
 /** `/api/auth/session`'s `teamSignIn` for a team session: the person's team page on MausBot Cloud. An address, nothing that
  * signs anyone in; the app keeps it so a page whose session ended can offer the way back. */
 export function teamSignInFor(cloudHome: CloudHomeConfig | null, session: Pick<SessionRecord, "membershipAuthority">): { teamSignIn: string } | Record<string, never> {
+  if (cloudHome?.enrollment) return cloudHome.enrollment.consoleOrigin && session.membershipAuthority === "team" ? { teamSignIn: `${cloudHome.enrollment.consoleOrigin}/cloud-homes` } : {};
   return cloudHome?.team && session.membershipAuthority === "team" ? { teamSignIn: `${cloudHome.adminOrigin}/cloud/team/${encodeURIComponent(cloudHome.team.id)}` } : {};
 }

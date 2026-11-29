@@ -1,3 +1,4 @@
+import type { NotificationTarget } from "@/lib/notify";
 import { notificationTrayPinned } from "@/lib/notification-preferences";
 import type { Action, AppState } from "./store";
 import { openOwnTeamChat, teamChats } from "./team-chats";
@@ -134,6 +135,11 @@ export function openThread(
   if (group || owner) return true;
   dispatch({ type: "notice", notice: { kind: "thread-gone", botName: named?.name ?? null } });
   return false;
+}
+
+export function openNotification(dispatch: (action: Action) => void, target: NotificationTarget, state: ThreadOpeningState, threadsShown: boolean): void {
+  if ("settings" in target) dispatch({ type: "toggleAppSettings", open: true, section: target.settings });
+  else openThread(dispatch, target, state, threadsShown);
 }
 
 type NotificationTray = Pick<AppState, "notificationsOpen" | "notificationsPinned">;

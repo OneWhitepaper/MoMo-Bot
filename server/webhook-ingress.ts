@@ -7,7 +7,7 @@ import type { WebhookManager } from "./webhooks.ts";
 import { IDLE_HTTP_SERVER } from "./due-timer.ts";
 
 export const MAX_WEBHOOK_BODY_BYTES = 256 * 1024;
-const statusErrorSchema = z.object({ status: z.number().int().optional() });
+const statusErrorSchema = z.object({ status: z.number().int().optional(), code: z.literal("spend_cap").optional().catch(undefined) });
 const serverAddressSchema = z.object({ port: z.number().int().min(1).max(65_535) });
 
 export interface WebhookIngress {
@@ -150,7 +150,8 @@ export function createWebhookIngressHandler(manager: WebhookManager, claimReques
           deliveryId: deliveryId(req),
         });
       }
-      return json(res, status, { error: message });
+      const code = parsedError.success ? parsedError.data.code : undefined;
+      return json(res, status, { error: message, ...(code ? { code } : {}) });
     } finally {
       release?.();
     }
