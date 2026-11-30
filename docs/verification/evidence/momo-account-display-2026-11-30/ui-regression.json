@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-30",
+  "scope": "Personal MoMo username in existing settings account navigation",
+  "sourceFiles": [
+    {
+      "path": "src/components/settings/account-summary.ts",
+      "sha256": "04714f4d5c321c391b4154efeacbde23cf3cd9c0ee3cde9ed8927c24c9ca8864"
+    },
+    {
+      "path": "src/components/settings/momo-account-summary.dom.test.ts",
+      "sha256": "7aafb7396891fb8e776db5ab6cc6913c04548a90e46ab428a7d0344303fa4d5a"
+    }
+  ],
+  "verification": {
+    "red": {
+      "command": "pnpm exec vitest run src/components/settings/momo-account-summary.dom.test.ts",
+      "failed": 1,
+      "actual": "real@example.test",
+      "expected": "Real"
+    },
+    "green": {
+      "command": "pnpm exec vitest run src/components/settings/momo-account-summary.dom.test.ts src/components/MomoAccountSettings.dom.test.ts",
+      "passed": 13,
+      "failed": 0
+    },
+    "typecheck": {
+      "command": "pnpm exec tsc -b",
+      "passed": true
+    },
+    "lint": {
+      "command": "pnpm exec oxlint --deny-warnings src/components/settings/account-summary.ts src/components/settings/momo-account-summary.dom.test.ts",
+      "passed": true
+    },
+    "diffCheck": true
+  },
+  "behavior": [
+    "Personal navigation uses authoritative account user.name",
+    "Whitespace name falls back to the preserved email",
+    "Pushed name changes update navigation",
+    "Sign-out removes the identity label",
+    "Existing account card retains email as supporting text"
+  ],
+  "scopeLimits": [
+    "No layout changes",
+    "No local profile or real account mutation",
+    "No package build or deployment"
+  ]
+}

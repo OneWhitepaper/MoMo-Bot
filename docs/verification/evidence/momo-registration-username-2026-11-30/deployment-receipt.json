@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "release": "/opt/momo/releases/account-username-20261130-717185a7",
+  "backup": "/var/backups/momo/account-username-20261130-717185a7",
+  "gatewaySha256": "717185a7aeb6c38976becb4dbbfa7bd1f67c37ab6fabdb426c1386603e2b76fb",
+  "platformSha256": "77748a75dc70a50071e38237a733eff167ba89b2210c05b590333b358368ab8e",
+  "runtimePidUnchanged": "17242",
+  "time": "2026-11-30 20:45:28 +0800",
+  "checks": "read-only; no real user registration, login or model test"
+}

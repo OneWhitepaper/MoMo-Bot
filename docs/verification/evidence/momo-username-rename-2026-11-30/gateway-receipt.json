@@ -1,0 +1,95 @@
+{
+  "passed": true,
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "scope": "Gateway managed username repair",
+  "source": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/source",
+  "protocol": {
+    "method": "PUT",
+    "path": "/internal/momo/v1/accounts/{account}/identity",
+    "scope": "identity:write",
+    "body": [
+      "operation_id",
+      "username",
+      "purpose=rename"
+    ],
+    "response": [
+      "external_account_id",
+      "wallet_id",
+      "email",
+      "username"
+    ],
+    "registerAndResetHmacUnchanged": true
+  },
+  "files": {
+    "controller/momo_identity.go": "90d1bbdd8d5bf56968e3bd0828944d3dc085de96ba7a88c5cfc0b9fd582946a3",
+    "model/momo_identity.go": "605b068ff85f5d123be9d206b500e5eab2e3e99a193b421e3decab2c587ed4e1",
+    "router/momo_identity_test.go": "014981f3113f9e8b02c7011b2ea90bb4ede4ce2334606d4058663434f849cbcf",
+    "README.md": "9a4cd2148a05b360f5b520eebc9aef34d25efc20f332c76c70baf3bd9158d92e",
+    "integration.json": "b3242b4d53a87eedd72a639eae8c5bee61803983d42c6c086b837c30572fa4e5"
+  },
+  "artifacts": {
+    "new-api": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/new-api",
+      "sha256": "1db25dc9b07fc6d5a71e0c859c152d242552aa589243f604b96e6efa8740d85f"
+    },
+    "new-api-linux-amd64": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/new-api-linux-amd64",
+      "sha256": "0523e98bc0f8d0af902fc81439d5f7fe55cb4e89285e470e1699d0a8da82a60b"
+    }
+  },
+  "validation": {
+    "command": "go test ./router -run '^TestMoMoManagedIdentity$' -count=1",
+    "sqlite": {
+      "exitCode": 0,
+      "log": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/gateway-test.log"
+    },
+    "mysql": {
+      "id": "ff7655eac2243dac77074a8d860081cefc9993d79429520122aa7959a6ead013",
+      "name": "momo-username-rename-mysql-0a3ed2f1",
+      "version": "8.4.13",
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "postgres": {
+      "id": "6675c6abd3c3581ed7b2c9387695ff72f63ff640e422d8e2b40942050192868a",
+      "name": "momo-username-rename-postgres-9e082ba6",
+      "version": "18.6",
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "red": {
+      "exitCode": 1,
+      "expected": 200,
+      "actual": 400,
+      "code": "invalid_request",
+      "log": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/gateway-red.log",
+      "basis": "New rename assertion with prior accepted controller/model"
+    },
+    "builds": {
+      "darwinArm64": {
+        "cgo": true,
+        "exitCode": 0
+      },
+      "linuxAmd64": {
+        "cgo": false,
+        "exitCode": 0
+      }
+    },
+    "diffCheck": true
+  },
+  "invariants": [
+    "Only username and display_name change in one transaction",
+    "Native user ID, email, password hash, quota, used quota, group, authentication version, active session and existing model token unchanged",
+    "Server validates 3-20 ASCII name and case-insensitive username/email aliases",
+    "Same operation exact replay returns same identity; changed payload rejected",
+    "Admin, disabled, MFA and passkey users retain existing rejection"
+  ],
+  "limitations": [
+    "Gateway assumes authenticated platform has verified current password and current owner binding before invoking private rename",
+    "No production service, real account or real model touched",
+    "No independent concurrency execution added; existing transaction/normalized-name lock mechanisms reused",
+    "ASVS compliance is not asserted"
+  ],
+  "recordedAt": "2026-11-30T21:30:58.853519+08:00"
+}

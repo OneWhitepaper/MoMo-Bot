@@ -16,10 +16,12 @@ const connected: MomoAccountState = { status: "signed-in", email: "real@example.
     quota: { remaining: "9007199254740993", remainingSource: "native_cache", used: "0", usedSource: "persisted", quotaPerUnit: "500000" } },
   models: ["fixture-model"], modelsReady: true };
 const bridge: MomoAccountBridge = {
+  signIn: vi.fn(async () => connected), register: vi.fn(async () => connected), resetPassword: vi.fn(async () => signedOut), sendPasswordCode: vi.fn(async email => ({ ...signedOut, email })),
   state: vi.fn(async () => current),
   onState: vi.fn(callback => { changed = callback; return () => { changed = null; }; }),
   sendCode: vi.fn(async email => ({ status: "email-sent" as const, email, models: [], modelsReady: false })),
   verify: vi.fn(async () => connected), cancel: vi.fn(async () => signedOut),
+  renameUsername: vi.fn(async username => ({ ...connected, user: { ...connected.user!, name: username } })),
   refresh: vi.fn(async () => current), signOut: vi.fn(async () => signedOut),
 };
 const click = async (name: string) => {
@@ -47,6 +49,7 @@ afterEach(async () => { await act(async () => root?.unmount()); root = null; hos
 
 it("shows the trusted account, exact personal wallet balance and acknowledged model availability", async () => {
   current = connected; await mount();
+  expect(host.textContent).toContain("Real");
   expect(host.textContent).toContain("real@example.test");
   expect(host.textContent).toContain("18014398509.481986");
   expect(host.textContent).toContain("fixture-model");
@@ -60,6 +63,77 @@ it("shows the trusted account, exact personal wallet balance and acknowledged mo
   await click("Sign out"); expect(bridge.signOut).toHaveBeenCalledExactlyOnceWith();
   expect(host.textContent).toContain("Sign in to MoMo");
   expect(host.textContent).not.toContain("real@example.test");
+});
+
+it("keeps a zero-quota account signed in and explains that credit is needed before refreshing models", async () => {
+  current = { ...connected, wallet: { ...connected.wallet!, quota: { ...connected.wallet!.quota!, remaining: "0" } },
+    models: [], modelsReady: false, problem: "insufficient-quota" };
+  await mount();
+  expect(host.querySelector('[data-momo-account="signed-in"]')).toBeTruthy();
+  expect(host.textContent).toContain("real@example.test");
+  expect(host.textContent).toContain("0 units");
+  expect(host.querySelector('[role="status"]')?.textContent).toBe("Insufficient quota");
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe("Your account is signed in, but your model balance is insufficient. Add model credit, then choose Refresh.");
+  expect(host.textContent).not.toContain("Models unavailable");
+  expect(host.textContent).not.toContain("its models could not connect");
+  expect([...host.querySelectorAll("button")].find(button => button.textContent === "Refresh")?.disabled).toBe(false);
+  await click("Refresh");
+  expect(bridge.refresh).toHaveBeenCalledExactlyOnceWith();
+  expect(host.querySelector('[data-momo-account="signed-in"]')).toBeTruthy();
+});
+
+it("renames the signed-in account through its bridge and clears the password after submitting", async () => {
+  current = connected; await mount(); await click("Change username");
+  expect(host.querySelector<HTMLInputElement>('input[name="username"]')?.value).toBe("Real");
+  await input(host.querySelector('input[name="username"]')!, " New_Name ");
+  await input(host.querySelector('input[type="password"]')!, "fixture-current-password");
+  let resolve!: (state: MomoAccountState) => void;
+  vi.mocked(bridge.renameUsername).mockReturnValueOnce(new Promise(done => { resolve = done; }));
+  await click("Save username");
+  expect(bridge.renameUsername).toHaveBeenCalledExactlyOnceWith("New_Name", "fixture-current-password");
+  expect(host.querySelector<HTMLInputElement>('input[type="password"]')?.value).toBe("");
+  const renamed = { ...connected, user: { ...connected.user!, name: "New_Name" } };
+  await act(async () => { changed!(renamed); resolve(renamed); });
+  expect(host.querySelector('input[name="username"]')).toBeNull();
+  expect(host.textContent).toContain("New_Name");
+  expect(host.textContent).toContain("Username updated across MoMo and New API.");
+  expect(host.textContent).toContain("real@example.test");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("keeps rename errors actionable without asking for a registration code and allows cancel", async () => {
+  current = connected; await mount(); await click("Change username");
+  await input(host.querySelector('input[name="username"]')!, "Taken_Name");
+  await input(host.querySelector('input[type="password"]')!, "fixture-current-password");
+  vi.mocked(bridge.renameUsername).mockResolvedValueOnce({ ...connected, problem: "username-taken" });
+  await click("Save username");
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe("This username is already in use. Choose another username.");
+  expect(host.textContent).not.toContain("request a new code");
+  expect(host.querySelector<HTMLInputElement>('input[type="password"]')?.value).toBe("");
+  await click("Cancel");
+  expect(host.querySelector('input[name="username"]')).toBeNull();
+  expect(bridge.cancel).not.toHaveBeenCalled();
+});
+
+it.each(["rate-limited", "additional-verification-required"] as const)("keeps an unchanged username form open when the account service returns %s", async problem => {
+  current = connected; await mount(); await click("Change username");
+  await input(host.querySelector('input[type="password"]')!, "fixture-current-password");
+  vi.mocked(bridge.renameUsername).mockResolvedValueOnce({ ...connected, problem });
+  await click("Save username");
+  expect(host.querySelector('input[name="username"]')).toBeTruthy();
+  expect(host.textContent).not.toContain("Username updated across MoMo and New API.");
+  expect(host.querySelector('[role="alert"]')).toBeTruthy();
+});
+
+it("accepts a case-only username change while keeping insufficient model quota visible", async () => {
+  current = connected; await mount(); await click("Change username");
+  await input(host.querySelector('input[name="username"]')!, "real");
+  await input(host.querySelector('input[type="password"]')!, "fixture-current-password");
+  vi.mocked(bridge.renameUsername).mockResolvedValueOnce({ ...connected, user: { ...connected.user!, name: "real" }, models: [], modelsReady: false, problem: "insufficient-quota" });
+  await click("Save username");
+  expect(host.querySelector('input[name="username"]')).toBeNull();
+  expect(host.textContent).toContain("Username updated across MoMo and New API.");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("model balance is insufficient");
 });
 
 it("sends a code only on request, verifies eight digits, supports resend and cancels", async () => {

@@ -27,7 +27,7 @@ function preload({ enabled = true, remote = false } = {}) {
     location: { origin: remote ? "https://remote.example.test" : origin }, TextEncoder, localStorage: { getItem: () => null },
     require: () => ({ webUtils: {}, contextBridge: { exposeInMainWorld: (_key, value) => { bridge = value; } },
       ipcRenderer: { on: (key, fn) => listeners.set(key, fn), removeListener: (key, fn) => { if (listeners.get(key) === fn) listeners.delete(key); },
-        send() {}, invoke: (...args) => { calls.push(args); return Promise.resolve(); } } }),
+        send() {}, invoke: (...args) => { calls.push(structuredClone(args)); return Promise.resolve(); } } }),
   });
   return { bridge, calls, listeners };
 }
@@ -38,8 +38,19 @@ test("personal account credentials stay in main and its bridge is absent on remo
   for (const method of ["state", "cancel", "refresh", "signOut"]) await f.bridge.momoAccount[method]({ token: "forged", origin: "https://other.example" });
   await f.bridge.momoAccount.sendCode("person@example.test", "forged");
   await f.bridge.momoAccount.verify("48201937", "forged");
+  await f.bridge.momoAccount.signIn("person@example.test", "fixture-password", "forged");
+  await f.bridge.momoAccount.sendPasswordCode("person@example.test", "register", "forged");
+  await f.bridge.momoAccount.sendPasswordCode("person@example.test", "forged");
+  await f.bridge.momoAccount.register({ username: "Fixture_24", email: "person@example.test", password: "fixture-password", code: "48201937", token: "forged" });
+  await f.bridge.momoAccount.resetPassword({ username: "ignored", email: "person@example.test", password: "fixture-password", code: "48201937", token: "forged" });
+  await f.bridge.momoAccount.renameUsername("New_Name", "fixture-password", { accountId: "forged", token: "forged" });
   assert.deepEqual(f.calls, [["momo-account:state"], ["momo-account:cancel"], ["momo-account:refresh"], ["momo-account:signOut"],
-    ["momo-account:sendCode", "person@example.test"], ["momo-account:verify", "48201937"]]);
+    ["momo-account:sendCode", "person@example.test"], ["momo-account:verify", "48201937"],
+    ["momo-account:signIn", "person@example.test", "fixture-password"], ["momo-account:sendPasswordCode", "person@example.test", "register"],
+    ["momo-account:sendPasswordCode", "person@example.test", ""],
+    ["momo-account:register", { username: "Fixture_24", email: "person@example.test", password: "fixture-password", code: "48201937" }],
+    ["momo-account:resetPassword", { email: "person@example.test", password: "fixture-password", code: "48201937" }],
+    ["momo-account:renameUsername", { username: "New_Name", currentPassword: "fixture-password" }]]);
   assert.equal(f.bridge.momoAccount.connection, undefined);
   assert.equal(preload({ enabled: false }).bridge.momoAccount, undefined);
   assert.equal(preload({ remote: true }).bridge.momoAccount, undefined);
@@ -60,16 +71,25 @@ test("personal account IPC uses the exact local main frame and accepts only emai
     return handler(event, ...args);
   });
   module.installMomoAccountIpc({ ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) }, guard,
-    client: () => Object.fromEntries(["state", "sendCode", "verify", "cancel", "refresh", "signOut"].map(method =>
+    client: () => Object.fromEntries(["state", "sendCode", "verify", "signIn", "sendPasswordCode", "register", "resetPassword", "renameUsername", "cancel", "refresh", "signOut"].map(method =>
       [method, (...args) => { calls.push([method, ...args]); return state; }])) });
   const own = { sender: contents, senderFrame: frame };
   assert.deepEqual(await handlers.get("momo-account:state")(own, { token: "forged" }), state);
   await handlers.get("momo-account:sendCode")(own, { email: "forged" });
   await handlers.get("momo-account:verify")(own, "48201937", "ignored");
-  assert.deepEqual(calls, [["state"], ["sendCode", ""], ["verify", "48201937"]]);
+  await handlers.get("momo-account:signIn")(own, "person@example.test", "fixture-password", "forged");
+  await handlers.get("momo-account:sendPasswordCode")(own, "person@example.test", "reset");
+  await handlers.get("momo-account:sendPasswordCode")(own, "person@example.test", "forged");
+  await handlers.get("momo-account:register")(own, { username: "Fixture_24", email: "person@example.test", password: "fixture-password", code: "48201937", token: "forged" });
+  await handlers.get("momo-account:resetPassword")(own, { email: {}, password: {}, code: {} });
+  await handlers.get("momo-account:renameUsername")(own, { username: "New_Name", currentPassword: "fixture-password", accountId: "forged" });
+  assert.deepEqual(calls, [["state"], ["sendCode", ""], ["verify", "48201937"], ["signIn", "person@example.test", "fixture-password"],
+    ["sendPasswordCode", "person@example.test", "reset"], ["sendPasswordCode", "person@example.test", ""],
+    ["register", { username: "Fixture_24", email: "person@example.test", password: "fixture-password", code: "48201937" }], ["resetPassword", { email: "", password: "", code: "" }],
+    ["renameUsername", "New_Name", "fixture-password"]]);
   for (const event of [{ sender: contents, senderFrame: { url: `${origin}/subframe` } }, { sender: {}, senderFrame: frame },
     { sender: contents, senderFrame: { url: "https://remote.example.test" } }, { sender: contents }]) {
-    for (const method of ["state", "sendCode", "verify", "cancel", "refresh", "signOut"]) assert.throws(() => handlers.get(`momo-account:${method}`)(event), /only/);
+    for (const method of ["state", "sendCode", "verify", "signIn", "sendPasswordCode", "register", "resetPassword", "renameUsername", "cancel", "refresh", "signOut"]) assert.throws(() => handlers.get(`momo-account:${method}`)(event), /only/);
   }
 });
 

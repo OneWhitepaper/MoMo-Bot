@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "reviewer": "Independent agent username_rename_final_review",
+  "scope": [
+    "Current user/account/wallet binding and current password",
+    "Rename/reset email coordination",
+    "Native name-only updates and preserved wallet/session",
+    "UI success only for synchronized allowed states",
+    "Joint sequence uses zero-quota rename without relaxing equality; funded rename preserves capability separately",
+    "Two-service deployment, private data backups, immutable artifact hashes and rollback units"
+  ],
+  "blockingFindings": [],
+  "productionExecutedByReviewer": false
+}

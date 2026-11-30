@@ -1,0 +1,139 @@
+{
+  "runtimeOrigin": "http://127.0.0.1:52442",
+  "utilityPid": 27361,
+  "instanceId": "momo.personal.4240b73f1acfda686f9f3b20.openai-compat",
+  "result": {
+    "status": "settled",
+    "state": "completed",
+    "targetType": "bot",
+    "targetId": "d1b9013b-34ce-4cff-b4fa-39bd983082a0",
+    "taskId": "3658f212-b646-40f4-abed-9714ca615749",
+    "target": {
+      "id": "d1b9013b-34ce-4cff-b4fa-39bd983082a0",
+      "name": "MoMo personal Electron fixture",
+      "title": "",
+      "description": "",
+      "section": null,
+      "chiefOfStaff": false,
+      "modelSelection": {
+        "instanceId": "momo.personal.4240b73f1acfda686f9f3b20.openai-compat",
+        "model": "gpt-4o"
+      },
+      "busy": false,
+      "waitingForTeammates": false,
+      "activity": "idle",
+      "unread": true,
+      "activeTaskId": "3658f212-b646-40f4-abed-9714ca615749",
+      "tasks": [
+        {
+          "taskId": "3658f212-b646-40f4-abed-9714ca615749",
+          "title": "synthetic response",
+          "createdAt": 1796045949097,
+          "busy": false,
+          "waitingForTeammates": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "momo.personal.4240b73f1acfda686f9f3b20.openai-compat",
+            "model": "gpt-4o"
+          },
+          "active": true,
+          "usage": {
+            "input": 11,
+            "output": 7,
+            "costUsd": null,
+            "turns": 1,
+            "lastTurn": {
+              "input": 11,
+              "output": 7,
+              "costUsd": null
+            },
+            "context": {
+              "tokens": 18
+            }
+          }
+        }
+      ]
+    },
+    "messages": [
+      {
+        "id": "db2445ac-91cd-41a8-8bfc-421a1825714b",
+        "at": 1796045949097,
+        "role": "bot",
+        "kind": "text",
+        "text": "你好，我是 MoMo personal Electron fixture。你希望我帮你做什么？"
+      },
+      {
+        "id": "8cdaab5f-e563-458d-a1c8-0187bdd0b6ba",
+        "at": 1796045949120,
+        "role": "user",
+        "kind": "text",
+        "text": "synthetic request"
+      },
+      {
+        "id": "13a98f39-5ea4-40df-8e40-fba41e8f6120",
+        "at": 1796045949336,
+        "role": "bot",
+        "kind": "text",
+        "text": "synthetic response"
+      },
+      {
+        "id": "c67be9d3-4fab-4ca4-b3ec-3b7bc2670000",
+        "at": 1796045949394,
+        "role": "bot",
+        "kind": "digest",
+        "text": "[digest] · no tool activity observed in this turn · reply: synthetic response"
+      }
+    ],
+    "hasMore": false,
+    "job": {
+      "threadId": "3658f212-b646-40f4-abed-9714ca615749",
+      "scope": "job",
+      "since": 1796045949160,
+      "now": 1796045949548,
+      "state": "completed",
+      "reason": "MoMo personal Electron fixture finished",
+      "version": "XYZNmOaCJXrcaNue",
+      "conversation": {
+        "kind": "bot",
+        "busy": false,
+        "activity": "idle",
+        "queued": 0
+      },
+      "roots": [
+        "8186d5dd-62fc-453d-a51d-456994ed9733"
+      ],
+      "nodes": [
+        {
+          "id": "8186d5dd-62fc-453d-a51d-456994ed9733",
+          "rootId": "8186d5dd-62fc-453d-a51d-456994ed9733",
+          "depth": 0,
+          "botId": "d1b9013b-34ce-4cff-b4fa-39bd983082a0",
+          "botName": "MoMo personal Electron fixture",
+          "threadId": "3658f212-b646-40f4-abed-9714ca615749",
+          "threadTitle": "synthetic response",
+          "status": "completed",
+          "outcome": "done",
+          "mode": "work",
+          "reply": "resume",
+          "awaited": true,
+          "createdAt": 1796045949121,
+          "startedAt": 1796045949121,
+          "finishedAt": 1796045949382,
+          "executions": 1,
+          "result": "synthetic response"
+        }
+      ],
+      "hidden": 0,
+      "counts": {
+        "queued": 0,
+        "running": 0,
+        "waiting": 0,
+        "needsInput": 0,
+        "completed": 1,
+        "failed": 0,
+        "cancelled": 0
+      },
+      "needsInput": []
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "date": "2026-11-30",
+  "productHead": "f8ec05bf6461757835a798edce5201a652468581",
+  "candidateSource": {
+    "apps/console/app/middleware/auth.global.ts": "d401d76c4739a78ade45ec7486021e836aa912de7450f5fe8e7380cd262eb348",
+    "apps/console/app/pages/login.vue": "8226f254744f5f2343d952f368d99966894c5fb6f07c7058cf1a6cd8be311909",
+    "apps/platform/src/new-api-gateway.ts": "661b21808ebacc20d554b4eba4f6f43d1ee6769ee013b38c6e58fecac8cfe7cb",
+    "apps/platform/src/password-auth.ts": "f821520457992f9e17c9e6307ddbad34d54a6ef473333df5ad2ec9aeab73f8ed",
+    "apps/platform/src/server.ts": "b1372cde695fb4db4d0240102b0025d26080f1b64da3f0e942e324da4e61ead6",
+    "apps/platform/test/new-api-gateway.test.ts": "4871733b5987ad81e33a36f3708c6db606d91c1ef8cd768f9e08f73744db5773",
+    "apps/platform/test/password-auth.test.ts": "2f8e7d4026bf9e6d0f8d4722a4ce55a146aa582febf675a9070b146c44574f62",
+    "apps/platform/test/runtime-revocation.test.ts": "14ef71c75c37ca6c6e4126fab7e004112d144e16d2c877cacc93028eb5e7bd8f",
+    "deploy/gateway/baseline.json": "9e55fd6d0708bfa5ac569a00f0ce2ac30a34f656cadb48554fa10cde73e413f8",
+    "deploy/gateway/identity-overlay/README.md": "f6ac4fb7d7a04821a9aec9ed065ebaa3cda0199664aab177e4d4c61dadb26bc7",
+    "deploy/gateway/identity-overlay/controller/momo_identity.go": "644c31c79d73bdec5e249fdcca955323fa017c881a04e55213b5eed654543cf5",
+    "deploy/gateway/identity-overlay/integration.json": "b3242b4d53a87eedd72a639eae8c5bee61803983d42c6c086b837c30572fa4e5",
+    "deploy/gateway/identity-overlay/model/momo_identity.go": "a818ae3a26fb52e17bb5a6eecd7e8f9cbcc86bbdde4286afb8763484acfcd3a8",
+    "deploy/gateway/identity-overlay/router/momo_identity_test.go": "b8bfa2a008bc9fd7b09adcd52e7582cb868b6ac64714b3b2a9556d4d76165dcc",
+    "electron/momo-account-main.mjs": "291420c38d71df60030697e271f6ba025cf1977bd0bdb47e78f5b69a9081fea5",
+    "electron/momo-account-main.node-test.mjs": "1e9cab2c257e64fc6b33ed9c5f326b45b36bb520328159f83bee63d54b648c13",
+    "electron/momo-account.d.mts": "aff77979a9678f5af577734ba1f0ab74f2dd6c52c37894570f80fd36a7724dd3",
+    "electron/momo-account.mjs": "e69daabebd7e76dfa49248e914bdeed6ef28340fab72b29217082c87f47b6ab2",
+    "electron/momo-account.node-test.mjs": "d400b1e91732d5de0baec12569c5f062b441adbe6948ef1c036f1fa006ddeeb5",
+    "electron/preload.cjs": "ce88af9c3f21f951a1efc0653bf20861ee416856d026135609a590219b894b58",
+    "package.json": "ba5a5a896d3183eeff65e72433d92cdcf00f1ab18b59be273d4259af0d2424c3",
+    "pnpm-lock.yaml": "fcddd834cf7b754d8630724f96daf6609a6695384fe80a9f0426c9d88ab90ce0",
+    "pnpm-workspace.yaml": "75b1da24c39f4f263e0719380d896cb9b9184397dd28122f024072148efc8353",
+    "scripts/platform-console/password-browser-fixture.mjs": "c2ac8ab045b1dd4f4adfa5a61c316fa84219f4862542c62428fe9e78fb80022e",
+    "scripts/platform-gateway/apply-identity.mjs": "3226610336faab06f3bb4dcea6a1210c12d1e9791070c7cd300c89847cf6bf7a",
+    "scripts/platform-gateway/management-fixture.mjs": "2385257ea29f8b8981fa7576242397ce73ad86986a481b4081d47b99b6b89f42",
+    "scripts/platform-runtime/personal-account-fixture.ts": "c9b41b845a4d75e1cbc3f91f0cdd8a0b79440a4fcd4b5987708f53bc4ae1fd7f",
+    "scripts/verify-momo-account.mjs": "5fa1fb71678fa01098cc1f532c16d33453c1c61857170c13c552a71cb2932f35",
+    "shared/momo-account.ts": "998a530facc791ed6235f48ef3ef7a2006640f879d42a711c7e79a848a5169c0",
+    "src/App.tsx": "6f309d8dca4ed75248c2fee0f5d02befcfbf7c2b68c1d3832682dc91d589b5d8",
+    "src/components/MomoAccountSettings.dom.test.ts": "58699e5b3e541282f4cd7dacfa1b0eeb8bd587585551eac6f630b61ae64e25c1",
+    "src/components/MomoAccountSettings.tsx": "1d8842c9260b18ebcdbe2d1fc453f59b0dcd7ff48d1aee2ffb75357162947fe0",
+    "src/components/MomoAuthGate.dom.test.ts": "361422eba33994e36531fbe92d9160a78fe7f9b92186b8a2d695a918b98f42c8",
+    "src/components/MomoAuthGate.tsx": "ecc34f4add80ded5cb02af4bd1dd0054046a0ab8822aa61727def454324ddf9d",
+    "src/locales/en.json": "0a222b92b3719342fafa78d117590c3ee4aebbf8ae7139c26bcf909c25d7b6ac",
+    "src/locales/zh.json": "2f836622a4667dd2c69a2aaa4a9b0398181e47699b79b9bafea61ca8214dd01b"
+  },
+  "gatewayArm64Sha256": "b694f668312d5dc1fa1182c760105164c784b4517ff7e0f7f69a4b3fe09d72bf",
+  "gatewayAmd64Sha256": "11c8d29e87d836e07830239ebe087b2f3e1f6b2a38f84f0b640e67fef9c6e7dd",
+  "joinedPassed": true,
+  "quotaBefore": "1000000",
+  "quotaAfter": "999951",
+  "actualQuotaUsed": "49",
+  "passwordReset": {
+    "event": "personal_password_identity_reset_passed",
+    "nativeUserId": "2",
+    "email": "desktop-owner@example.test",
+    "sameNativeWallet": true,
+    "passwordPersisted": false,
+    "oldPlatformSessionStatus": 401,
+    "oldNativeSessionStatus": 401,
+    "oldDesktopSessionStatus": 401,
+    "oldDesktopKeyStatus": 401,
+    "desktopPasswordRecovery": true
+  },
+  "desktop": {
+    "passed": true,
+    "email": "desktop-electron@example.test",
+    "accountId": "2694c694-59ac-4bcc-acda-8e5cc522b97d",
+    "model": "gpt-4o",
+    "instanceId": "momo.personal.00aa14ff3390a9e0320507dd.openai-compat",
+    "runtimeOrigin": "http://127.0.0.1:52261",
+    "utilityPid": 67291,
+    "zeroWalletSignedIn": true,
+    "actualPrivateCapabilityAck": true,
+    "actualRuntimeChat": true,
+    "logoutRemovedRuntimeModel": true,
+    "logoutDeletedCredential": true,
+    "remotePageBridgeAbsent": true,
+    "unauthenticatedMutationStatus": 403,
+    "acknowledgements": [
+      {
+        "requestId": "c3b77869-db5c-4c6a-aa25-fb0fde465c4c",
+        "ok": true
+      },
+      {
+        "requestId": "8339999c-5d50-4af4-a779-f6fd7410af65",
+        "ok": true
+      },
+      {
+        "requestId": "6fc3ba07-2701-4135-ac33-9ed436e670f6",
+        "ok": true
+      },
+      {
+        "requestId": "20442146-92e1-467b-b640-d2a899411fbb",
+        "ok": true
+      },
+      {
+        "requestId": "654aeab0-e16e-4d4c-b2e2-7de4cc15e5c8",
+        "ok": true
+      },
+      {
+        "requestId": "3364ab58-3704-49f3-8c44-ca19d7a66799",
+        "ok": true
+      },
+      {
+        "requestId": "ecbd6ded-d4fe-4a14-8fad-401da39612a4",
+        "ok": true
+      },
+      {
+        "requestId": "87182a78-53dc-4630-a857-7ce458d4c0fa",
+        "ok": true
+      },
+      {
+        "requestId": "666a930e-b4da-407b-acec-ea22326ac206",
+        "ok": true
+      },
+      {
+        "requestId": "715104a2-39ff-4a78-a78e-e46d209a59e5",
+        "ok": true
+      }
+    ],
+    "credentialStorage": "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted",
+    "renderer": "MomoAuthGate + MomoAccountSettings",
+    "passwordRegistration": true,
+    "passwordRelogin": true,
+    "signedOutMainAbsent": true,
+    "preload": "electron/preload.cjs",
+    "client": "createMomoAccountMain",
+    "runtime": "actual Electron utilityProcess + built desktop-entry.mjs",
+    "evidenceDirectory": "/tmp/momo-account-ui-ukmcHk"
+  },
+  "consoleRegistrationReset": true,
+  "cleanup": {
+    "platformServerClosed": true,
+    "databaseContainerRemoved": "ad0f5b1fc8c9521492d03fb1161fd8342bbfa18ed01d5ef5cbcea3b52d846829",
+    "desktop": {
+      "childStopped": true,
+      "runtimePidGone": true,
+      "cleanupConfirmed": true,
+      "privateHomeRemoved": true,
+      "privateRuntimeRemoved": true
+    }
+  },
+  "deployed": {
+    "passed": true,
+    "release": "/opt/momo/releases/account-password-20261130-1da3961a",
+    "backup": "/var/backups/momo/account-password-20261130-1da3961a",
+    "gatewaySha256": "11c8d29e87d836e07830239ebe087b2f3e1f6b2a38f84f0b640e67fef9c6e7dd",
+    "platformSha256": "4d81accf25b492e3315c56af3805eda41ed519b54f18998d96af46ea3c6d1dc4",
+    "runtimePidUnchanged": "17242",
+    "time": "2026-11-30 15:45:21 +0800",
+    "checks": "read-only; no real user registration, login or model test"
+  },
+  "installed": {
+    "installed": "/Users/zizimutou/Applications/MoMo bot.app",
+    "backup": "/Users/zizimutou/Library/Application Support/MoMo bot/upgrade-backups/2026-11-30-password-login",
+    "appAsarSha256": "8a74f2c88aefb1291c43f5bb746e253240dc11d9b61a3109e14a24850cbb9110",
+    "verification": "installed artifact equality; live account was not mutated"
+  },
+  "limitations": [
+    "Synthetic mailbox and model upstream; QQ SMTP receipt is separate evidence.",
+    "OS safeStorage independent-account qualification remains deferred.",
+    "Existing unbound native users are not silently imported; MFA/passkey flow is refused.",
+    "No real user registration/login, real model call or live wallet funding performed by verification."
+  ]
+}

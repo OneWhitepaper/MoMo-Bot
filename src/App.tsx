@@ -106,6 +106,7 @@ import { refreshPublishedApps } from "@/lib/own-published-apps";
 import { serverFetch } from "@/lib/relay-server";
 import { replaceUrl } from "@/lib/replace-url";
 import { api } from "@/state/api";
+import { MomoAuthGate } from "@/components/MomoAuthGate";
 
 function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const { state, dispatch } = useStore();
@@ -605,5 +606,5 @@ function Application() {
 export default function App() {
   const ended = useSessionEnded();
   if (ended) return <PairPage initialCode={null} reason={t("pair.sessionEnded")} />;
-  return <WorkspaceBackupRecovery><Application /></WorkspaceBackupRecovery>;
+  return <MomoAuthGate><WorkspaceBackupRecovery><Application /></WorkspaceBackupRecovery></MomoAuthGate>;
 }

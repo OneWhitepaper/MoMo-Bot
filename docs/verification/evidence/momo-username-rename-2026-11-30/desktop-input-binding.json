@@ -1,0 +1,15 @@
+{
+  "source": {
+    "scripts/verify-momo-account.mjs": "1b992fb9a69930e2657a35ec32da85d3bb6f9de5dd69f5f0234ddeed8d6b95a8",
+    "electron/preload.cjs": "8f3963b10f4bdf6cc9a7542a3f985f05f17b74bdc938f11a7003f8cf2cb44a8a",
+    "electron/momo-account-main.mjs": "375842d5aface1602fd658c5d8598b07acf10bd5ec1bd6e47851a3543c804a22",
+    "electron/momo-account.mjs": "34033e33cb1dbc6ec800d68386b9254a6f8ec4aed02573163d9135272f38ddcf",
+    "server/personal-desktop-models.ts": "6f242f7696c336cf6f9eebe1e455451a32d9fb51e3e010a9eedad036f428f774",
+    "server/host/personal-desktop-models.ts": "2c1d97b534a500d7efe4688232de0d8b96c0c95503c4487c5b6376b79bae0619",
+    "src/components/MomoAccountSettings.tsx": "23bc8b0d1838f988d995d0af85350089a4fdd4f796c139fafd6e0c31cdd30dce",
+    "src/components/MomoAuthGate.tsx": "d1cd0f18cf419813cd7b26b3346af7fcf49cef7282081d868fc64c9e89c581cc",
+    "src/App.tsx": "6f309d8dca4ed75248c2fee0f5d02befcfbf7c2b68c1d3832682dc91d589b5d8"
+  },
+  "runtimeEntry": "3b4e80124f0e55e3a3f8b71a45e2b788d47a6bdfa5cdd1b766ba76c2a32167e6",
+  "runtimeBundle": "9a8a60703b28aac5bce5baf7de6e7b33153f23bf61e015e415bfec0ba9fae48b"
+}

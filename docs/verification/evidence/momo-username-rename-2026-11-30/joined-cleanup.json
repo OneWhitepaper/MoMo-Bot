@@ -1,0 +1,14 @@
+{
+  "containerIds": [
+    "14e3ca860373e53cdf93f679fcea452321a8a65dcdd48ddff2136a2e1a35f33e"
+  ],
+  "exactContainerRemovalConfirmed": true,
+  "desktop": {
+    "childStopped": true,
+    "runtimePidGone": true,
+    "cleanupConfirmed": true,
+    "privateHomeRemoved": true,
+    "privateRuntimeRemoved": true
+  },
+  "runtimePlatformClosed": true
+}

@@ -1,0 +1,29 @@
+{
+  "status": "signed-in",
+  "email": "desktop-electron@example.test",
+  "user": {
+    "id": "0b87c588-12fe-4c51-a7be-446e63462a2e",
+    "email": "desktop-electron@example.test",
+    "name": ""
+  },
+  "wallet": {
+    "account": {
+      "id": "64c3a8c8-e491-496c-a7cb-c98ab828ef74",
+      "kind": "personal",
+      "organizationId": null,
+      "name": "个人钱包",
+      "canManage": true
+    },
+    "status": "ready",
+    "quota": {
+      "remaining": "0",
+      "remainingSource": "persisted",
+      "used": "0",
+      "usedSource": "persisted",
+      "quotaPerUnit": "500000"
+    }
+  },
+  "models": [],
+  "modelsReady": false,
+  "problem": "insufficient-quota"
+}

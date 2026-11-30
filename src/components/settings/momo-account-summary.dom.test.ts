@@ -19,8 +19,12 @@ it("the account navigation follows the native MoMo identity and sign-out instead
   function Probe() { const summary = useAccountSummary(); return createElement("p", null, accountLine(summary, { browser: false, place: "This computer", openSource: false })); }
   const host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   await act(async () => root!.render(createElement(Probe)));
-  expect(host.textContent).toBe("real@example.test");
+  expect(host.textContent).toBe("Real");
   expect(cloud.state).not.toHaveBeenCalled(); expect(cloud.onState).not.toHaveBeenCalled();
+  await act(async () => changed({ ...state, user: { ...state.user!, name: "Updated_User24" } }));
+  expect(host.textContent).toBe("Updated_User24");
+  await act(async () => changed({ ...state, user: { ...state.user!, name: "  " } }));
+  expect(host.textContent).toBe("real@example.test");
   await act(async () => changed({ status: "signed-out", models: [], modelsReady: false }));
   expect(host.textContent).toBe("Not signed in");
 });

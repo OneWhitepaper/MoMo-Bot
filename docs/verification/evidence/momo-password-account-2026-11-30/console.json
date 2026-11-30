@@ -1,0 +1,192 @@
+{
+  "passed": true,
+  "accountId": "dfa8f71e-d430-4fd5-b705-1ce3b7932839",
+  "remaining": "999951",
+  "screenshots": [
+    {
+      "label": "login-light",
+      "path": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-nq4095/login-light.png"
+    },
+    {
+      "label": "login-dark-narrow",
+      "path": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-nq4095/login-dark-narrow.png"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/auth/momo-password/sign-in",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/dfa8f71e-d430-4fd5-b705-1ce3b7932839",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/_nuxt_icon/lucide.json",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/dfa8f71e-d430-4fd5-b705-1ce3b7932839",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/dfa8f71e-d430-4fd5-b705-1ce3b7932839",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/dfa8f71e-d430-4fd5-b705-1ce3b7932839/models",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/sign-out",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/auth/momo-password/send-code",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/momo-password/register",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/_nuxt_icon/lucide.json",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/sign-out",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/87318617-90d8-4947-a9c6-0d9d6a1ea7b3",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/87318617-90d8-4947-a9c6-0d9d6a1ea7b3",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/auth/momo-password/send-code",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/momo-password/reset",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/auth/momo-password/sign-in",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/_nuxt_icon/lucide.json",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/platform/v1/billing-accounts/87318617-90d8-4947-a9c6-0d9d6a1ea7b3",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "path": "/api/auth/sign-out",
+      "method": "POST",
+      "status": 200
+    }
+  ],
+  "pageErrors": [],
+  "cookieLogin": true,
+  "samePersonalWallet": true,
+  "signedOutRedirect": true,
+  "registrationAndPasswordReset": true
+}

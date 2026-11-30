@@ -17,7 +17,7 @@ import { createRuntimeCredentialFixture } from "./runtime-fixture.ts";
 const exec = promisify(execFile);
 type Fixture = Awaited<ReturnType<typeof createRuntimeCredentialFixture>>;
 const deferred = () => { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; };
-async function ready(f: Fixture, gateway = f.gateway) {
+async function ready(f: Fixture, gateway: NewApiGateway = f.gateway) {
   for (let i = 0; i < 8; i++) {
     const result = await ensureRuntimeCredential(f.pool, gateway, f.subject);
     if (result.status === "ready") return result.credentialId;

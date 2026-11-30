@@ -11,6 +11,7 @@ export interface AccountSummary {
   /** read from the account bridge, the plan bridge or the server session; null until it answers */
   signedIn: boolean | null;
   email: string | null;
+  name?: string | null;
   /** "Pro", "Free"; null where this page can't read the plan */
   plan: string | null;
   paid: boolean;
@@ -43,7 +44,7 @@ export function useAccountSummary(): AccountSummary {
     if (personal) {
       let revision = 0;
       const accept = (next: MomoAccountState) => {
-        if (alive) { revision++; setSummary({ signedIn: next.status === "signed-in", email: next.user?.email ?? null, plan: null, paid: false, personal: true }); }
+        if (alive) { revision++; setSummary({ signedIn: next.status === "signed-in", email: next.user?.email ?? null, name: next.user?.name.trim() || null, plan: null, paid: false, personal: true }); }
       };
       const off = personal.onState(accept), initial = revision;
       void personal.state().then(next => { if (revision === initial) accept(next); }).catch(() => {});
@@ -81,5 +82,5 @@ export function accountLine(summary: AccountSummary, { browser, place, openSourc
   if (openSource) return t("settings.account.onThisDevice");
   if (summary.personal && summary.signedIn === null) return t("momoAccount.loading");
   if (summary.signedIn === false) return t("settings.account.notSignedIn");
-  return [summary.plan, summary.email].filter(Boolean).join(" · ") || t("settings.account.signedIn");
+  return [summary.plan, summary.personal ? summary.name || summary.email : summary.email].filter(Boolean).join(" · ") || t("settings.account.signedIn");
 }

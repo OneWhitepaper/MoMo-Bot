@@ -1,3 +1,4 @@
+import { constants, publicEncrypt } from "node:crypto";
 import { z } from "zod";
 import type { BillingModelPrice } from "@momo/platform-contracts";
 
@@ -194,6 +195,13 @@ const knownErrors = {
   unavailable: 503,
   revocation_pending: 503,
   usage_unavailable: 503,
+  identity_conflict: 409,
+  username_conflict: 409,
+  invalid_username: 400,
+  identity_restricted: 403,
+  invalid_credentials: 401,
+  additional_verification_required: 403,
+  rate_limited: 429,
 } as const;
 
 export type NewApiGatewayErrorCode = keyof typeof knownErrors;
@@ -221,6 +229,7 @@ function responseError(status: number, body: unknown): NewApiGatewayError {
 export interface NewApiGatewayConfig {
   origin: string;
   serviceCredential: string;
+  relayOrigin?: string;
   timeoutMs?: number;
 }
 
@@ -294,16 +303,19 @@ export type GatewayWallet = z.output<typeof walletWire>;
 export type GatewayKey = z.output<typeof keyWire>;
 export type GatewayOperation = z.output<typeof operationWire>;
 export type GatewayUsage = z.output<typeof usageWire>;
-export type NewApiGateway = ReturnType<typeof createNewApiGateway>;
+type CompleteGateway = ReturnType<typeof createNewApiGateway>;
+type PasswordGatewayMethod = "readIdentity" | "updateIdentity" | "nativeSignIn";
+export type NewApiGateway = Omit<CompleteGateway, PasswordGatewayMethod> & Partial<Pick<CompleteGateway, PasswordGatewayMethod>>;
 
-export function createNewApiGateway({ origin, serviceCredential, timeoutMs = 5000 }: NewApiGatewayConfig) {
+export function createNewApiGateway({ origin, serviceCredential, relayOrigin, timeoutMs = 5000 }: NewApiGatewayConfig) {
   const base = gatewayOrigin(origin) + prefix;
+  const nativeOrigin = relayOrigin ? gatewayOrigin(relayOrigin) : undefined;
   if (!/^[A-Za-z0-9._~+/-]+={0,2}$/.test(serviceCredential) || serviceCredential.length > 512) {
     throw new Error("Invalid gateway service credential.");
   }
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000) throw new Error("Invalid gateway timeout.");
 
-  async function request<T>(method: "GET" | "POST" | "DELETE", path: string, schema: z.ZodType<T>, body?: object, expectedStatus = 200, signal?: AbortSignal, byteLimit = responseLimit): Promise<T> {
+  async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, schema: z.ZodType<T>, body?: object, expectedStatus = 200, signal?: AbortSignal, byteLimit = responseLimit): Promise<T> {
     try {
       const headers = new Headers({ Authorization: `Bearer ${serviceCredential}`, Accept: "application/json" });
       if (body) headers.set("Content-Type", "application/json");
@@ -322,7 +334,56 @@ export function createNewApiGateway({ origin, serviceCredential, timeoutMs = 500
     }
   }
 
+  const identityWire = z.object({ external_account_id: identifier, wallet_id: resourceId, email: z.string().max(50), username: z.string().min(1).max(20).optional() })
+    .transform(value => ({ externalAccountId: value.external_account_id, walletId: value.wallet_id, email: value.email, ...(value.username ? { username: value.username } : {}) }));
+
+  async function nativeRequest(path: string, body?: object): Promise<unknown> {
+    if (!nativeOrigin) throw new NewApiGatewayError("unavailable");
+    try {
+      const response = await fetch(nativeOrigin + path, { method: body ? "POST" : "GET", headers: { Accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(timeoutMs), redirect: "error", cache: "no-store" });
+      if (response.status === 429) throw new NewApiGatewayError("rate_limited");
+      if (!response.ok) throw new NewApiGatewayError(response.status === 401 ? "invalid_credentials" : "unavailable");
+      return await limitedJson(response, 32 * 1024);
+    } catch (error) {
+      if (error instanceof NewApiGatewayError) throw error;
+      throw new NewApiGatewayError("unavailable");
+    }
+  }
+
   return {
+    async readIdentity(accountId: string) {
+      return requireAccount(accountId, await request("GET", `${accountPath(accountId)}/identity`, identityWire));
+    },
+    async updateIdentity(accountId: string, input: { operationId: string } & (
+      { purpose: "register"; username: string; email: string; password: string }
+      | { purpose: "reset"; email: string; password: string }
+      | { purpose: "rename"; username: string }
+    )) {
+      return requireAccount(accountId, await request("PUT", `${accountPath(accountId)}/identity`, identityWire,
+        { operation_id: input.operationId, purpose: input.purpose,
+          ...(input.purpose === "register" ? { username: input.username, email: input.email, password: input.password }
+            : input.purpose === "reset" ? { email: input.email, password: input.password } : { username: input.username }) }));
+    },
+    async nativeSignIn(email: string, password: string) {
+      const encryption = z.object({ success: z.literal(true), data: z.object({ enabled: z.boolean(), kid: z.string().optional(), public_key: z.string().max(8192).optional() }) }).safeParse(await nativeRequest("/api/user/login/encryption-key"));
+      if (!encryption.success) throw new NewApiGatewayError("unavailable");
+      let credentials: object = { username: email, password };
+      if (encryption.data.data.enabled) {
+        const { kid, public_key: key } = encryption.data.data;
+        if (!kid || !key) throw new NewApiGatewayError("unavailable");
+        try { credentials = { username: email, password_encrypted: publicEncrypt({ key, oaepHash: "sha256", padding: constants.RSA_PKCS1_OAEP_PADDING }, Buffer.from(password)).toString("base64"), encryption_key_id: kid }; }
+        catch { throw new NewApiGatewayError("unavailable"); }
+      }
+      const result = z.object({ success: z.boolean(), data: z.unknown().optional() }).safeParse(await nativeRequest("/api/user/login", credentials));
+      if (!result.success) throw new NewApiGatewayError("unavailable");
+      if (!result.data.success) throw new NewApiGatewayError("invalid_credentials");
+      const challenge = z.union([z.object({ require_verification: z.literal(true) }), z.object({ require_2fa: z.literal(true) })]).safeParse(result.data.data);
+      if (challenge.success) throw new NewApiGatewayError("additional_verification_required");
+      const data = z.object({ access_token: z.string().min(1), token_type: z.literal("Bearer"), user: z.object({ id: z.number().int().positive().safe(), email: z.email().max(50), status: z.literal(1) }) }).safeParse(result.data.data);
+      if (!data.success) throw new NewApiGatewayError("unavailable");
+      return { id: String(data.data.user.id), email: data.data.user.email.toLowerCase() };
+    },
     async readModelPrice(accountId: string, modelId: string, signal?: AbortSignal) {
       if (!nativePricingModelId.safeParse(modelId).success) throw new NewApiGatewayError("invalid_request");
       const query = new URLSearchParams({ model: modelId });

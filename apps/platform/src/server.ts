@@ -29,6 +29,7 @@ import { acceptInvitation, createInvitation, listInvitations, revokeInvitation }
 import type { PlatformMail, SendMail } from "./mail.ts";
 import { changeMember, createOrganization, listMembers, listOrganizations } from "./organizations.ts";
 import { createOtpCoordinator } from "./otp-coordinator.ts";
+import { assertLegacyOtpAllowed, createPasswordAuthentication } from "./password-auth.ts";
 import { overview } from "./overview.ts";
 import { createWorkspace, listWorkspaces } from "./workspaces.ts";
 import { createOidcClient } from "./oidc/client.ts";
@@ -179,7 +180,7 @@ async function writeResponse(response: Response, outgoing: ServerResponse, origi
 }
 
 export function createPlatformServer({ config, pool, sendMail, gateway, managementGateway, rechargeReadGateway, rechargeGateway, rechargeCaseGateway, oidcTransport, runtimeProbeTransport, cloudHomePairingFetch, fleetDispatchEnabled = false, startRuntimeJobs = worker => worker.start() }: PlatformServerOptions) {
-  const management = managementGateway ?? (config.gateway ? createNewApiGateway(config.gateway) : undefined);
+  const management = managementGateway ?? (config.gateway ? createNewApiGateway({ ...config.gateway, relayOrigin: config.gatewayRelayOrigin }) : undefined);
   const legacyGateway = gateway ?? (management ? managedGatewayClient(pool, management) : unavailableGateway);
   const billingOperations = createBillingOperations(pool, management);
   const rechargeReads = rechargeReadGateway ?? (config.rechargeReceipts ? createRechargeReadGateway(config.rechargeReceipts) : undefined);
@@ -194,6 +195,7 @@ export function createPlatformServer({ config, pool, sendMail, gateway, manageme
   const oidcClient = config.oidc ? createOidcClient(config.oidc, oidcTransport) : undefined;
   const auth = createAuth(pool, config, sendMail, oidcClient ? { pool, config, client: oidcClient } : undefined);
   const otp = createOtpCoordinator(pool);
+  const passwords = createPasswordAuthentication({ pool, config, gateway: management, operations: billingOperations, otp, sendMail, jsonBody });
   const callbackRates = new Map<string, { count: number; expiresAt: number }>();
   let nextCallbackPrune = 0;
   function admitOidcCallback(source: string): void {
@@ -244,6 +246,8 @@ export function createPlatformServer({ config, pool, sendMail, gateway, manageme
     const hosted = await hostedPublicRoute({ request, pool, config, jsonBody });
     if (hosted) return hosted;
     if (url.pathname.startsWith("/api/auth/")) {
+      const passwordResponse = await passwords.handle(request);
+      if (passwordResponse) return passwordResponse;
       if (oidcClient && url.pathname.startsWith("/api/auth/momo-oidc/callback/")) admitOidcCallback(request.headers.get("x-momo-client-ip") ?? "unknown");
       if (oidcClient && ((method === "POST" && url.pathname === "/api/auth/momo-oidc/start") ||
         (method === "GET" && /^\/api\/auth\/momo-oidc\/callback\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(url.pathname)))) return withoutOidcBearer(await auth.handler(request));
@@ -251,7 +255,10 @@ export function createPlatformServer({ config, pool, sendMail, gateway, manageme
         const schema = url.pathname.endsWith("/send-verification-otp") ? otpSendInput : otpSignInInput;
         const input = schema.parse(await jsonBody(request.clone()));
         const messages: PlatformMail[] = [];
-        const response = await otp.run(input.email.toLowerCase(), database => createAuth(database, config, async message => { messages.push(message); }).handler(request));
+        const response = await otp.run(input.email.toLowerCase(), async database => {
+          await assertLegacyOtpAllowed(pool, input.email);
+          return createAuth(database, config, async message => { messages.push(message); }).handler(request);
+        });
         if (response.ok) {
           try { for (const message of messages) await sendMail(message); }
           catch { throw new PlatformError(503, "otp_delivery_failed", "验证码邮件未能送达，请稍后重试。"); }
@@ -324,9 +331,14 @@ export function createPlatformServer({ config, pool, sendMail, gateway, manageme
     const rechargeSupport = await handleRechargeSupportRoute({ request, account, config, pool, gateway: supportGateway, commands: supportCommands, jsonBody });
     if (rechargeSupport) return rechargeSupport;
     const path = url.pathname.slice("/api/platform/v1".length);
+    if (path === "/account/username" && method === "POST") {
+      if (account.oidc) throw new PlatformError(403, "password_login_required", "请使用 MoMo 邮箱密码账号修改用户名。");
+      return passwords.renameUsername(userId, session.user.email, request);
+    }
     if (path === "/session" && method === "GET") {
       const organizations = (await listOrganizations(pool, userId)).filter(organization => !account.oidc || organization.id === account.oidc.organizationId);
-      const response: PlatformSession = { user: { id: userId, name: session.user.name, email: session.user.email }, organizations, expiresAt: session.session.expiresAt.toISOString(),
+      const name = account.oidc ? session.user.name : await passwords.accountName(userId, session.user.email, session.user.name);
+      const response: PlatformSession = { user: { id: userId, name, email: session.user.email }, organizations, expiresAt: session.session.expiresAt.toISOString(),
         platformOperator: !account.oidc && await isPlatformOperator(pool, userId), ...(account.oidc ? { oidc: account.oidc } : {}) };
       return json(response);
     }

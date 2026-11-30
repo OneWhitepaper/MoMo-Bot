@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "productSourceCommit": "f8ec05bf6461757835a798edce5201a652468581",
+  "productSourceChanged": false,
+  "configuration": {
+    "status": "configured",
+    "checkedAt": "2026-11-30T14:59:01.055757+08:00",
+    "smtpHost": "smtp.qq.com",
+    "smtpPort": 465,
+    "tlsVerified": true,
+    "smtpAuthenticationAccepted": true,
+    "changedKeys": [
+      "MOMO_PLATFORM_SMTP_URL",
+      "MOMO_PLATFORM_EMAIL_FROM"
+    ],
+    "configPath": "/etc/momo/momo-platform.env",
+    "configMode": "0600",
+    "backupPath": "/var/backups/momo/qq-smtp-20261130-145859",
+    "restartedService": "momo-platform",
+    "health": "ok",
+    "otherServicesRestarted": false
+  },
+  "isolation": {
+    "startedAt": "2026-11-30T07:01:17.549Z",
+    "isolation": "fresh owned PostgreSQL container, random loopback platform port",
+    "liveUserDatabaseAccessed": false,
+    "realMailAttempts": 1,
+    "smtpAccepted": true,
+    "signup": true,
+    "login": true,
+    "otpReplayDenied": true,
+    "logout": true,
+    "containerId": "01b7b24b07849989c76d94311269a3ac669e5fd44517a56ccaec2e466ce70964",
+    "otpStoredHashed": true,
+    "passed": true,
+    "platformClosed": true,
+    "databaseRemoved": true,
+    "finishedAt": "2026-11-30T07:01:23.739Z"
+  },
+  "finalReadback": {
+    "smtpLoadedByActiveProcess": true,
+    "senderLoadedByActiveProcess": true,
+    "configMode": "0o600",
+    "services": {
+      "momo-platform": {
+        "active": "active",
+        "pid": "18427"
+      },
+      "momo-console": {
+        "active": "active",
+        "pid": "1207"
+      },
+      "momo-gateway": {
+        "active": "active",
+        "pid": "728"
+      },
+      "momobot": {
+        "active": "active",
+        "pid": "17242"
+      },
+      "momo-mail": {
+        "active": "active",
+        "pid": "737"
+      },
+      "momo-synthetic-model": {
+        "active": "active",
+        "pid": "742"
+      }
+    },
+    "temporarySmtpSenderRemoved": true,
+    "platformHealth": {
+      "httpStatus": 200,
+      "body": {
+        "status": "ok"
+      }
+    },
+    "fixtureContainerRemovalConfirmed": true,
+    "httpReadback": {
+      "consoleLogin": 200,
+      "platform": 200,
+      "desktop": 200
+    },
+    "checkedAt": "2026-11-30T15:03:03.926711+08:00",
+    "recipientReceiptConfirmedByUser": true,
+    "receiptConfirmation": "User explicitly confirmed receipt of the isolated verification email in this conversation."
+  },
+  "productionRealAccountLoginPerformed": false,
+  "productionAdministratorGranted": false,
+  "newApiMailConfigured": false,
+  "limits": [
+    "Isolated email OTP cannot sign in to the deployed console or desktop.",
+    "Fresh real-email signup in the deployed environment must be completed by the user.",
+    "The previous example.test account no longer receives OTP through the production QQ transport.",
+    "No paid model request, wallet funding or enterprise authorization changed."
+  ],
+  "diagnostics": [
+    "First post-cleanup assertion matched Docker missing-object message case-sensitively; exact container absence was confirmed and final check passed with case-insensitive text matching. No additional email was sent."
+  ]
+}

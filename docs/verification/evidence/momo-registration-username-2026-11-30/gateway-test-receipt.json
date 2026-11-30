@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-30",
+  "sourceDirectory": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/gateway/source",
+  "testCommand": "go test ./router -run '^TestMoMoManagedIdentity$' -count=1",
+  "evidenceOrigin": "Previously observed exec_command/write_stdin outputs from this agent session; no tests were rerun while preparing this receipt.",
+  "diskTestLogs": {
+    "paths": [],
+    "note": "Go router command outputs were returned through tools rather than redirected to disk. No original on-disk Go test log exists. The output excerpts below are transcriptions of those observed outputs, not a new test run."
+  },
+  "usernameRegistrationRed": {
+    "execSessionId": 67197,
+    "exitCode": 1,
+    "observedOutput": "expected: 200; actual: 400; {\"error\":{\"code\":\"invalid_request\"}}",
+    "failure": "The pre-change controller rejected a registration payload containing username."
+  },
+  "threeDatabaseRunBeforeResetCompatibility": {
+    "scope": "Username registration, identity responses, username/display-name transaction, conflicts, wallet and token preservation, native logins, registration replay and existing security restrictions. Reset still used the intermediate five-element HMAC input at this stage.",
+    "sourceSha256": {
+      "controller/momo_identity.go": "23330b093f2eaa440d45410551b039fb670ae3cb80d8bb2c15cdce6232998ad3",
+      "model/momo_identity.go": "dca91c5b417bcc3d7aa79b6e25715fc22f6d2561a5156e6c7840f66e5d4347ef",
+      "router/momo_identity_test.go": "a9495fc3f2dc334b9280f1d9cdf6f815d49ce0cb197880c7dbcb29ae23ffa2cd"
+    },
+    "runs": [
+      {
+        "database": "SQLite",
+        "databaseVersion": null,
+        "execSessionId": 4378,
+        "exitCode": 0,
+        "observedOutput": "ok  \tgithub.com/QuantumNous/new-api/router\t1.199s",
+        "environment": "Temporary local SQLite database; no external SQL DSN."
+      },
+      {
+        "database": "MySQL",
+        "databaseVersion": "8.4.13",
+        "execSessionId": 54627,
+        "exitCode": 0,
+        "observedOutput": "ok  \tgithub.com/QuantumNous/new-api/router\t1.535s",
+        "environment": "MOMO_TEST_SQL_DSN targeted a disposable MySQL container bound only to loopback."
+      },
+      {
+        "database": "PostgreSQL",
+        "databaseVersion": "18.6",
+        "execSessionId": 98600,
+        "exitCode": 0,
+        "observedOutput": "ok  \tgithub.com/QuantumNous/new-api/router\t1.460s",
+        "environment": "MOMO_TEST_SQL_DSN targeted a disposable PostgreSQL container bound only to loopback."
+      }
+    ],
+    "cleanup": {
+      "mysqlContainerId": "e7c3aa72029eee3b42dad37569fdd0e334bfa1245c73a1ac594663fd271ccbd2",
+      "postgresContainerId": "c7b9533ade8948b5f56e5b60ac5f5d7278e44e758a372e7377dad11ea008c0e3",
+      "bothRemovedByExactId": true,
+      "independentInspectConfirmedAbsent": true
+    }
+  },
+  "resetFingerprintCompatibility": {
+    "scope": "Reset retains protocol v1 four-element HMAC [external,email,password,purpose]; only registration includes username. The database model and locking implementation were unchanged.",
+    "red": {
+      "execSessionId": 58640,
+      "exitCode": 1,
+      "observedOutput": "expected: 200; actual: 409; {\"error\":{\"code\":\"operation_conflict\"}}",
+      "case": "Existing reset-personal case replaced its stored operation fingerprint with the deterministic v1 fingerprint, then retried the same request."
+    },
+    "green": {
+      "database": "SQLite",
+      "execSessionId": 45677,
+      "exitCode": 0,
+      "observedOutput": "ok  \tgithub.com/QuantumNous/new-api/router\t0.988s",
+      "assertions": "Exact legacy reset replay succeeds; authentication version remains unchanged. Existing username and security assertions also pass."
+    },
+    "sourceSha256": {
+      "controller/momo_identity.go": "c65dcff3fed3a9acc8bfc5a74df3d078cfaa0301c521afdf47bfff79532929ce",
+      "model/momo_identity.go": "dca91c5b417bcc3d7aa79b6e25715fc22f6d2561a5156e6c7840f66e5d4347ef",
+      "router/momo_identity_test.go": "0df3a03df44e119f80d4ab8780567a7fed6b4f7cb3c01795fd1b61e4ea9b346e"
+    },
+    "mysqlPostgresRerunAfterThisChange": false,
+    "reusedDatabaseEvidence": "The prior MySQL/PostgreSQL runs cover the unchanged database implementation; they are not described as a three-database rerun of the final HMAC-compatible artifact."
+  },
+  "finalBuiltArtifacts": {
+    "darwinArm64": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/gateway/new-api",
+      "sha256": "df06f1c5a4e86c8e4994b5366c25e919ac0cc5d8116bc771e0ec93ef0e61454c"
+    },
+    "linuxAmd64": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/gateway/new-api-linux-amd64",
+      "sha256": "717185a7aeb6c38976becb4dbbfa7bd1f67c37ab6fabdb426c1386603e2b76fb"
+    }
+  },
+  "combinedSameVersionThreeDatabaseRerun": false,
+  "liveAccountsAccessed": false,
+  "secretsIncluded": false
+}

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "release": "/opt/momo/releases/account-display-20261130-ce2fc9e8",
+  "backup": "/var/backups/momo/account-display-20261130-ce2fc9e8",
+  "platformSha256": "ce2fc9e8d439a4f7d2d3a801bdce63ad4ef2e26bd0bd1bd080e4578fd7e20955",
+  "unchangedPids": {
+    "momo-gateway": "21063",
+    "momo-console": "21136",
+    "momobot": "17242"
+  },
+  "time": "2026-11-30 20:57:47 +0800",
+  "checks": "read-only deployment health; no real user verification"
+}

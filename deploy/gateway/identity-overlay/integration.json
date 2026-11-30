@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "baseCommit": "c9c6da2786b6a0912215127e78e28fbc6650c85f",
+  "edits": [
+    {
+      "path": "controller/momo_management.go",
+      "sha256": "d6b002c0104330067220cf728a110b3e21fc1a830ef128a53bfe0174c8f02cfb",
+      "replacements": [
+        {
+          "before": "PricingVersionKey [32]byte",
+          "after": "PricingVersionKey [32]byte\n\tIdentityFingerprintKey [32]byte"
+        }
+      ],
+      "appliedSha256": "f0d8cd7d873701cb92966afbee64b9ebe3ac1026e38344c58e87346b978d8194"
+    },
+    {
+      "path": "router/momo_management.go",
+      "sha256": "9af87459fdeadc06a00bf151268e1d926a44b9dfb0f6eb48787ff13ebd56807d",
+      "replacements": [
+        {
+          "before": "{\"GET\", \"/accounts/{account}\", \"accounts:read\", controller.MoMoManagement.Wallet},",
+          "after": "{\"GET\", \"/accounts/{account}\", \"accounts:read\", controller.MoMoManagement.Wallet},\n\t{\"GET\", \"/accounts/{account}/identity\", \"identity:read\", controller.MoMoManagement.Identity},\n\t{\"PUT\", \"/accounts/{account}/identity\", \"identity:write\", controller.MoMoManagement.SetIdentity},"
+        },
+        {
+          "before": "handler := controller.MoMoManagement{ServiceID: c.serviceID, Store: c.store, PricingVersionKey: [32]byte(versionKey.Sum(nil))}",
+          "after": "identityKey := hmac.New(sha256.New, c.credential[:])\n\t_, _ = identityKey.Write([]byte(\"momo-identity-key-v1\"))\n\thandler := controller.MoMoManagement{ServiceID: c.serviceID, Store: c.store, PricingVersionKey: [32]byte(versionKey.Sum(nil)), IdentityFingerprintKey: [32]byte(identityKey.Sum(nil))}"
+        },
+        {
+          "before": "if r.Method != http.MethodPost && (r.ContentLength != 0 || len(r.TransferEncoding) != 0) {",
+          "after": "if r.Method != http.MethodPost && !(r.Method == http.MethodPut && route.path == \"/accounts/{account}/identity\") && (r.ContentLength != 0 || len(r.TransferEncoding) != 0) {"
+        },
+        {
+          "before": "[]string{http.MethodGet, http.MethodPost, http.MethodDelete}",
+          "after": "[]string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete}"
+        }
+      ],
+      "appliedSha256": "8a464e4ac98edb0a2cc6b2dddd7cfab1e7eec7d9f4cbe798740b7e2466f82c92"
+    }
+  ]
+}

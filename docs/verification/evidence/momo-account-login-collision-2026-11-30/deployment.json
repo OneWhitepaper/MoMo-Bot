@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "release": "/opt/momo/releases/account-login-fix-20261130-a7d30771",
+  "backup": "/var/backups/momo/account-login-fix-20261130-a7d30771",
+  "platformSha256": "a7d3077132c69876aa1115144dae64ce9d5e092ec23b1a3dfbda1823fa6b0393",
+  "primaryUserId": 5,
+  "preservedLegacyUserId": 4,
+  "legacyUsername": "momo_legacy_4",
+  "loginIdentifierMatches": [
+    5
+  ],
+  "usersWalletsKeysPreserved": true,
+  "legacyUserOnlyUsernameChanged": true,
+  "boundUserUntouched": true,
+  "configUnchanged": true,
+  "personalRuntimePidUnchanged": "17242",
+  "productionChecks": "Read-only after approved repair; no registration/login/model test against real accounts",
+  "time": "2026-11-30 17:33:45 +0800"
+}

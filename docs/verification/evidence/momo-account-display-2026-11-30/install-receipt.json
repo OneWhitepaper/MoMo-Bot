@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "installedApp": "/Users/zizimutou/Applications/MoMo bot.app",
+  "archiveSha256": "a6777da494edaca677eb832ac00a78bbd94cff3a59942f1032bb00677f8e565a",
+  "previousArchiveSha256": "a6777da494edaca677eb832ac00a78bbd94cff3a59942f1032bb00677f8e565a",
+  "backup": "/Users/zizimutou/Library/Application Support/MoMo bot/upgrade-backups/2026-11-30-account-display",
+  "beforePids": [
+    6771
+  ],
+  "afterPids": [
+    12563
+  ],
+  "profileChanged": false,
+  "checks": "artifact and process startup; no real account verification",
+  "time": "2026-11-30T20:57:47.260779+08:00",
+  "uiManifestSha256": "9ef53cd883236138de1b3325ddb0d63f11348e2c911c531fdd1abc160e9a31a8",
+  "installedUiMatchesCandidate": true,
+  "uiChangedFromPrevious": true
+}

@@ -1,0 +1,176 @@
+{
+  "target": "Node.js 24 Linux",
+  "bundle": "ESM with Node builtin dependencies; optional pg-native/OpenTelemetry omitted",
+  "esbuild": "0.28.2",
+  "entrypoints": [
+    {
+      "path": "apps/platform/src/main.mjs",
+      "bytes": 3878749,
+      "sha256": "ce2fc9e8d439a4f7d2d3a801bdce63ad4ef2e26bd0bd1bd080e4578fd7e20955",
+      "optionalRuntimePackages": [
+        "pg-native",
+        "@opentelemetry/api"
+      ]
+    },
+    {
+      "path": "apps/platform/src/migrate-main.mjs",
+      "bytes": 958288,
+      "sha256": "828e46c4a7ccb42e277ef321b584931660f72c1d20f5376dbd6f1f31c8d0c8c8",
+      "optionalRuntimePackages": [
+        "pg-native"
+      ]
+    }
+  ],
+  "migrations": {
+    "count": 24,
+    "newMigrations": 0,
+    "allExistingDeployedMatch": true,
+    "files": [
+      {
+        "path": "apps/platform/migrations/0001_platform.sql",
+        "bytes": 4572,
+        "sha256": "bf861f9eb24dc96779ee2867f379d5b87f9d5c5db81f1ab830a04f55e65f3105",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0002_current_sign_in_otp.sql",
+        "bytes": 390,
+        "sha256": "d44efec796f1bce9f1a550366cf0a80d4d5823a74f7f5aed4ca9ac4ae586b3b5",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0003_gateway_management.sql",
+        "bytes": 2269,
+        "sha256": "019583d7a4fbfed873ab6eb9c3aa32b977ad67827521e24d3052a9872ec9c1f5",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0004_model_access.sql",
+        "bytes": 7636,
+        "sha256": "a37aab3dd99de425f7718d5fe8bdb51b28aba9bae7c34aa07a014957999c5946",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0005_desktop_enrollment.sql",
+        "bytes": 2260,
+        "sha256": "cd3ea1fdcdce8a9bbb7a983f0b0aaaad440be0b7ed0f137ed1f5b4d2b753427a",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0006_hosted_access.sql",
+        "bytes": 8821,
+        "sha256": "f416e4b1c8633053acb6da2504a11f5bcb5b0641f332673c48364b5f0518eb71",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0007_runtime_job_requests.sql",
+        "bytes": 2981,
+        "sha256": "e7ba1cbb12d10ed74c3c46cac5316460a07055898aac5c804207e0514ae333e2",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0008_runtime_settings.sql",
+        "bytes": 1710,
+        "sha256": "dbcbd44ca4d568f6941232d545f50bd65c132836918900d47778ea1eb3447dca",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0010_oidc.sql",
+        "bytes": 4641,
+        "sha256": "9e1466738113bf958e3d43d15c11da853b830dffcf4d3882e949ff7da4ecb254",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0011_cloud_home.sql",
+        "bytes": 6733,
+        "sha256": "c7e2174412c4e98f9d27dddfd595c179fed46d01864d4658bdee1b2e3fd9386a",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0013_workspace_console.sql",
+        "bytes": 1960,
+        "sha256": "df13546b695e674d1f9b0b65814534927ba874db8b387ab49eaa97a4ca52e0b5",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0014_software_plans.sql",
+        "bytes": 4153,
+        "sha256": "09f58a32ffc6f286b3254262df387a287beda40fae80a268296089a4479ab9a2",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0015_platform_operators.sql",
+        "bytes": 197,
+        "sha256": "bacb9ba457f9c53a60d2f46a26a45060ae4c8141d22dd32b26f276e46da8796c",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0016_operator_console.sql",
+        "bytes": 1755,
+        "sha256": "aacbd0babb079faf38fa82aa62f77fd60ea964beb2a4aa79edba65c8160ac839",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0017_model_recharge_commands.sql",
+        "bytes": 1374,
+        "sha256": "a3036889e1691a8692af52a408cee95afb279e52bdb0d2aad9144028e59215a4",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0018_recharge_case_commands.sql",
+        "bytes": 1382,
+        "sha256": "d83880052ba6ed82806cfa495385fd59922e533d25d57417fd178a78012c08d6",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0019_workspace_slack_management.sql",
+        "bytes": 1388,
+        "sha256": "63223543eee5947defc95387bd6b9a2a393ffed32675a8a827d5f220325a84a7",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0020_fleet_jobs.sql",
+        "bytes": 14287,
+        "sha256": "d3a25d0fe8d4631ffdad156a4b18806a06ce4d7a0bdc20477db62d7d0b406b13",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0021_fleet_claims.sql",
+        "bytes": 1045,
+        "sha256": "825f4fc9b029a2f2a65dcf8c80114f5d3fb439c94f7d94f0f4155478817e9bb3",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0022_fleet_workspace_progress.sql",
+        "bytes": 113,
+        "sha256": "c81859c344f4e8ff714a4579dea2564d1eb7bc0e4f54e637d0c24c6fe84d171b",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0023_fleet_seeds.sql",
+        "bytes": 2396,
+        "sha256": "6a3a0bd4fbbc1c59bdafdefdcc9610006518a7c4e7bc1cb5df8ccfd62b6d8f69",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0024_workspace_member_operations.sql",
+        "bytes": 642,
+        "sha256": "3131f4cca1ceadb1674e45ea059897ef89436d2b2d36a71a2dd5d578538b4df7",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0025_fleet_pending_observations.sql",
+        "bytes": 2859,
+        "sha256": "746c9fcdf81417423269a166b73bb485f1430a92e0b6f106a5b92b8ffe938991",
+        "existingDeployedMatch": true
+      },
+      {
+        "path": "apps/platform/migrations/0026_fleet_recovery_seed_materials.sql",
+        "bytes": 2230,
+        "sha256": "c14ee89f73faa946235be6e447e23a008f9e7b929812511aa2ad1e6e22c4257a",
+        "existingDeployedMatch": true
+      }
+    ]
+  },
+  "noNativeBinaryFiles": true
+}

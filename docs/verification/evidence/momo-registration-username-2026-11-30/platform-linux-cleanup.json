@@ -1,0 +1,36 @@
+{
+  "command": "node --experimental-strip-types .omb-scratch/account-username-2026-11-30/smoke-platform-bundle.ts",
+  "exitCode": 0,
+  "reportPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/platform-bundle-linux-smoke.json",
+  "logPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/platform-bundle-linux-smoke.log",
+  "containers": [
+    {
+      "role": "database",
+      "id": "818f256e3e0c7668448139fa28dce288d90efca99f162bde656418c6b057ac26",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 818f256e3e0c7668448139fa28dce288d90efca99f162bde656418c6b057ac26"
+    },
+    {
+      "role": "migration",
+      "id": "9d5c42b81b568064ab7496027f327a4d5d1b8e76c6f438bd66a38957efa266b8",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 9d5c42b81b568064ab7496027f327a4d5d1b8e76c6f438bd66a38957efa266b8"
+    },
+    {
+      "role": "smoke",
+      "id": "57477820dfd3091c76b19c89e1c4fab6e0ba820ed10864c949237cbdf795d172",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 57477820dfd3091c76b19c89e1c4fab6e0ba820ed10864c949237cbdf795d172"
+    }
+  ],
+  "gateway": {
+    "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/gateway/new-api-linux-amd64",
+    "sha256": "717185a7aeb6c38976becb4dbbfa7bd1f67c37ab6fabdb426c1386603e2b76fb",
+    "architecture": "ELF 64-bit x86-64, statically linked",
+    "reusesThreeDatabaseEvidence": true
+  },
+  "dailyDataAccessed": false
+}

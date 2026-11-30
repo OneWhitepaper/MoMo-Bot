@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "reproduced": "Native username-or-email lookup selected the older username-only account instead of the verified-email wallet",
+  "before": {
+    "legacyId": 2,
+    "registeredId": "3",
+    "matchedOld": true
+  },
+  "after": {
+    "nativeId": "3",
+    "expectedWalletId": "3",
+    "oldAccountPreserved": true,
+    "oldUsername": "legacy_fixture"
+  },
+  "gateway": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-management-fixture-NYcG2K",
+  "scope": "Disposable native gateway, synthetic accounts/password/wallet; no live data"
+}

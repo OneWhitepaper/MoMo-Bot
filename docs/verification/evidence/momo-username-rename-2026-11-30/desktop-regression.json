@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-30",
+  "scope": "Desktop inline account username editor, trusted main IPC and current-session rename client. Isolated in-process fixtures only. No live account mutation, packaging or deployment.",
+  "files": {
+    "shared/momo-account.ts": "f7bacf866e4b6d56cb43deb21e55ceaaa7779c9017fb31b2c6383ed3fe6b4498",
+    "electron/momo-account.d.mts": "1cd18e3a565412529a1b81ad976e94f67b212ba3dc77b07260527a5918d52c0a",
+    "electron/momo-account.mjs": "34033e33cb1dbc6ec800d68386b9254a6f8ec4aed02573163d9135272f38ddcf",
+    "electron/momo-account-main.mjs": "375842d5aface1602fd658c5d8598b07acf10bd5ec1bd6e47851a3543c804a22",
+    "electron/preload.cjs": "8f3963b10f4bdf6cc9a7542a3f985f05f17b74bdc938f11a7003f8cf2cb44a8a",
+    "electron/momo-account.node-test.mjs": "2ce7188c9766fd968319709c2e63753b465c1685d107fd5c672163c8e6730155",
+    "electron/momo-account-main.node-test.mjs": "b8c171af81193f2de44ce054ec24d19a6867e0abec7eb96f708b256a531da0ca",
+    "src/components/MomoAccountSettings.tsx": "23bc8b0d1838f988d995d0af85350089a4fdd4f796c139fafd6e0c31cdd30dce",
+    "src/components/MomoAccountSettings.dom.test.ts": "9a911b76a350df70229e4b0365443717e9a75de96353bf6db478b93b667008f2",
+    "src/components/MomoAuthGate.dom.test.ts": "ec5f51ddf9fa0cd63b660fa87377b529ada8aa63e1b17846d0218012f5e053fd",
+    "src/locales/en.json": "55ad541009c8e5678900c5c564da0eea98f461e02605f7c1f52512f1fe2d53f4",
+    "src/locales/zh.json": "dd53dc9207a35546d82a1b2e9db404c7833ce20539063dbdbe595e9def12766d"
+  },
+  "checks": [
+    {
+      "command": "node --test electron/momo-account.node-test.mjs electron/momo-account-main.node-test.mjs",
+      "exitCode": 0,
+      "pass": 44,
+      "fail": 0,
+      "log": ".omb-scratch/username-rename-desktop-node.log"
+    },
+    {
+      "command": "pnpm exec vitest run src/components/MomoAccountSettings.dom.test.ts src/components/MomoAuthGate.dom.test.ts src/components/settings/momo-account-summary.dom.test.ts",
+      "exitCode": 0,
+      "pass": 31,
+      "fail": 0,
+      "log": ".omb-scratch/username-rename-desktop-dom.log"
+    },
+    {
+      "command": "pnpm exec tsc -b",
+      "exitCode": 0,
+      "log": ".omb-scratch/username-rename-desktop-typecheck.log"
+    },
+    {
+      "command": "pnpm exec oxlint --deny-warnings [desktop touched files]",
+      "exitCode": 0,
+      "log": ".omb-scratch/username-rename-desktop-lint.log"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "limitations": [
+    "Joint platform and native New API integration belongs to root candidate validation.",
+    "No live account or OS credential store mutation in this verification."
+  ]
+}

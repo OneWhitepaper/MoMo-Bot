@@ -1,0 +1,20 @@
+
+> momobot@0.1.187 i18n:check /Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot
+> node scripts/generate-locale.mjs --check
+
+de.json: 37% (4580/12446)
+es.json: 54% (6755/12446)
+fr.json: 33% (4169/12446)
+hi.json: 32% (4021/12446)
+it.json: 96% (11917/12446)
+ja.json: 67% (8291/12446)
+ko.json: 64% (7982/12446)
+pl.json: 60% (7451/12446)
+pt-br.json: 99% (12377/12446)
+ru.json: 60% (7505/12446)
+tr.json: 50% (6250/12446)
+uk.json: 36% (4438/12446)
+vi.json: 52% (6431/12446)
+zh-tw.json: 85% (10586/12446)
+zh.json: 99% (12325/12446)
+locale catalogs valid (16 languages, 12446 English strings)

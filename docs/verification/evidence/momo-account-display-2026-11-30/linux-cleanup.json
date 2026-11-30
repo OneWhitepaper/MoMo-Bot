@@ -1,0 +1,46 @@
+{
+  "command": "node --experimental-strip-types .omb-scratch/account-display-2026-11-30/smoke-platform-bundle.ts",
+  "exitCode": 0,
+  "reportPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-display-2026-11-30/platform-bundle-linux-smoke.json",
+  "logPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-display-2026-11-30/platform-bundle-linux-smoke.log",
+  "containers": [
+    {
+      "role": "database",
+      "id": "cb3e55328853163c939014dfe30e6d2da23f1c510dbe2ca0d1212b0419d9fbcb",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: cb3e55328853163c939014dfe30e6d2da23f1c510dbe2ca0d1212b0419d9fbcb"
+    },
+    {
+      "role": "migration",
+      "id": "4418a7361c6a83fc7c2e2b7b43182beadc230c48d9f21d8c7f967b51d9f67903",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 4418a7361c6a83fc7c2e2b7b43182beadc230c48d9f21d8c7f967b51d9f67903"
+    },
+    {
+      "role": "smoke",
+      "id": "9190259fb132f43016c8253f83fbb35c0a6998573625eeb499a50e5ada8d976e",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 9190259fb132f43016c8253f83fbb35c0a6998573625eeb499a50e5ada8d976e"
+    }
+  ],
+  "artifacts": {
+    "main.mjs": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-display-2026-11-30/platform-bundle/apps/platform/src/main.mjs",
+      "sha256": "ce2fc9e8d439a4f7d2d3a801bdce63ad4ef2e26bd0bd1bd080e4578fd7e20955"
+    },
+    "migrate-main.mjs": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-display-2026-11-30/platform-bundle/apps/platform/src/migrate-main.mjs",
+      "sha256": "828e46c4a7ccb42e277ef321b584931660f72c1d20f5376dbd6f1f31c8d0c8c8"
+    }
+  },
+  "gatewayEvidenceReused": {
+    "sha256": "717185a7aeb6c38976becb4dbbfa7bd1f67c37ab6fabdb426c1386603e2b76fb",
+    "receiptPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-username-2026-11-30/gateway/gateway-test-receipt.json",
+    "goTestsRerun": false
+  },
+  "scope": "Existing Linux platform startup, migrations, anonymous session, unconfigured gateway failure, and clean shutdown smoke. Signed-in username projection is outside this smoke; the parent agent owns its joint verification.",
+  "dailyDataAccessed": false
+}

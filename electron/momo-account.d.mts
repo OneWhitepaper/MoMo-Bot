@@ -1,4 +1,4 @@
-import type { MomoAccountState, MomoPersonalConnection } from "../shared/momo-account.ts";
+import type { MomoAccountState, MomoPersonalConnection, MomoPasswordPurpose, MomoPasswordRegistration, MomoPasswordVerification } from "../shared/momo-account.ts";
 
 export interface MomoAccountStore {
   read(): Promise<unknown>;
@@ -7,8 +7,13 @@ export interface MomoAccountStore {
 
 export interface MomoAccountClient {
   state(): MomoAccountState;
+  signIn(email: string, password: string): Promise<MomoAccountState>;
+  sendPasswordCode(email: string, purpose: MomoPasswordPurpose): Promise<MomoAccountState>;
+  register(input: MomoPasswordRegistration): Promise<MomoAccountState>;
+  resetPassword(input: MomoPasswordVerification): Promise<MomoAccountState>;
   sendCode(email: string): Promise<MomoAccountState>;
   verify(code: string): Promise<MomoAccountState>;
+  renameUsername(username: string, currentPassword: string): Promise<MomoAccountState>;
   cancel(): Promise<MomoAccountState>;
   refresh(): Promise<MomoAccountState>;
   signOut(): Promise<MomoAccountState>;

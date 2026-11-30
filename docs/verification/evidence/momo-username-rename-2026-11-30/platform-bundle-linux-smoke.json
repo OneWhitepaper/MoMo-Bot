@@ -1,0 +1,23 @@
+{
+  "platform": "linux",
+  "arch": "arm64",
+  "node": "v24.19.0",
+  "health": 200,
+  "session": 200,
+  "unconfiguredPasswordGateway": 503,
+  "externalNodeModulesMounted": false,
+  "mailSent": 0,
+  "cleanShutdown": true,
+  "existingMigrationsReused": 24,
+  "migrationStdout": "MoMo platform migrations applied.",
+  "dailyDataAccessed": false,
+  "containerIds": {
+    "database": "4c311963340a15ac6f67829d3af0a9a9b451850ed01f466c29d0b3a0b7553752",
+    "migration": "3cb71d0cdce1d7c111abb3ff50fa73e833badebfd51ca0520080daf02aa2e796",
+    "smoke": "09df4718e3f0f9531cd267612f8097d34b3d0a225c00cebd4590e70055a1b857"
+  },
+  "processExitCodes": {
+    "migration": 0,
+    "smoke": 0
+  }
+}

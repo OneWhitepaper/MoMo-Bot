@@ -17,6 +17,9 @@ const problem = code => Object.assign(new Error("MoMo account action could not b
 const failed = (status, retryAt) => Object.assign(problem(status === 429 ? "rate-limited" : "unavailable"), { status, retryAt });
 const expiry = value => typeof value === "string" ? Date.parse(value) : NaN;
 const copy = value => structuredClone(value);
+const validPassword = value => text(value, 72) && Array.from(value).length >= 8 && Buffer.byteLength(value) <= 72;
+const validUsername = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9_]{2,19}$/.test(value.trim());
+const authProblems = { invalid_credentials: "invalid-credentials", additional_verification_required: "additional-verification-required", password_login_required: "invalid-credentials", invalid_password: "invalid-password", invalid_username: "invalid-username", username_taken: "username-taken", operation_conflict: "operation-conflict", account_exists: "account-exists", invalid_otp: "wrong-code", invalid_code: "wrong-code", verification_failed: "wrong-code", rate_limited: "rate-limited" };
 
 function parseUser(value) {
   if (!value || !text(value.id, 128) || !emailAddress(value.email) || !text(value.name, 200, true)) throw problem("unavailable");
@@ -41,6 +44,7 @@ function parseRecord(value, origin, relayOrigin) {
       !["connecting", "ready", "cleanup"].includes(value.phase) || !Number.isSafeInteger(value.sessionExpiresAt) || value.sessionExpiresAt < 0) throw problem("cleanup-required");
   if (value.user && parseUser(value.user).email !== value.email) throw problem("cleanup-required");
   if (![value.acknowledged, value.keyRevoked, value.sessionEnded].every(flag => typeof flag === "boolean")) throw problem("cleanup-required");
+  if (value.recovery && (!secret(value.recovery.bearer) || typeof value.recovery.verified !== "boolean")) throw problem("cleanup-required");
   if (value.accountId !== null && !uuid.test(value.accountId)) throw problem("cleanup-required");
   const operation = value.operation;
   if (operation && (!uuid.test(operation.operationId) || !text(operation.name, 50) || Buffer.byteLength(operation.name) > 50 || !modelsList(operation.models) ||
@@ -107,7 +111,13 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
       }
       if (!response.ok) {
         const retry = Number(response.headers.get("retry-after"));
-        throw failed(response.status, response.status === 429 ? now() + Math.min(3600, Number.isFinite(retry) && retry > 0 ? retry : 60) * 1000 : undefined);
+        const failure = failed(response.status, response.status === 429 ? now() + Math.min(3600, Number.isFinite(retry) && retry > 0 ? retry : 60) * 1000 : undefined);
+        try {
+          const detail = JSON.parse(new TextDecoder().decode(Buffer.concat(chunks)));
+          const issue = authProblems[detail?.code ?? detail?.error?.code];
+          if (issue) failure.problem = issue;
+        } catch {}
+        throw failure;
       }
       if (response.status === 204) return { data: null, headers: response.headers };
       if (!response.headers.get("content-type")?.toLowerCase().startsWith("application/json")) throw problem("unavailable");
@@ -134,20 +144,44 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
     loaded = true;
   }
   const accountPath = () => `${prefix}/billing-accounts/${record.accountId}`;
-  async function cleanup(runtimeStopped = true) {
+  const cleanupState = (issue = "cleanup-required") => ({ status: "signed-out", ...(record?.email ? { email: record.email } : {}),
+    ...(record?.user && record?.accountId ? { recoveryEmail: record.email } : {}), models: [], modelsReady: false, problem: issue });
+  async function endRecoverySession() {
+    if (!record?.recovery) return true;
+    try {
+      try { await request("/api/auth/sign-out", { method: "POST", body: {}, token: record.recovery.bearer, cleanup: true }); }
+      catch (error) { if (error?.status !== 401) throw error; }
+      delete record.recovery; await save(); return true;
+    } catch { return false; }
+  }
+  async function verifyRecoverySession() {
+    const token = record.recovery.bearer;
+    const { data: session } = await request(`${prefix}/session`, { token, cleanup: true });
+    const user = parseUser(session?.user);
+    if (!record.user || user.id !== record.user.id || user.email !== record.email || !Number.isSafeInteger(expiry(session.expiresAt)) || expiry(session.expiresAt) <= now()) throw problem("cleanup-required");
+    const { data } = await request(`${prefix}/billing-accounts`, { token, cleanup: true });
+    if (!Array.isArray(data?.accounts) || !data.accounts.some(account => account.id === record.accountId && account.kind === "personal" && account.organizationId === null && account.canManage === true)) throw problem("cleanup-required");
+  }
+  async function cleanup(runtimeStopped = true, preserveRecovery = false) {
     if (blocked) return false;
     if (!record) return runtimeStopped;
     record.phase = "cleanup";
     try { await save(); } catch {}
     try {
+      if (record.recovery) {
+        if (!record.recovery.verified) { if (!await endRecoverySession()) throw problem("cleanup-required"); }
+        else try { await verifyRecoverySession(); }
+        catch (error) { await endRecoverySession(); throw error; }
+      }
+      const managementToken = record.recovery?.bearer ?? record.bearer;
       const operation = record.operation;
       if (operation && !record.keyRevoked && expiry(operation.expiresAt) > now()) {
         if (!operation.keyId) {
           let response;
-          try { response = await request(`${accountPath()}/operations/${operation.operationId}`, { token: record.bearer, cleanup: true }); }
+          try { response = await request(`${accountPath()}/operations/${operation.operationId}`, { token: managementToken, cleanup: true }); }
           catch (error) {
             if (error?.status !== 404) throw error;
-            response = await request(`${accountPath()}/keys`, { method: "POST", body: { ...operation, keyId: undefined }, token: record.bearer, cleanup: true });
+            response = await request(`${accountPath()}/keys`, { method: "POST", body: { ...operation, keyId: undefined }, token: managementToken, cleanup: true });
           }
           const result = response.data?.operation;
           if (result?.id !== operation.operationId || result.kind !== "create_key") throw problem("cleanup-required");
@@ -156,7 +190,7 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
           else throw problem("cleanup-required");
         }
         if (!record.keyRevoked) {
-          const { data } = await request(`${accountPath()}/keys/${operation.keyId}`, { method: "DELETE", token: record.bearer, cleanup: true });
+          const { data } = await request(`${accountPath()}/keys/${operation.keyId}`, { method: "DELETE", token: managementToken, cleanup: true });
           if (data?.status !== "revoked") throw problem("cleanup-required");
           record.keyRevoked = true;
         }
@@ -167,6 +201,8 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
         record.sessionEnded = true;
       }
       if (!runtimeStopped) throw problem("cleanup-required");
+      if (preserveRecovery) return true;
+      if (!await endRecoverySession()) throw problem("cleanup-required");
       try { await store.write(null); } catch { throw problem("storage-unavailable"); }
       record = null;
       return true;
@@ -178,10 +214,10 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
   function publicAccount(wallet, models = [], ready = false, issue) {
     return { status: "signed-in", email: record.email, user: copy(record.user), ...(wallet ? { wallet } : {}), models: [...models], modelsReady: ready, ...(issue ? { problem: issue } : {}) };
   }
-  async function modelsUnavailable(wallet, models, stamp) {
+  async function modelsUnavailable(wallet, models, stamp, issue = "models-unavailable") {
     if (!await fence()) throw problem("models-unavailable");
     check(stamp);
-    return publish(publicAccount(wallet, models, false, "models-unavailable"), stamp);
+    return publish(publicAccount(wallet, models, false, issue), stamp);
   }
   async function pages(route, stamp, inspect) {
     const cursors = new Set(); let cursor;
@@ -199,7 +235,7 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
     check(stamp);
     if (!record || record.phase === "cleanup") {
       if (!await fence()) throw problem("models-unavailable"); check(stamp);
-      if (record && !await cleanup()) return publish({ status: "signed-out", models: [], modelsReady: false, problem: "cleanup-required" }, stamp);
+      if (record && !await cleanup()) return publish(cleanupState(), stamp);
       return publish({ status: "signed-out", models: [], modelsReady: false }, stamp);
     }
     const { data: session } = await request(`${prefix}/session`, { token: record.bearer }); check(stamp);
@@ -219,7 +255,7 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
     await save(); check(stamp);
     if (wallet.status !== "ready") return modelsUnavailable(wallet, [], stamp);
     const remaining = BigInt(wallet.quota.remaining.split(".")[0]);
-    if (remaining < 1n) return modelsUnavailable(wallet, [], stamp);
+    if (remaining < 1n) return modelsUnavailable(wallet, [], stamp, "insufficient-quota");
     const { data: catalog } = await request(`${accountPath()}/models?limit=50`, { token: record.bearer }); check(stamp);
     if (catalog?.status !== "ready" || !Array.isArray(catalog.items)) throw problem("models-unavailable");
     const models = [...new Set(catalog.items.map(item => item?.id).filter(id => typeof id === "string" && modelName.test(id) && !id.includes("::")))].slice(0, 50);
@@ -229,7 +265,7 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
       while (Buffer.byteLength(name) > 50) name = Array.from(name).slice(0, -1).join("");
       const ends = Math.floor(Math.min(record.sessionExpiresAt, now() + week) / 1000) * 1000;
       if (ends <= now()) throw failed(401);
-      record.operation = { operationId: randomUUID(), name, models, expiresAt: new Date(ends).toISOString(), quota: String(remaining > 2147483647n ? 2147483647n : remaining), keyId: null };
+      record.operation = { operationId: randomUUID(), name, models, expiresAt: new Date(ends).toISOString(), quota: "2147483647", keyId: null };
       await save(); check(stamp);
     }
     const operation = record.operation;
@@ -271,14 +307,17 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
     if (error === stale || !current(stamp)) return snapshot();
     const stopped = record ? await fence() : true;
     if (!current(stamp)) return snapshot();
+    if (!record && ["invalid-credentials", "invalid-password", "invalid-username", "username-taken", "operation-conflict", "account-exists", "wrong-code", "additional-verification-required"].includes(error?.problem)) {
+      return publish({ status: state.status === "email-sent" ? "email-sent" : "signed-out", ...(state.email ? { email: state.email } : {}), models: [], modelsReady: false, problem: error.problem }, stamp);
+    }
     if (error?.problem === "storage-unavailable" || error?.status === 401) {
       const cleaned = await cleanup(stopped);
       if (!current(stamp)) return snapshot();
-      return publish({ status: "signed-out", models: [], modelsReady: false, problem: cleaned ? (error?.problem === "storage-unavailable" ? "storage-unavailable" : "models-unavailable") : "cleanup-required" }, stamp);
+      return publish(cleaned ? { status: "signed-out", models: [], modelsReady: false, problem: error?.problem === "storage-unavailable" ? "storage-unavailable" : "models-unavailable" } : cleanupState(), stamp);
     }
     if (!stopped) {
       await cleanup(false);
-      return publish({ status: "signed-out", models: [], modelsReady: false, problem: "cleanup-required" }, stamp);
+      return publish(cleanupState(), stamp);
     }
     const issue = error?.problem === "rate-limited" ? "rate-limited" : verify && error?.status === 400 ? "wrong-code" : record?.user ? "models-unavailable" : "unavailable";
     const next = record?.user ? publicAccount(state.wallet, state.models, false, issue) : { status: state.email ? "email-sent" : "signed-out", ...(state.email ? { email: state.email } : {}), models: [], modelsReady: false, problem: issue };
@@ -304,12 +343,79 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
     const stamp = reset(), stopped = fence();
     publish({ status: "signed-out", models: [], modelsReady: false }, stamp);
     return enqueue(async () => {
-      try { await load(); check(stamp); const cleaned = await cleanup(await stopped); return publish({ status: "signed-out", models: [], modelsReady: false, ...(cleaned ? {} : { problem: "cleanup-required" }) }, stamp); }
+      try { await load(); check(stamp); const cleaned = await cleanup(await stopped); return publish(cleaned ? { status: "signed-out", models: [], modelsReady: false } : cleanupState(), stamp); }
       catch (error) { return actionFailure(error, stamp); }
     });
   };
+  async function connectAuthenticated(path, body, stamp, email) {
+    const { headers } = await request(path, { method: "POST", body });
+    const bearer = headers.get("set-auth-token"); if (!secret(bearer)) throw problem("unavailable");
+    return connectBearer(bearer, stamp, email);
+  }
+  async function connectBearer(bearer, stamp, email) {
+    record = { version: 1, origin, relayOrigin, bearer, email, user: null, sessionExpiresAt: 0, accountId: null, operation: null, key: null, acknowledged: false, keyRevoked: false, sessionEnded: false, phase: current(stamp) ? "connecting" : "cleanup" };
+    await save(); check(stamp);
+    return synchronize(stamp);
+  }
+  function passwordAction(kind, input) {
+    if (closed) return Promise.resolve(snapshot());
+    if (typeof input?.email !== "string" || input.email.trim().length > 50 || !emailAddress(input.email.trim())) return Promise.resolve(publish({ ...state, problem: "invalid-email" }));
+    if (kind === "register" && !validUsername(input.username)) return Promise.resolve(publish({ ...state, problem: "invalid-username" }));
+    if (!validPassword(input.password)) return Promise.resolve(publish({ ...state, problem: "invalid-password" }));
+    if (kind !== "sign-in" && (typeof input.code !== "string" || !/^\d{8}$/.test(input.code))) return Promise.resolve(publish({ ...state, problem: "wrong-code" }));
+    const email = input.email.trim().toLowerCase(), stamp = reset(), stopped = fence();
+    publish({ status: "connecting", email, models: [], modelsReady: false }, stamp);
+    return enqueue(async () => {
+      try {
+        await load(); check(stamp);
+        const runtimeStopped = await stopped;
+        if (blocked) return publish(cleanupState(), stamp);
+        if (!await cleanup(runtimeStopped)) {
+          check(stamp);
+          if (kind !== "sign-in" || !runtimeStopped || record?.email !== email || !record?.user || !record?.accountId || record.recovery) return publish(cleanupState(), stamp);
+          try {
+            const { headers } = await request("/api/auth/momo-password/sign-in", { method: "POST", body: { email, password: input.password } });
+            const bearer = headers.get("set-auth-token"); if (!secret(bearer)) throw problem("unavailable");
+            record.recovery = { bearer, verified: false }; await save(); check(stamp);
+            await verifyRecoverySession(); check(stamp); record.recovery.verified = true; await save(); check(stamp);
+            if (!await cleanup(runtimeStopped, true)) return publish(cleanupState(), stamp);
+            check(stamp); return await connectBearer(bearer, stamp, email);
+          } catch (error) {
+            if (error === stale || !current(stamp)) return snapshot();
+            await endRecoverySession();
+            return publish(cleanupState(error?.problem === "invalid-credentials" ? "invalid-credentials" : "cleanup-required"), stamp);
+          }
+        }
+        check(stamp);
+        const body = { email, password: input.password, ...(kind === "sign-in" ? {} : { otp: input.code }), ...(kind === "register" ? { username: input.username.trim() } : {}) };
+        if (kind === "reset") {
+          await request("/api/auth/momo-password/reset", { method: "POST", body }); check(stamp);
+          return publish({ status: "signed-out", email, models: [], modelsReady: false }, stamp);
+        }
+        return await connectAuthenticated(`/api/auth/momo-password/${kind}`, body, stamp, email);
+      } catch (error) { return actionFailure(error, stamp); }
+    });
+  }
   return {
     state: snapshot,
+    signIn: (email, password) => passwordAction("sign-in", { email, password }),
+    register: input => passwordAction("register", input),
+    resetPassword: input => passwordAction("reset", input),
+    sendPasswordCode(input, purpose) {
+      if (closed) return Promise.resolve(snapshot());
+      if (typeof input !== "string" || input.trim().length > 50 || !emailAddress(input.trim())) return Promise.resolve(publish({ ...state, problem: "invalid-email" }));
+      if (purpose !== "register" && purpose !== "reset") return Promise.resolve(publish({ ...state, problem: "unavailable" }));
+      const email = input.trim().toLowerCase(), stamp = reset(), stopped = fence();
+      return enqueue(async () => {
+        try {
+          await load(); check(stamp);
+          if (blocked || !await cleanup(await stopped)) return publish(cleanupState(), stamp);
+          check(stamp);
+          await request("/api/auth/momo-password/send-code", { method: "POST", body: { email, purpose } }); check(stamp);
+          return publish({ status: "email-sent", email, models: [], modelsReady: false }, stamp);
+        } catch (error) { return actionFailure(error, stamp); }
+      });
+    },
     sendCode(input) {
       if (closed) return Promise.resolve(snapshot());
       if (typeof input !== "string" || !emailAddress(input.trim())) return Promise.resolve(publish({ ...state, problem: "invalid-email" }));
@@ -317,7 +423,7 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
       return enqueue(async () => {
         try {
           await load(); check(stamp);
-          if (blocked || !await cleanup(await stopped)) return publish({ status: "signed-out", models: [], modelsReady: false, problem: "cleanup-required" }, stamp);
+          if (blocked || !await cleanup(await stopped)) return publish(cleanupState(), stamp);
           check(stamp);
           await request("/api/auth/email-otp/send-verification-otp", { method: "POST", body: { email, type: "sign-in" } }); check(stamp);
           return publish({ status: "email-sent", email, models: [], modelsReady: false }, stamp);
@@ -332,12 +438,31 @@ export function createMomoAccountClient({ origin: configuredOrigin, relayOrigin:
       return enqueue(async () => {
         try {
           check(stamp);
-          const { headers } = await request("/api/auth/sign-in/email-otp", { method: "POST", body: { email, otp: code } });
-          const bearer = headers.get("set-auth-token"); if (!secret(bearer)) throw problem("unavailable");
-          record = { version: 1, origin, relayOrigin, bearer, email, user: null, sessionExpiresAt: 0, accountId: null, operation: null, key: null, acknowledged: false, keyRevoked: false, sessionEnded: false, phase: current(stamp) ? "connecting" : "cleanup" };
-          await save(); check(stamp);
-          return await synchronize(stamp);
+          return await connectAuthenticated("/api/auth/sign-in/email-otp", { email, otp: code }, stamp, email);
         } catch (error) { return actionFailure(error, stamp, true); }
+      });
+    },
+    renameUsername(input, currentPassword) {
+      if (closed) return Promise.resolve(snapshot());
+      if (!validUsername(input)) return Promise.resolve(publish({ ...state, problem: "invalid-username" }));
+      if (!validPassword(currentPassword)) return Promise.resolve(publish({ ...state, problem: "invalid-password" }));
+      if (state.status !== "signed-in" || !record?.user || !secret(record.bearer)) return Promise.resolve(publish({ ...state, problem: "unavailable" }));
+      const username = input.trim(), stamp = generation;
+      return enqueue(async () => {
+        let accepted = false;
+        try {
+          await load(); check(stamp);
+          if (!record?.user || record.phase === "cleanup") throw problem("unavailable");
+          await request(`${prefix}/account/username`, { method: "POST", body: { username, currentPassword }, token: record.bearer }); check(stamp);
+          accepted = true;
+          return await synchronize(stamp);
+        } catch (error) {
+          if (error === stale || !current(stamp)) return snapshot();
+          if (accepted || (error?.status === 401 && error?.problem !== "invalid-credentials")) return actionFailure(error, stamp);
+          const issue = ["invalid-credentials", "invalid-username", "username-taken", "additional-verification-required", "rate-limited"].includes(error?.problem)
+            ? error.problem : "unavailable";
+          return publish({ ...state, problem: issue }, stamp);
+        }
       });
     },
     cancel: stop,

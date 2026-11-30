@@ -544,6 +544,11 @@ const bridge = {
   },
   momoAccount: process.argv.includes("--momo-platform-account=1") ? {
     state: () => ipcRenderer.invoke("momo-account:state"),
+    signIn: (email, password) => ipcRenderer.invoke("momo-account:signIn", typeof email === "string" ? email : "", typeof password === "string" ? password : ""),
+    sendPasswordCode: (email, purpose) => ipcRenderer.invoke("momo-account:sendPasswordCode", typeof email === "string" ? email : "", purpose === "register" || purpose === "reset" ? purpose : ""),
+    register: input => ipcRenderer.invoke("momo-account:register", { username: typeof input?.username === "string" ? input.username : "", email: typeof input?.email === "string" ? input.email : "", password: typeof input?.password === "string" ? input.password : "", code: typeof input?.code === "string" ? input.code : "" }),
+    resetPassword: input => ipcRenderer.invoke("momo-account:resetPassword", { email: typeof input?.email === "string" ? input.email : "", password: typeof input?.password === "string" ? input.password : "", code: typeof input?.code === "string" ? input.code : "" }),
+    renameUsername: (username, currentPassword) => ipcRenderer.invoke("momo-account:renameUsername", { username: typeof username === "string" ? username : "", currentPassword: typeof currentPassword === "string" ? currentPassword : "" }),
     sendCode: email => ipcRenderer.invoke("momo-account:sendCode", typeof email === "string" ? email : ""),
     verify: code => ipcRenderer.invoke("momo-account:verify", typeof code === "string" ? code : ""),
     cancel: () => ipcRenderer.invoke("momo-account:cancel"),

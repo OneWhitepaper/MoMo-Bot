@@ -1,0 +1,4 @@
+(node:27249) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Runtime platform fixture http://127.0.0.1:52401 (PID 27249); evidence: /var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-Uu2Z2e
+Personal account flow passed; evidence: /var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-Uu2Z2e

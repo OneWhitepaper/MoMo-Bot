@@ -43,7 +43,8 @@ export function assertPricingFixtureIdentity(metadata, expectedComposition) {
 }
 
 export async function createManagementGatewayFixture(options = {}) {
-  const { binary, signal, batchRedisPort, pricing = false, pricingRead = pricing, pricingComposition } = options
+  const { binary, signal, batchRedisPort, pricing = false, pricingRead = pricing, pricingComposition, identity = false } = options
+  if (typeof identity !== 'boolean') throw new Error('Invalid fixture identity mode.')
   if (typeof pricing !== 'boolean') throw new Error('Invalid fixture pricing mode.')
   if (typeof pricingRead !== 'boolean') throw new Error('Invalid fixture pricing scope.')
   if (!pricing && Object.hasOwn(options, 'pricingComposition')) throw new Error('Pricing fixture composition requires pricing mode.')
@@ -120,7 +121,7 @@ export async function createManagementGatewayFixture(options = {}) {
         MOMO_MANAGEMENT_SERVICE_ID: 'momo-fixture',
         MOMO_MANAGEMENT_CREDENTIAL: serviceCredential,
         MOMO_MANAGEMENT_DELIVERY_KEY: deliveryKey,
-        MOMO_MANAGEMENT_SCOPES: 'accounts:write,accounts:read,models:read,keys:write,keys:read,operations:read,keys:deliver,usage:read' + (pricingRead ? ',pricing:read' : ''),
+        MOMO_MANAGEMENT_SCOPES: 'accounts:write,accounts:read,models:read,keys:write,keys:read,operations:read,keys:deliver,usage:read' + (pricingRead ? ',pricing:read' : '') + (identity ? ',identity:read,identity:write' : ''),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     })

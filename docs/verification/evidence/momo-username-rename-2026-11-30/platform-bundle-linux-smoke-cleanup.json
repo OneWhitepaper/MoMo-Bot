@@ -1,0 +1,43 @@
+{
+  "command": "node --experimental-strip-types .omb-scratch/account-rename-2026-11-30/smoke-platform-bundle.ts",
+  "exitCode": 0,
+  "reportPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/platform-bundle-linux-smoke.json",
+  "logPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/platform-bundle-linux-smoke.log",
+  "containers": [
+    {
+      "role": "database",
+      "id": "4c311963340a15ac6f67829d3af0a9a9b451850ed01f466c29d0b3a0b7553752",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 4c311963340a15ac6f67829d3af0a9a9b451850ed01f466c29d0b3a0b7553752"
+    },
+    {
+      "role": "migration",
+      "id": "3cb71d0cdce1d7c111abb3ff50fa73e833badebfd51ca0520080daf02aa2e796",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 3cb71d0cdce1d7c111abb3ff50fa73e833badebfd51ca0520080daf02aa2e796"
+    },
+    {
+      "role": "smoke",
+      "id": "09df4718e3f0f9531cd267612f8097d34b3d0a225c00cebd4590e70055a1b857",
+      "inspectExitCode": 1,
+      "absent": true,
+      "stderr": "error: no such object: 09df4718e3f0f9531cd267612f8097d34b3d0a225c00cebd4590e70055a1b857"
+    }
+  ],
+  "artifacts": {
+    "main.mjs": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/platform-bundle/apps/platform/src/main.mjs",
+      "sha256": "2fd34f0f3dd111e543afac22f6a122e7336686318ad56697c9bd2ad48617719c"
+    },
+    "migrate-main.mjs": {
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/account-rename-2026-11-30/platform-bundle/apps/platform/src/migrate-main.mjs",
+      "sha256": "828e46c4a7ccb42e277ef321b584931660f72c1d20f5376dbd6f1f31c8d0c8c8"
+    }
+  },
+  "scope": "Existing Linux platform startup, migrations, anonymous session, unconfigured gateway failure, and clean shutdown smoke. Authenticated username changes are outside this smoke; the parent agent owns joint verification.",
+  "goSourceOrArtifactsTouched": false,
+  "externalNodeModulesMounted": false,
+  "dailyDataAccessed": false
+}

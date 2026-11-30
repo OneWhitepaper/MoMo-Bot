@@ -1,0 +1,90 @@
+{
+  "passed": true,
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "scope": "Username in the personal account card and settings navigation, including existing accounts with an empty platform name",
+  "rootCause": [
+    "Settings navigation discarded account name and retained only email",
+    "Existing platform account name was empty even though its bound New API user had a username"
+  ],
+  "behavior": {
+    "card": "Username with email as supporting text",
+    "navigation": "Username, falling back to email when name unavailable",
+    "source": "Current authenticated user password-provider account, personal billing account and native wallet must match; native identity external account, wallet and email must match",
+    "databaseWrites": false,
+    "localProfileChanged": false,
+    "oidcUnchanged": true
+  },
+  "verification": {
+    "sourceInputCount": 34,
+    "sourceInputsUnchanged": true,
+    "redExpectedName": "ExistingFixture",
+    "redActualName": "",
+    "platformRegressionPassed": true,
+    "uiDomPassed": 13,
+    "typecheckPassed": true,
+    "lintPassed": true,
+    "buildsPassed": true,
+    "legacyEmptyNameProjectionPassed": true,
+    "sameUserAndWallet": true,
+    "nativeGatewayUnchangedSha256": "df06f1c5a4e86c8e4994b5366c25e919ac0cc5d8116bc771e0ec93ef0e61454c",
+    "joinedPassed": true,
+    "walletRemaining": "999951",
+    "walletUsed": "49",
+    "independentReviewPassed": true,
+    "deploymentReviewPassed": true
+  },
+  "deployment": {
+    "passed": true,
+    "release": "/opt/momo/releases/account-display-20261130-ce2fc9e8",
+    "backup": "/var/backups/momo/account-display-20261130-ce2fc9e8",
+    "platformSha256": "ce2fc9e8d439a4f7d2d3a801bdce63ad4ef2e26bd0bd1bd080e4578fd7e20955",
+    "unchangedPids": {
+      "momo-gateway": "21063",
+      "momo-console": "21136",
+      "momobot": "17242"
+    },
+    "time": "2026-11-30 20:57:47 +0800",
+    "checks": "read-only deployment health; no real user verification"
+  },
+  "desktop": {
+    "passed": true,
+    "installedApp": "/Users/zizimutou/Applications/MoMo bot.app",
+    "archiveSha256": "a6777da494edaca677eb832ac00a78bbd94cff3a59942f1032bb00677f8e565a",
+    "previousArchiveSha256": "a6777da494edaca677eb832ac00a78bbd94cff3a59942f1032bb00677f8e565a",
+    "backup": "/Users/zizimutou/Library/Application Support/MoMo bot/upgrade-backups/2026-11-30-account-display",
+    "beforePids": [
+      6771
+    ],
+    "afterPids": [
+      12563
+    ],
+    "profileChanged": false,
+    "checks": "artifact and process startup; no real account verification",
+    "time": "2026-11-30T20:57:47.260779+08:00",
+    "uiManifestSha256": "9ef53cd883236138de1b3325ddb0d63f11348e2c911c531fdd1abc160e9a31a8",
+    "installedUiMatchesCandidate": true,
+    "uiChangedFromPrevious": true
+  },
+  "limitations": [
+    "All login, registration, wallet and model acceptance used disposable synthetic fixtures.",
+    "Live server checks were read-only; live accounts were not renamed or used for test requests.",
+    "Existing native usernames may still be machine-generated; this change displays them without renaming users.",
+    "OS credential-store and signing/notarization acceptance remain outside this display fix."
+  ],
+  "files": {
+    "account-username-narrow.png": "c7b211aaacf39099c1cfbfecd962448b35d7c0996a7d85188f3c763884f7a779",
+    "account-username.png": "c4912598039e3b81e27b754efc4c91d4715de8d4a0aa64ce0070cb7da4df2bd3",
+    "deployment-receipt.json": "d60c5c70c326e4caf68736f2432d4a216cef62276cdac0cc197738fe8c7540e1",
+    "desktop-cleanup.json": "c2aea3b238c81847a1f922df102736d912b8fbaf12cdc2c6c70383cb264402c3",
+    "desktop-content.json": "1f9eb118a214bd42a9c251bd7117c2e90cf0c03510510de26fb8c52003e3fbe0",
+    "install-receipt.json": "48caffccb4e28b8b21392503f5e3a848078a12c92c4eed323c16999c30970c07",
+    "joined-result.json": "2ece8a5853b76eeee00a6fb9726920cba3a9440147f9adc02a993b196696b06a",
+    "linux-cleanup.json": "bb4b8401aef2bbe3c34cf6cf99587d4acee397db83e7074721b073472e5479f0",
+    "linux-startup.json": "3db4ec3ff2b59da3bd0f7dbe23cc6659a704f3359fbd3e5660f4e27487057148",
+    "platform-bundle-manifest.json": "9dd3064d9b4143201d063b97e6e6327c3b130e60850e2d6a9ecaabf33280d3d5",
+    "source-inputs.json": "087c53ed6b1f0e5219a7850c2e6c02efb24fe460b11db3511349909e435e31a4",
+    "ui-regression.json": "6f280828130f072799be814f2f01e00fafaed21db16ccca9a8b4ec1ee46d6e6f"
+  },
+  "recordedAt": "2026-11-30T20:58:55.211151+08:00"
+}

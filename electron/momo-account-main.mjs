@@ -26,7 +26,7 @@ export function createMomoAccountMain({ env, packaged, remote, userData, encrypt
         readyFor = connection ? proc : null;
       } });
   };
-  const controls = Object.fromEntries(["state", "sendCode", "verify", "cancel", "refresh", "signOut"].map(method =>
+  const controls = Object.fromEntries(["state", "sendCode", "verify", "signIn", "sendPasswordCode", "register", "resetPassword", "renameUsername", "cancel", "refresh", "signOut"].map(method =>
     [method, (...args) => method === "state" ? view(ensure().state()) : ensure()[method](...args).then(view)]));
   return {
     available: () => target() !== null,
@@ -44,6 +44,16 @@ export function installMomoAccountIpc({ ipcMain, guard, client }) {
   for (const method of ["state", "cancel", "refresh", "signOut"]) {
     ipcMain.handle(`momo-account:${method}`, guard(`momo-account:${method}`, () => client()[method]()));
   }
+  ipcMain.handle("momo-account:signIn", guard("momo-account:signIn", (_event, email, password) => client().signIn(typeof email === "string" ? email : "", typeof password === "string" ? password : "")));
+  ipcMain.handle("momo-account:sendPasswordCode", guard("momo-account:sendPasswordCode", (_event, email, purpose) => client().sendPasswordCode(typeof email === "string" ? email : "", purpose === "register" || purpose === "reset" ? purpose : "")));
+  for (const method of ["register", "resetPassword"]) {
+    ipcMain.handle(`momo-account:${method}`, guard(`momo-account:${method}`, (_event, input) => client()[method]({
+      ...(method === "register" ? { username: typeof input?.username === "string" ? input.username : "" } : {}),
+      email: typeof input?.email === "string" ? input.email : "", password: typeof input?.password === "string" ? input.password : "", code: typeof input?.code === "string" ? input.code : "",
+    })));
+  }
+  ipcMain.handle("momo-account:renameUsername", guard("momo-account:renameUsername", (_event, input) => client().renameUsername(
+    typeof input?.username === "string" ? input.username : "", typeof input?.currentPassword === "string" ? input.currentPassword : "")));
   for (const method of ["sendCode", "verify"]) {
     ipcMain.handle(`momo-account:${method}`, guard(`momo-account:${method}`, (_event, value) => client()[method](typeof value === "string" ? value : "")));
   }

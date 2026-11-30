@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-11-30T12:32:01.888288+08:00",
+  "classification": "authorized-local-desktop-and-personal-server-deployment",
+  "productSourceCommit": "f8ec05bf6461757835a798edce5201a652468581",
+  "version": "0.1.187",
+  "desktop": {
+    "path": "/Users/zizimutou/Applications/MoMo bot.app",
+    "launcher": "/Users/zizimutou/Applications/启动 MoMo bot.command",
+    "contentInspection": {
+      "status": "inspected",
+      "appVersion": "0.1.187",
+      "archiveSha256": "1db181dcc37199a271217a653a5505782d9e9f5433c1207511a49741162258b2",
+      "serverTreeSha256": "cc5ac99c067b0907b8df1d22c7ff20cebd04b5e781348271b2ca253bd8bfeb6f",
+      "serverFiles": 2343
+    },
+    "health": {
+      "status": 200,
+      "contentType": "application/json",
+      "health": {
+        "app": "openmausbot",
+        "version": "0.1.187",
+        "pid": 35295,
+        "static": true,
+        "capabilities": {
+          "guardedMessages": 1,
+          "guardedRequests": 1,
+          "guardedFullAccess": 1,
+          "guardedOnBehalfOf": 1
+        },
+        "box": "off",
+        "eventLogDrops": {
+          "events": 0,
+          "bytes": 0
+        },
+        "doctor": {
+          "at": "2026-11-30T04:21:26.469Z",
+          "version": "0.1.187",
+          "checked": 9,
+          "fixed": [],
+          "problems": [],
+          "thisStart": true
+        }
+      }
+    },
+    "mainPid": 35277,
+    "fullPackagedMainObserved": true,
+    "uiObserved": [
+      "version 0.1.187",
+      "original conversations visible without test mutation",
+      "account email OTP form",
+      "Simplified Chinese"
+    ],
+    "upgradeBackup": {
+      "createdAt": "2026-11-30T12:20:46+0800",
+      "workspace": "/Users/zizimutou/.momobot",
+      "profile": "/Users/zizimutou/Library/Application Support/MoMo bot",
+      "oldSource": "/Users/zizimutou/Protect/MoMo-bot",
+      "oldLaunch": "pnpm dev:server OMB_PORT=18899; Vite 5199; pnpm dev:desktop OMB_PORT=18899",
+      "artifacts": {
+        "workspace-before.tar.gz": {
+          "bytes": 33824,
+          "sha256": "eadd3d80b6398a701c3e859dfd76c928a89e40dce51e564b7bfd592f106f7294"
+        },
+        "profile-before.tar.gz": {
+          "bytes": 10626285,
+          "sha256": "08965deb44e6951179dc0c5a9011f284d1373fe95bb6e2794b3788d27888a856"
+        }
+      }
+    }
+  },
+  "server": {
+    "switch": {
+      "status": "upgraded",
+      "startedAt": "2026-11-30T12:27:18+0800",
+      "oldRelease": "/opt/momo/releases/personal-20261130-843ffa3",
+      "newRelease": "/opt/momo/releases/personal-0.1.187-f8ec05bf",
+      "dataDirectory": "/var/lib/momo-runtime/personal-demo",
+      "backup": "/var/backups/momo/20261130-v0.1.187-f8ec05bf",
+      "before": {
+        "routineCount": 9,
+        "enabledRoutineCount": 1,
+        "routineDefinitionsSha256": "53f538edf77c9179472dac2c89e13747b2905df69a9bb379cab48b2a3eabff55",
+        "dataFormat": {
+          "format": 1,
+          "writtenBy": "0.1.174",
+          "writtenAt": "2026-11-29T16:13:29.888Z"
+        },
+        "databases": {
+          "messages.db": {
+            "messages": 179,
+            "thread_state": 41
+          },
+          "runtime.db": {
+            "assignments": 40,
+            "assignment_events": 164,
+            "inbox": 0
+          }
+        }
+      },
+      "backupSha256": "e10684a2685f3fc3e867c5833f3b3fdc2c4a25b50ea3dc5f500aef20689c1926",
+      "health": {
+        "app": "openmausbot",
+        "version": "0.1.187",
+        "pid": 17284,
+        "static": true,
+        "capabilities": {
+          "guardedMessages": 1,
+          "guardedRequests": 1,
+          "guardedFullAccess": 1,
+          "guardedOnBehalfOf": 1
+        },
+        "box": "off",
+        "eventLogDrops": {
+          "events": 0,
+          "bytes": 0
+        },
+        "doctor": {
+          "at": "2026-11-30T04:27:23.933Z",
+          "version": "0.1.187",
+          "checked": 9,
+          "fixed": [],
+          "problems": [],
+          "thisStart": true
+        }
+      },
+      "after": {
+        "routineCount": 9,
+        "enabledRoutineCount": 1,
+        "routineDefinitionsSha256": "53f538edf77c9179472dac2c89e13747b2905df69a9bb379cab48b2a3eabff55",
+        "dataFormat": {
+          "format": 2,
+          "writtenBy": "0.1.187",
+          "writtenAt": "2026-11-30T04:27:23.775Z"
+        },
+        "databases": {
+          "messages.db": {
+            "messages": 179,
+            "thread_state": 41
+          },
+          "runtime.db": {
+            "assignments": 40,
+            "assignment_events": 164,
+            "inbox": 0
+          }
+        }
+      },
+      "completedAt": "2026-11-30T12:27:26+0800",
+      "unitSha256": "5d4bb20bfcd5408741eaabcadebf5abbfa6a67e95848f9b409ab90607306f7f1",
+      "serviceEnabled": "enabled"
+    },
+    "finalReadOnly": {
+      "services": {
+        "momobot": {
+          "active": "active",
+          "enabled": "enabled"
+        },
+        "momo-platform": {
+          "active": "active",
+          "enabled": "enabled"
+        },
+        "momo-console": {
+          "active": "active",
+          "enabled": "enabled"
+        },
+        "momo-gateway": {
+          "active": "active",
+          "enabled": "enabled"
+        },
+        "momo-mail": {
+          "active": "active",
+          "enabled": "enabled"
+        },
+        "momo-synthetic-model": {
+          "active": "active",
+          "enabled": "enabled"
+        }
+      },
+      "platformHealth": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      },
+      "runtimeHealth": {
+        "app": "openmausbot",
+        "version": "0.1.187",
+        "pid": 17284,
+        "static": true,
+        "capabilities": {
+          "guardedMessages": 1,
+          "guardedRequests": 1,
+          "guardedFullAccess": 1,
+          "guardedOnBehalfOf": 1
+        },
+        "box": "off",
+        "eventLogDrops": {
+          "events": 0,
+          "bytes": 0
+        },
+        "doctor": {
+          "at": "2026-11-30T04:27:23.933Z",
+          "version": "0.1.187",
+          "checked": 9,
+          "fixed": [],
+          "problems": [],
+          "thisStart": true
+        }
+      },
+      "runtimePidInServiceCgroup": true,
+      "execStartUsesNewRelease": true
+    },
+    "archiveSha256": "85e0bfb8e104c24255f0ebafa0b82c317db44cf059fa1387d2c4f24cfbe1d9e1",
+    "node": "24.13.0"
+  },
+  "isolation": {
+    "host": {
+      "version": "0.1.187",
+      "platform": "linux",
+      "arch": "x64",
+      "nativeDependenciesLoaded": true,
+      "commands": [],
+      "health": {
+        "app": "openmausbot",
+        "version": "0.1.187",
+        "pid": 16974,
+        "static": true,
+        "capabilities": {
+          "guardedMessages": 1,
+          "guardedRequests": 1,
+          "guardedFullAccess": 1,
+          "guardedOnBehalfOf": 1
+        },
+        "box": "off",
+        "eventLogDrops": {
+          "events": 0,
+          "bytes": 0
+        },
+        "doctor": {
+          "at": "2026-11-30T04:25:52.568Z",
+          "version": "0.1.187",
+          "checked": 9,
+          "fixed": [
+            "secret-modes"
+          ],
+          "problems": [],
+          "thisStart": false
+        }
+      },
+      "botId": "042fc858-29b7-4422-b1ae-b1e98a5d8a80",
+      "chatCompleted": true,
+      "routineId": "afed9778-5dd0-4875-86ff-ba4d2a3d6a81",
+      "scheduledRun": {
+        "id": "8bb888e1-924b-4dce-9b36-51952e3da1f8",
+        "routineId": "afed9778-5dd0-4875-86ff-ba4d2a3d6a81",
+        "routineName": "Upgrade isolated scheduled task",
+        "prompt": "Reply with the fixed synthetic text",
+        "durationMinutes": 30,
+        "attachments": [],
+        "target": "bot",
+        "botId": "042fc858-29b7-4422-b1ae-b1e98a5d8a80",
+        "runOn": "maus",
+        "scheduledFor": 1796012761606,
+        "status": "completed",
+        "manual": false,
+        "triggerSource": "schedule",
+        "resultsThreadId": "012a7c8b-3c9b-4607-9666-285e6691d619",
+        "createdAt": 1796012761610,
+        "threadId": "2f03fdf6-8999-445b-8b68-d0517e424cb3",
+        "startedAt": 1796012761623,
+        "output": "MoMo 0.1.187 Linux isolated synthetic reply",
+        "cost": 0.01,
+        "finishedAt": 1796012762248,
+        "report": {
+          "state": "posted",
+          "threadId": "012a7c8b-3c9b-4607-9666-285e6691d619",
+          "messageId": "63c6721e-4bfd-4cda-9141-47b172fc9290"
+        }
+      },
+      "restartRetainedConversationAndTask": true,
+      "dataFormat": 2,
+      "cleaned": true,
+      "passed": true
+    },
+    "hostCleanup": {
+      "fixture": "/var/tmp/momo-upgrade-isolated-g88x1_k5",
+      "removed": true,
+      "previousPreparedFixtureRemoved": true
+    },
+    "linuxContainerEvidence": ".omb-scratch/live-upgrade-2026-11-30/linux-candidate/evidence/result.json"
+  },
+  "httpReadback": {
+    "server": {
+      "status": 200,
+      "contentType": "application/json",
+      "health": {
+        "app": "openmausbot",
+        "version": "0.1.187",
+        "pid": 17284,
+        "static": true,
+        "capabilities": {
+          "guardedMessages": 1,
+          "guardedRequests": 1,
+          "guardedFullAccess": 1,
+          "guardedOnBehalfOf": 1
+        },
+        "box": "off",
+        "eventLogDrops": {
+          "events": 0,
+          "bytes": 0
+        },
+        "doctor": {
+          "at": "2026-11-30T04:27:23.933Z",
+          "version": "0.1.187",
+          "checked": 9,
+          "fixed": [],
+          "problems": [],
+          "thisStart": true
+        }
+      }
+    },
+    "console": {
+      "status": 200,
+      "contentType": "text/html;charset=utf-8"
+    },
+    "models": {
+      "status": 200,
+      "contentType": "text/html;charset=utf-8"
+    },
+    "gateway": {
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    }
+  },
+  "browserAuthorization": {
+    "checkedAt": "2026-11-30T12:30:25.150796+08:00",
+    "browserRequests": [
+      {
+        "port": 18799,
+        "path": "/api/bots",
+        "status": 401,
+        "sessionProvided": false
+      },
+      {
+        "port": 18799,
+        "path": "/api/routines",
+        "status": 401,
+        "sessionProvided": false
+      },
+      {
+        "port": 28799,
+        "path": "/api/bots",
+        "status": 401,
+        "sessionProvided": false
+      },
+      {
+        "port": 28799,
+        "path": "/api/routines",
+        "status": 401,
+        "sessionProvided": false
+      }
+    ]
+  },
+  "externalOriginDenied": {
+    "desktop": 403,
+    "server": 403
+  },
+  "reusedWithoutRedeploy": {
+    "platform": "current main/migrate artifacts and SQL migrations identical",
+    "console": "browser assets and proxy modules identical; full SSR output differs",
+    "newApi": "independent project with no runtime update in this core sync"
+  },
+  "independentReview": ".omb-scratch/live-upgrade-2026-11-30/switch-review.md",
+  "limitations": [
+    "synthetic model only; real OmniFlow 429/502 unresolved",
+    "test mailbox only; formal SMTP not configured",
+    "OS safeStorage independent qualification deferred",
+    "unsigned and unnotarized macOS app",
+    "enterprise admin license and identity service missing",
+    "new-version continuous 24h observation not yet complete",
+    "generic npm updater and power-loss rollback not qualified",
+    "C2 hosted authentication and payment P1 denied actions were not retried or delegated"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "release": "/opt/momo/releases/account-rename-20261130-0523e98b",
+  "backup": "/var/backups/momo/account-rename-20261130-0523e98b",
+  "gatewaySha256": "0523e98bc0f8d0af902fc81439d5f7fe55cb4e89285e470e1699d0a8da82a60b",
+  "platformSha256": "2fd34f0f3dd111e543afac22f6a122e7336686318ad56697c9bd2ad48617719c",
+  "runtimePidUnchanged": "17242",
+  "unchangedPids": {
+    "momo-console": "21136",
+    "momobot": "17242"
+  },
+  "time": "2026-11-30 21:40:00 +0800",
+  "checks": "read-only; no real user registration, login or model test"
+}

@@ -13,7 +13,7 @@
 已有 SSH 通道可先检查：
 
 ```sh
-ssh -S /tmp/momo-personal-20261130-ssh.sock -O check root@101.200.154.169
+ssh -S /tmp/momo-upgrade-20261130-ssh.sock -O check root@101.200.154.169
 ```
 
 没有通道时，在 Mac 终端建立转发，并保持该终端运行：
@@ -23,7 +23,7 @@ ssh -N \
   -o UserKnownHostsFile=/Users/zizimutou/Protect/MoMo-bot/.superpowers/sdd/2026-11-30-personal-deploy/known_hosts \
   -o StrictHostKeyChecking=yes \
   -o ControlMaster=auto \
-  -o ControlPath=/tmp/momo-personal-20261130-ssh.sock \
+  -o ControlPath=/tmp/momo-upgrade-20261130-ssh.sock \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=30 \
   -o ServerAliveCountMax=3 \
@@ -44,7 +44,9 @@ ssh -N \
 
 平台 API 转发为 `http://127.0.0.1:18802`，通常由控制台访问。日常 Mac 应用的 `8799` 保留给原应用。
 
-独立 Electron 演示窗口的启动命令：
+当前桌面已升级至 0.1.187 并启动。日常请双击 `/Users/zizimutou/Applications/启动 MoMo bot.command`，它会检查 SSH 转发，再带账号和模型服务配置打开 `/Users/zizimutou/Applications/MoMo bot.app`；需要认证时在终端输入服务器密码，脚本不保存密码。直接打开 `.app` 不保证带上这些配置。桌面默认是本地工作区，查看 Linux 任务仍需连接已配对的服务器工作区。
+
+原独立 Electron 演示窗口的启动命令仍保留：
 
 ```sh
 node /Users/zizimutou/Protect/MoMo-bot/.superpowers/sdd/2026-11-30-momo-personal-always-on/desktop-demo/launch.mjs http://127.0.0.1:18799
@@ -52,11 +54,13 @@ node /Users/zizimutou/Protect/MoMo-bot/.superpowers/sdd/2026-11-30-momo-personal
 
 该窗口使用本轮独立演示资料目录。关闭窗口、退出客户端或断开 SSH 后，任务服务仍在 Linux；重新查看时需要恢复 SSH 通道和配对连接。
 
-当前独立窗口已重新连接同一工作区并展示定时结果；控制台可查看平台测试密钥和实际测试用量，New API 首页可打开。离线调度、进程退出恢复、主机重启后续跑及独立目录备份恢复的记录见 [本轮验收](verification/momo-personal-always-on.md)。
+此前独立窗口已重新连接同一工作区并展示定时结果；控制台可查看平台测试密钥和实际测试用量，New API 首页可打开。离线调度、进程退出恢复、主机重启后续跑及独立目录备份恢复的记录见 [个人方案验收](verification/momo-personal-always-on.md)，本次新版切换的实际验证范围见[部署记录](platform/deployment-2026-11-30-v0.1.187.md)。
 
 ## 当前演示账号与模型
 
-控制台测试邮箱为 `momo-demo@example.test`。登录沿用原邮箱验证码和会话认证。`momo-mail` 只在回环 `2525` 接收 `.test` 测试邮件，原始邮件以 `0600` 保存于 `/var/lib/momo-mail/messages/`，由本机运维经 SSH 查看；它不会向真实邮箱投递，不是正式生产 SMTP。
+2026-11-30 已接入 QQ SMTP，用户已确认实际收件。随后已部署邮箱密码登录、注册和找回密码，见[当前账号操作与联合验收](platform/password-account-2026-11-30.md)。现用桌面与控制台使用同一 New API 用户的模型和余额；验证码仅用于注册和找回密码。此前仅 OTP 的 MoMo 账号用原邮箱在“注册账号”设置首次密码，保留原钱包；隔离验证邮件不能用于现役登录。
+
+原控制台测试邮箱 `momo-demo@example.test` 保留为历史演示账号。`momo-mail` 仍只在回环 `2525` 保存旧测试收件，不再作为现役登录的发信服务；切换后的 `.test` 账号不能接收真实验证码。新邮箱不会自动继承演示账号的测试钱包、密钥或管理员权限。
 
 测试个人钱包 ID 为 `6866e506-f718-401f-a2ac-1ebef6954c71`。演示额度是测试额度，不代表付款或充值成功。平台密钥已通过原账号登录、创建、交付和确认接口生成，私有交付文件为 `/etc/momo/platform-runtime-key.json`；密钥内容不写入文档、URL 或截图。控制台只展示通过平台创建并登记的密钥，直接在 New API 中创建的旧测试密钥不会自动进入该列表。
 
@@ -98,7 +102,7 @@ systemctl start momobot
 | 配置 | 本轮路径／值 |
 | --- | --- |
 | Node | `/opt/momo/node-v24.13.0-linux-x64/bin/node` |
-| 固定运行时 | `/opt/momo/releases/personal-20261130-843ffa3/node_modules/momobot/cli.js` |
+| 固定运行时 | `/opt/momo/releases/personal-0.1.187-f8ec05bf/node_modules/momobot/cli.js` |
 | 运行账号／时区 | `momo-runtime` ／ `Asia/Shanghai` |
 | 工作区数据 | `/var/lib/momo-runtime/personal-demo` |
 | 平台 PostgreSQL 14 数据库 | `momo_platform_personal_demo` |
@@ -106,6 +110,8 @@ systemctl start momobot
 | 私有部署配置 | `/etc/momo/momo-*.env`，保留 `0600` |
 
 平台与控制台使用同一冻结源码的独立包；权限修正版归档 SHA-256 为 `af1d552df962ab287078ce6884e6325bbb95a480d10857dbdfcce7c7d0cc02ce`。部署包中的公共目录为 `0755`、文件为 `0644`，归属 `root:root`；私有环境文件和邮件不能套用公共构建文件权限。
+
+2026-11-30 12:27 已完成 0.1.187 实际切换。数据已升级为格式 2，旧 0.1.174 不能直接读取；回退必须同时恢复升级前数据和程序。停写备份、实际结果及限制见[本次部署记录](platform/deployment-2026-11-30-v0.1.187.md)。
 
 更新时先导出工作区备份，安装到新的固定版本目录，停止目标服务并修改其 `ExecStart`，执行 `systemctl daemon-reload` 后启动和核对。保留旧包及对应数据备份；切回旧程序不能自动撤销数据库迁移。不要直接安装上游 `latest`。
 
@@ -123,6 +129,6 @@ systemctl start momobot
 
 ## 尚未关闭的交付条件
 
-- 正式持续观察开始于 **2026 年 11 月 30 日 00:49:12（Asia/Shanghai）**，最早 **2026 年 12 月 1 日 00:49:12** 满 24 小时。目前尚未满时长；每 30 分钟的合成调用记录仍需在到期后核对。
-- 真实模型渠道调用仍待验收。用户已明确本轮真实测试不限制额度；06:40 单次真实请求返回 `502`，New API 日志确认来自 OmniFlow 渠道。没有继续盲目重试，需要上游脱敏诊断或已确认可用的模型配置；费用授权已不是阻塞。SMTP 和钱包当前为隔离测试配置。
+- 旧版持续观察开始于 **2026 年 11 月 30 日 00:49:12（Asia/Shanghai）**；12:27:26 已切换 0.1.187。旧记录继续保留，新版连续 24 小时最早在 **2026 年 12 月 1 日 12:27:26** 后核对；不能将两个版本拼成一次通过。每 30 分钟的合成调用记录仍需在到期后核对。
+- 真实模型渠道调用仍待验收。用户已明确本轮真实测试不限制额度；06:40 单次真实请求返回 `502`，New API 日志确认来自 OmniFlow 渠道。没有继续盲目重试，需要上游脱敏诊断或已确认可用的模型配置；费用授权已不是阻塞。QQ SMTP 已另行接通并确认收件，演示钱包仍是测试额度。
 - 企业方案继续保留在后续计划，本轮个人演示不计作企业代码替代完成。

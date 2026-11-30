@@ -1,0 +1,271 @@
+{
+  "passed": true,
+  "binarySha256": "b694f668312d5dc1fa1182c760105164c784b4517ff7e0f7f69a4b3fe09d72bf",
+  "gatewayEvidence": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-management-fixture-9ov4MX",
+  "platformEvidence": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-7RLdis",
+  "models": [
+    "claude-3-5-sonnet-20241022",
+    "gpt-4o"
+  ],
+  "remaining": "999951",
+  "used": "49",
+  "desktop": {
+    "passed": true,
+    "email": "desktop-electron@example.test",
+    "accountId": "e696afd5-fbee-463f-bd52-8025fd3324a2",
+    "model": "gpt-4o",
+    "instanceId": "momo.personal.c042ea9ba81008aa2a38c9cb.openai-compat",
+    "runtimeOrigin": "http://127.0.0.1:57363",
+    "utilityPid": 81246,
+    "zeroWalletSignedIn": true,
+    "actualPrivateCapabilityAck": true,
+    "actualRuntimeChat": true,
+    "logoutRemovedRuntimeModel": true,
+    "logoutDeletedCredential": true,
+    "remotePageBridgeAbsent": true,
+    "unauthenticatedMutationStatus": 403,
+    "acknowledgements": [
+      {
+        "requestId": "355fa2c7-412b-48be-8f18-c88eb6d6f195",
+        "ok": true
+      },
+      {
+        "requestId": "60623d0d-64d6-4b58-a979-7c26b7c7653b",
+        "ok": true
+      },
+      {
+        "requestId": "85599311-a500-434d-bd8b-c3b8c397b68a",
+        "ok": true
+      },
+      {
+        "requestId": "2d8fe093-18c1-41e6-b26b-d2eb500d5da3",
+        "ok": true
+      },
+      {
+        "requestId": "95b1a0c0-cc09-4721-a76c-834e77157c49",
+        "ok": true
+      },
+      {
+        "requestId": "b196c508-572e-441d-9ed6-13574d9fd15f",
+        "ok": true
+      },
+      {
+        "requestId": "670e2c04-8341-4ef3-b9dc-ea3a310c05c7",
+        "ok": true
+      },
+      {
+        "requestId": "1240e45e-2b31-47c5-b9a8-72a173808b02",
+        "ok": true
+      },
+      {
+        "requestId": "86be268e-04d5-4372-ae1d-d62e7fba551e",
+        "ok": true
+      },
+      {
+        "requestId": "13e109b2-a068-48be-b91c-3bc83051753b",
+        "ok": true
+      }
+    ],
+    "credentialStorage": "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted",
+    "renderer": "MomoAuthGate + MomoAccountSettings",
+    "passwordRegistration": true,
+    "passwordRelogin": true,
+    "signedOutMainAbsent": true,
+    "preload": "electron/preload.cjs",
+    "client": "createMomoAccountMain",
+    "runtime": "actual Electron utilityProcess + built desktop-entry.mjs",
+    "evidenceDirectory": "/tmp/momo-account-ui-ejM3Gk"
+  },
+  "console": {
+    "passed": true,
+    "accountId": "b8696cb0-50b2-4a66-858c-4edfd3e9b970",
+    "remaining": "999951",
+    "screenshots": [
+      {
+        "label": "login-light",
+        "path": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-7RLdis/login-light.png"
+      },
+      {
+        "label": "login-dark-narrow",
+        "path": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-7RLdis/login-dark-narrow.png"
+      }
+    ],
+    "requests": [
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 401
+      },
+      {
+        "path": "/api/auth/momo-password/sign-in",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/b8696cb0-50b2-4a66-858c-4edfd3e9b970",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/_nuxt_icon/lucide.json",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/b8696cb0-50b2-4a66-858c-4edfd3e9b970",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/b8696cb0-50b2-4a66-858c-4edfd3e9b970",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/b8696cb0-50b2-4a66-858c-4edfd3e9b970/models",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/sign-out",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 401
+      },
+      {
+        "path": "/api/auth/momo-password/send-code",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/momo-password/register",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/_nuxt_icon/lucide.json",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/64b7b1f3-e975-4ac7-a27b-6b515ceb94ce",
+        "method": "GET",
+        "status": 401
+      },
+      {
+        "path": "/api/auth/sign-out",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/64b7b1f3-e975-4ac7-a27b-6b515ceb94ce",
+        "method": "GET",
+        "status": 401
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts/64b7b1f3-e975-4ac7-a27b-6b515ceb94ce/models",
+        "method": "GET",
+        "status": 401
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 401
+      },
+      {
+        "path": "/api/auth/momo-password/send-code",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/momo-password/reset",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/momo-password/sign-in",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/_nuxt_icon/lucide.json",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/platform/v1/billing-accounts",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/sign-out",
+        "method": "POST",
+        "status": 200
+      }
+    ],
+    "pageErrors": [],
+    "cookieLogin": true,
+    "samePersonalWallet": true,
+    "signedOutRedirect": true,
+    "registrationAndPasswordReset": true
+  }
+}

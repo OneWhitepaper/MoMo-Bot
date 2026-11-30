@@ -1,0 +1,42 @@
+✔ adapts the private v1 contract and keeps metadata separate from delivery (31.503667ms)
+✔ distinguishes absence, unknown writes and retryable revocation; never exposes upstream errors (9.68425ms)
+✔ requires a secure origin and never follows redirects or leaks credentials (1.708625ms)
+✔ bounds a stalled response and rejects oversized or malformed wire data (209.68625ms)
+✔ native password verification uses its own origin and preserves encrypted login and challenges (38.076958ms)
+▶ native login classifies explicit challenges separately from unknown responses and HTTP failures
+  ✔ requires completion of current challenge (1.633583ms)
+  ✔ requires completion of legacy challenge (1.016833ms)
+  ✔ requires completion of current with mixed session fields challenge (0.828708ms)
+  ✔ requires completion of legacy with mixed session fields challenge (0.678166ms)
+  ✔ rejects an unrecognized success response as unavailable (1.207875ms)
+  ✔ rejects an unrecognized success response as unavailable (0.78575ms)
+  ✔ rejects an unrecognized success response as unavailable (1.078792ms)
+  ✔ rejects an unrecognized success response as unavailable (1.013125ms)
+  ✔ rejects an unrecognized success response as unavailable (1.001792ms)
+  ✔ rejects an unrecognized success response as unavailable (0.975792ms)
+  ✔ encryption HTTP 400 is unavailable (1.462792ms)
+  ✔ login HTTP 400 is unavailable (1.122916ms)
+  ✔ encryption HTTP 401 is invalid_credentials (0.389708ms)
+  ✔ login HTTP 401 is invalid_credentials (0.779ms)
+  ✔ encryption HTTP 403 is unavailable (0.341416ms)
+  ✔ login HTTP 403 is unavailable (0.658167ms)
+  ✔ encryption HTTP 404 is unavailable (0.291458ms)
+  ✔ login HTTP 404 is unavailable (0.535958ms)
+  ✔ encryption HTTP 429 is rate_limited (0.239ms)
+  ✔ login HTTP 429 is rate_limited (0.827708ms)
+  ✔ encryption HTTP 500 is unavailable (0.260458ms)
+  ✔ login HTTP 500 is unavailable (0.476209ms)
+  ✔ encryption HTTP 503 is unavailable (0.230583ms)
+  ✔ login HTTP 503 is unavailable (0.533416ms)
+✔ native login classifies explicit challenges separately from unknown responses and HTTP failures (19.688375ms)
+✔ managed identity registers, resets and renames usernames with purpose-specific payloads (2.580833ms)
+✔ password registration, native login, reset and purpose isolation use one wallet (2156.158833ms)
+ℹ Isolated mailbox, zero-quota wallet bindings, native credentials and platform session boundaries verified.
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2600.31875

@@ -12,7 +12,7 @@ const deferred = () => { let resolve; let reject; const promise = new Promise((y
 const json = (value, status = 200, headers = {}) => Response.json(value, { status, headers });
 
 function fixture(options = {}) {
-  let saved = options.saved ?? null, operation, revoked = false, failWrite = false, accountStatus = options.inactive ? "inactive" : "ready";
+  let saved = options.saved ?? null, operation, revoked = false, failWrite = false, accountStatus = options.inactive ? "inactive" : "ready", currentUser = structuredClone(user);
   let catalog = options.models ?? ["gpt-fixture", "claude-fixture"];
   const calls = [], states = [], connections = [], events = [];
   const wallet = () => ({ account: { id: accountId, kind: "personal", organizationId: null, name: "个人钱包", canManage: true }, status: accountStatus,
@@ -26,18 +26,19 @@ function fixture(options = {}) {
     assert.equal(init.redirect, "error"); assert.equal(init.credentials, "omit"); assert.equal(call.headers.has("cookie"), false);
     const override = await options.route?.(call);
     if (override !== undefined) return override;
-    if (path === "/api/auth/email-otp/send-verification-otp") return json({ success: true });
+    if (["/api/auth/email-otp/send-verification-otp", "/api/auth/momo-password/send-code", "/api/auth/momo-password/reset"].includes(path)) return json({ success: true });
+    if (["/api/auth/momo-password/sign-in", "/api/auth/momo-password/register"].includes(path)) return json({ user }, 200, { "set-auth-token": bearer });
     if (path === "/api/auth/sign-in/email-otp") return json({ token: "unsigned-secret-must-never-be-used", user }, 200, options.unsignedOnly ? {} : { "set-auth-token": bearer });
-    assert.equal(call.headers.get("authorization"), `Bearer ${bearer}`);
+    assert.equal(call.headers.get("authorization"), `Bearer ${options.authorization?.() ?? bearer}`);
     if (path === "/api/auth/sign-out") return json({ success: true });
-    if (path === "/api/platform/v1/session") return json({ user, organizations: [], expiresAt: new Date(expiresAt).toISOString(), platformOperator: false });
+    if (path === "/api/platform/v1/session") return json({ user: currentUser, organizations: [], expiresAt: new Date(expiresAt).toISOString(), platformOperator: false });
     if (path === "/api/platform/v1/billing-accounts") return json({ accounts: [wallet().account] });
     const base = `/api/platform/v1/billing-accounts/${accountId}`;
     if (path === base) return json(wallet());
     if (path === `${base}/activate`) { accountStatus = "ready"; return json({ operation: { id: "activation", status: "succeeded", kind: "activate" } }); }
     if (path.startsWith(`${base}/models?`)) return json({ status: "ready", items: catalog.map(id => ({ id, name: id })), nextCursor: null });
     if (path === `${base}/keys` && init.method === "POST") {
-      operation = body; return json({ operation: { id: body.operationId, kind: "create_key", status: "succeeded", keyId, errorCode: null, deliveryStatus: "available", createdAt: new Date(clock).toISOString() } });
+      operation = body; revoked = false; return json({ operation: { id: body.operationId, kind: "create_key", status: "succeeded", keyId, errorCode: null, deliveryStatus: "available", createdAt: new Date(clock).toISOString() } });
     }
     if (path.startsWith(`${base}/keys?`)) return json({ status: "ready", items: operation || saved?.key ? [{ id: keyId, name: "MoMo fixture", models: operation?.models ?? saved.key.models,
       createdAt: new Date(clock).toISOString(), expiresAt: operation?.expiresAt ?? new Date(saved.key.expiresAt).toISOString(), remainingQuota: "2300", quotaSource: "native_cache", usedQuota: "0", usedQuotaSource: "persisted", status: revoked ? "revoked" : "active" }] : [], nextCursor: null });
@@ -57,7 +58,7 @@ function fixture(options = {}) {
     async applyConnection(value) { events.push(value ? "runtime:enable" : "runtime:stop"); connections.push(value); await options.apply?.(value); },
     onState(value) { states.push(value); },
   });
-  return { client, calls, states, connections, events, saved: () => structuredClone(saved), setWriteFailure(value) { failWrite = value; }, setRevoked(value) { revoked = value; }, setCatalog(value) { catalog = value; }, operation: () => operation, wallet };
+  return { client, calls, states, connections, events, saved: () => structuredClone(saved), setWriteFailure(value) { failWrite = value; }, setRevoked(value) { revoked = value; }, setCatalog(value) { catalog = value; }, setUser(value) { currentUser = structuredClone(value); }, operation: () => operation, wallet };
 }
 async function login(f) { await f.client.sendCode(user.email); return f.client.verify("12345678"); }
 function noSecrets(value) { const text = JSON.stringify(value); for (const secret of [bearer, apiKey, "unsigned-secret-must-never-be-used", "keychain fixture secret"]) assert.equal(text.includes(secret), false); }
@@ -74,6 +75,82 @@ test("personal login uses the signed header without an organization and limits k
   assert.ok(f.events.findIndex(item => item.endsWith("/acknowledge")) < f.events.indexOf("runtime:enable"));
   noSecrets(state); noSecrets(f.states);
   state.models.push("mutated"); assert.equal(f.client.state().models.includes("mutated"), false);
+  await f.client.close();
+});
+
+test("username rename reauthenticates through the current platform session, refreshes the displayed name and never stores the password", async () => {
+  const currentPassword = "fixture-current-password";
+  const f = fixture({ route: call => {
+    if (call.path !== "/api/platform/v1/account/username") return undefined;
+    assert.equal(call.method, "POST");
+    assert.equal(call.headers.get("authorization"), `Bearer ${bearer}`);
+    assert.deepEqual(call.body, { username: "New_Fixture", currentPassword });
+    f.setUser({ ...user, name: "New_Fixture" });
+    return json({ success: true });
+  } });
+  const connected = await login(f);
+  const renamed = await f.client.renameUsername(" New_Fixture ", currentPassword);
+  assert.equal(renamed.status, "signed-in");
+  assert.equal(renamed.user.name, "New_Fixture");
+  assert.equal(renamed.modelsReady, true);
+  assert.deepEqual(f.connections.at(-1), f.connections.at(-2));
+  assert.equal(JSON.stringify(f.saved()).includes(currentPassword), false);
+  assert.equal(JSON.stringify(f.states).includes(currentPassword), false);
+  assert.equal(f.calls.filter(call => call.path === "/api/platform/v1/account/username").length, 1);
+  assert.equal(connected.user.name, "Fixture person");
+  await f.client.close();
+});
+
+test("username rename rejects invalid names locally without contacting the account service", async () => {
+  const f = fixture(); await login(f);
+  const before = f.calls.length;
+  const state = await f.client.renameUsername("bad-name", "fixture-current-password");
+  assert.equal(state.problem, "invalid-username");
+  assert.equal(f.calls.length, before);
+  assert.equal(state.modelsReady, true);
+  await f.client.close();
+});
+
+test("username rename reports rejected changes without disabling the current model grant", async () => {
+  for (const [status, code, issue] of [[409, "username_taken", "username-taken"], [401, "invalid_credentials", "invalid-credentials"], [429, "rate_limited", "rate-limited"], [403, "additional_verification_required", "additional-verification-required"]]) {
+    const f = fixture({ route: call => call.path === "/api/platform/v1/account/username" ? json({ error: { code } }, status) : undefined });
+    await login(f);
+    const state = await f.client.renameUsername("Taken_Name", "fixture-current-password");
+    assert.equal(state.problem, issue);
+    assert.equal(state.modelsReady, true);
+    assert.equal(state.user.name, user.name);
+    assert.ok(f.connections.at(-1));
+    await f.client.close();
+  }
+});
+
+test("username rename works without model quota and retains the same personal wallet", async () => {
+  const f = fixture({ remaining: "0", route: call => {
+    if (call.path !== "/api/platform/v1/account/username") return undefined;
+    f.setUser({ ...user, name: "New_Fixture" });
+    return json({ success: true });
+  } });
+  const connected = await login(f);
+  const renamed = await f.client.renameUsername("New_Fixture", "fixture-current-password");
+  assert.equal(renamed.status, "signed-in"); assert.equal(renamed.user.id, user.id);
+  assert.equal(renamed.user.name, "New_Fixture"); assert.equal(renamed.problem, "insufficient-quota");
+  assert.equal(renamed.wallet.account.id, connected.wallet.account.id);
+  assert.equal(renamed.modelsReady, false); assert.equal(f.connections.some(Boolean), false);
+  await f.client.close();
+});
+
+test("username rename fences the model grant if its accepted update is followed by an expired session", async () => {
+  let renamed = false;
+  const f = fixture({ route: call => {
+    if (call.path === "/api/platform/v1/account/username") { renamed = true; return json({ success: true }); }
+    if (renamed && call.path === "/api/platform/v1/session") return json({ error: { code: "unauthorized" } }, 401);
+    return undefined;
+  } });
+  await login(f);
+  const state = await f.client.renameUsername("New_Fixture", "fixture-current-password");
+  assert.equal(state.status, "signed-out"); assert.equal(state.modelsReady, false);
+  assert.equal(f.connections.at(-1), null); assert.equal(f.saved(), null);
+  assert.ok(f.calls.some(call => call.method === "DELETE" && call.path.endsWith(`/keys/${keyId}`)));
   await f.client.close();
 });
 
@@ -228,8 +305,17 @@ test("a response for another restored identity is never enabled and is cleaned u
 
 test("wallets without positive quota do not receive a fabricated model allowance", async () => {
   for (const remaining of ["0", "0.75"]) {
-    const f = fixture({ remaining }); const state = await login(f);
-    assert.equal(state.modelsReady, false); assert.equal(state.wallet.quota.remaining, remaining); assert.equal(f.operation(), undefined); await f.client.close();
+    const options = { remaining }, f = fixture(options);
+    try {
+      const state = await login(f);
+      assert.equal(state.status, "signed-in"); assert.equal(state.problem, "insufficient-quota");
+      assert.equal(state.modelsReady, false); assert.equal(state.wallet.quota.remaining, remaining); assert.equal(f.operation(), undefined);
+      assert.equal(f.calls.some(call => call.path.includes("/models?")), false);
+      options.remaining = "500000";
+      const refreshed = await f.client.refresh();
+      assert.equal(refreshed.status, "signed-in"); assert.equal(refreshed.modelsReady, true); assert.equal(refreshed.problem, undefined);
+      assert.deepEqual(refreshed.user, state.user); assert.equal(refreshed.wallet.account.id, state.wallet.account.id);
+    } finally { await f.client.close(); }
   }
 });
 
@@ -248,7 +334,7 @@ test("refresh fences an existing grant when wallet or catalog access becomes una
       assert.equal((await login(f)).modelsReady, true);
       unavailable = true;
       const state = await f.client.refresh();
-      assert.equal(state.modelsReady, false); assert.equal(state.problem, "models-unavailable");
+      assert.equal(state.modelsReady, false); assert.equal(state.problem, scenario === "quota" ? "insufficient-quota" : "models-unavailable");
       assert.equal(f.connections.at(-1), null);
     } finally { await f.client.close(); }
   }
@@ -318,4 +404,133 @@ test("expired or oversized delivery windows never enable a personal model grant"
     assert.equal((await login(f)).modelsReady, false);
     assert.equal(f.connections.some(Boolean), false); await f.client.signOut();
   }
+});
+
+
+test("password login shares the existing personal session and never persists the password", async () => {
+  const f = fixture();
+  const password = "A-fixture-password-42";
+  const state = await f.client.signIn(user.email, password);
+  assert.equal(state.status, "signed-in"); assert.equal(state.modelsReady, true);
+  const call = f.calls.find(value => value.path === "/api/auth/momo-password/sign-in");
+  assert.deepEqual(call.body, { email: user.email, password });
+  assert.equal(f.operation().quota, "2147483647");
+  assert.equal(JSON.stringify(f.saved()).includes(password), false);
+  assert.equal(JSON.stringify(f.states).includes(password), false);
+  await f.client.close();
+});
+
+test("registration and reset use purpose-scoped codes and reset returns signed out", async () => {
+  const f = fixture();
+  await f.client.sendPasswordCode(user.email, "register");
+  assert.deepEqual(f.calls.at(-1).body, { email: user.email, purpose: "register" });
+  const password = "Another-fixture-password-24";
+  assert.equal((await f.client.register({ username: " Fixture_24 ", email: user.email, password, code: "12345678" })).status, "signed-in");
+  assert.deepEqual(f.calls.find(value => value.path === "/api/auth/momo-password/register").body, { username: "Fixture_24", email: user.email, password, otp: "12345678" });
+  await f.client.signOut();
+  await f.client.sendPasswordCode(user.email, "reset");
+  assert.equal((await f.client.resetPassword({ email: user.email, password, code: "87654321" })).status, "signed-out");
+  assert.deepEqual(f.calls.find(value => value.path === "/api/auth/momo-password/reset").body, { email: user.email, password, otp: "87654321" });
+  assert.equal(f.saved(), null);
+  await f.client.close();
+});
+
+test("registration rejects invalid usernames before network access and reports username collisions", async () => {
+  for (const username of [undefined, "", "xy", "x".repeat(21), "_first", "has-dash", "name@email.test", "用户名"]) {
+    const f = fixture();
+    try {
+      const state = await f.client.register({ username, email: user.email, password: "Fixture-password-42", code: "12345678" });
+      assert.equal(state.problem, "invalid-username"); assert.equal(state.status, "signed-out"); assert.equal(f.calls.length, 0);
+    } finally { await f.client.close(); }
+  }
+  for (const [code, issue] of [["username_taken", "username-taken"], ["invalid_username", "invalid-username"], ["operation_conflict", "operation-conflict"]]) {
+    const f = fixture({ route: call => call.path === "/api/auth/momo-password/register" ? json({ error: { code } }, code === "invalid_username" ? 400 : 409) : undefined });
+    try {
+      const state = await f.client.register({ username: "Fixture_24", email: user.email, password: "Fixture-password-42", code: "12345678" });
+      assert.equal(state.problem, issue); assert.equal(state.status, "signed-out"); assert.equal(f.saved(), null); noSecrets(state);
+      const retry = await f.client.sendPasswordCode(user.email, "register");
+      assert.equal(retry.status, "email-sent"); assert.equal(retry.problem, undefined);
+    } finally { await f.client.close(); }
+  }
+});
+
+test("wrong passwords stay safely signed out and do not masquerade as network failure", async () => {
+  const f = fixture({ route: call => call.path === "/api/auth/momo-password/sign-in" ? json({ error: { code: "invalid_credentials" } }, 401) : undefined });
+  const state = await f.client.signIn(user.email, "Wrong-fixture-password-99");
+  assert.equal(state.status, "signed-out"); assert.equal(state.problem, "invalid-credentials");
+  assert.equal(f.saved(), null); assert.equal(f.connections.some(Boolean), false);
+  await f.client.close();
+});
+
+test("password validation requires eight Unicode characters within the gateway UTF-8 byte limit", async () => {
+  const f = fixture();
+  assert.equal((await f.client.signIn(user.email, "中文密码至少八字")).status, "signed-in");
+  await f.client.signOut();
+  for (const password of ["1234567", "短密码", "🔒".repeat(4), "密".repeat(25)]) {
+    const before = f.calls.length;
+    assert.equal((await f.client.signIn(user.email, password)).problem, "invalid-password");
+    assert.equal(f.calls.length, before);
+  }
+  await f.client.close();
+});
+
+test("an expired session can recover only through a newly authenticated matching account", async () => {
+  let valid = bearer;
+  const replacement = "verified-recovery-session";
+  const f = fixture({ authorization: () => valid, route: call => {
+    if (call.path === "/api/auth/momo-password/sign-in") return json({ user }, 200, { "set-auth-token": valid });
+    if (call.headers.get("authorization") === `Bearer ${bearer}` && valid !== bearer) return json({}, 401);
+    return undefined;
+  } });
+  await f.client.signIn(user.email, "Fixture-password-42"); valid = replacement;
+  assert.equal((await f.client.refresh()).recoveryEmail, user.email);
+  const before = f.calls.length;
+  const recovered = await f.client.signIn(user.email, "New-password-42");
+  assert.equal(recovered.status, "signed-in"); assert.equal(recovered.modelsReady, true);
+  const recoveryCalls = f.calls.slice(before);
+  const cleanup = recoveryCalls.findIndex(call => call.method === "DELETE" && call.headers.get("authorization") === `Bearer ${replacement}`);
+  const created = recoveryCalls.findIndex(call => call.method === "POST" && call.path.endsWith("/keys"));
+  assert.ok(cleanup >= 0 && created > cleanup);
+  assert.equal(f.saved().bearer, replacement); assert.equal(f.saved().recovery, undefined);
+  assert.equal(JSON.stringify(f.states).includes(replacement), false);
+  await f.client.close();
+});
+
+test("recovery refuses a different email or authenticated identity and retains the original grant", async () => {
+  let valid = bearer;
+  const f = fixture({ authorization: () => valid, route: call => {
+    if (call.path === "/api/auth/momo-password/sign-in") return json({ user }, 200, { "set-auth-token": valid });
+    if (call.headers.get("authorization") === `Bearer ${bearer}` && valid !== bearer) return json({}, 401);
+    if (call.path === "/api/platform/v1/session" && valid !== bearer) return json({ user: { ...user, id: "different-user" }, expiresAt: new Date(expiresAt).toISOString() });
+    return undefined;
+  } });
+  await f.client.signIn(user.email, "Fixture-password-42"); valid = "wrong-identity-recovery-session";
+  await f.client.refresh(); const before = f.calls.length;
+  assert.equal((await f.client.signIn("other@example.test", "New-password-42")).problem, "cleanup-required");
+  assert.equal(f.calls.slice(before).some(call => call.path === "/api/auth/momo-password/sign-in"), false);
+  assert.equal((await f.client.signIn(user.email, "New-password-42")).problem, "cleanup-required");
+  assert.equal(f.saved().bearer, bearer); assert.equal(f.saved().keyRevoked, false); assert.equal(f.saved().recovery, undefined);
+  assert.equal(f.calls.some(call => call.method === "DELETE" && call.headers.get("authorization") === `Bearer ${valid}`), false);
+  await f.client.close();
+});
+
+test("an interrupted matching-account recovery resumes cleanup from its protected record after restart", async () => {
+  let valid = bearer, failDelete = true;
+  const route = call => {
+    if (call.path === "/api/auth/momo-password/sign-in") return json({ user }, 200, { "set-auth-token": valid });
+    if (call.headers.get("authorization") === `Bearer ${bearer}` && valid !== bearer) return json({}, 401);
+    if (call.method === "DELETE" && failDelete) return json({}, 503);
+    return undefined;
+  };
+  const f = fixture({ authorization: () => valid, route });
+  await f.client.signIn(user.email, "Fixture-password-42"); valid = "restart-recovery-session";
+  await f.client.refresh();
+  assert.equal((await f.client.signIn(user.email, "New-password-42")).problem, "cleanup-required");
+  const pending = f.saved(); assert.equal(pending.recovery.bearer, valid); assert.equal(pending.recovery.verified, true);
+  await f.client.close(); failDelete = false;
+  const restored = fixture({ saved: pending, authorization: () => valid, route });
+  assert.equal((await restored.client.start()).status, "signed-out"); assert.equal(restored.saved(), null);
+  assert.ok(restored.calls.some(call => call.method === "DELETE" && call.headers.get("authorization") === `Bearer ${valid}`));
+  assert.ok(restored.calls.some(call => call.path === "/api/auth/sign-out" && call.headers.get("authorization") === `Bearer ${valid}`));
+  await restored.client.close();
 });

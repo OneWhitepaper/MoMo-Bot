@@ -1,0 +1,113 @@
+{
+  "passed": true,
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "scope": "Edit personal username in desktop settings; synchronize native New API username/display_name and MoMo user.name",
+  "behavior": {
+    "entry": "Settings > Your account > MoMo account > Change username",
+    "currentPasswordRequired": true,
+    "usernamePattern": "^[A-Za-z0-9][A-Za-z0-9_]{2,19}$",
+    "casePreserved": true,
+    "nativeUserWalletAndModelCredentialPreserved": true,
+    "nativeSessionPreserved": true,
+    "localProfileUnchanged": true,
+    "otherClients": "Refresh to read synchronized name"
+  },
+  "verification": {
+    "sourceInputCount": 34,
+    "sourceInputsUnchanged": true,
+    "platformTestsPassed": 32,
+    "desktopNodeTestsPassed": 44,
+    "desktopDomTestsPassed": 31,
+    "gatewayThreeDatabaseTestsPassed": true,
+    "jointFlowPassed": true,
+    "sameUserAndWallet": true,
+    "fundedRenamePreservedModelCapability": true,
+    "zeroQuotaDesktopRenamePassed": true,
+    "actualUtilityChatAfterRename": true,
+    "nativeNewUsernameLoginPassed": true,
+    "oldUsernameLoginRejected": true,
+    "lostRenameResponseRetryConverged": true,
+    "consolePasswordFlowPassed": true,
+    "modelRemaining": "999951",
+    "modelUsed": "49",
+    "independentReviewPassed": true,
+    "i18nCheckPassed": true
+  },
+  "deployment": {
+    "passed": true,
+    "release": "/opt/momo/releases/account-rename-20261130-0523e98b",
+    "backup": "/var/backups/momo/account-rename-20261130-0523e98b",
+    "gatewaySha256": "0523e98bc0f8d0af902fc81439d5f7fe55cb4e89285e470e1699d0a8da82a60b",
+    "platformSha256": "2fd34f0f3dd111e543afac22f6a122e7336686318ad56697c9bd2ad48617719c",
+    "runtimePidUnchanged": "17242",
+    "unchangedPids": {
+      "momo-console": "21136",
+      "momobot": "17242"
+    },
+    "time": "2026-11-30 21:40:00 +0800",
+    "checks": "read-only; no real user registration, login or model test"
+  },
+  "desktop": {
+    "passed": true,
+    "installedApp": "/Users/zizimutou/Applications/MoMo bot.app",
+    "archiveSha256": "722a622133e5a8c62dccda634b7097414e1d4b6ccff0155173320163f022bb43",
+    "previousArchiveSha256": "a6777da494edaca677eb832ac00a78bbd94cff3a59942f1032bb00677f8e565a",
+    "backup": "/Users/zizimutou/Library/Application Support/MoMo bot/upgrade-backups/2026-11-30-username-rename",
+    "beforePids": [
+      12563
+    ],
+    "afterPids": [
+      27829
+    ],
+    "installerModifiedProfile": false,
+    "checks": "artifact replacement and process startup only; no real account mutation test",
+    "time": "2026-11-30T21:40:18.451955+08:00",
+    "installedContentMatchesCandidate": true,
+    "uiManifestSha256": "617ccbada298aa314dae067befb2a5b2273518b12a8d9b4726d640b4ecbb7109",
+    "observedAccountSettingsEntry": true
+  },
+  "forwardHealth": {
+    "platform": 200,
+    "newApi": 200,
+    "console": 200
+  },
+  "limitations": [
+    "All username mutations, registration, wallet funding, password reset and model tests used disposable synthetic fixtures.",
+    "Deployed services checked read-only; installed account settings entry observed without renaming a real account.",
+    "Console artifact was unchanged and not restarted; it reads the shared platform session on refresh.",
+    "OS safeStorage separate-account acceptance remains deferred; unsigned local macOS app is not a notarized release.",
+    "Native admin/MFA/passkey/disabled account restrictions remain enforced; no enterprise authorization was changed."
+  ],
+  "files": {
+    "database-matrix.json": "be7e7557069d06f718858b2d8e6993e16ac0d66368c83d5a54f0785fb712e975",
+    "deployment-receipt.json": "46679cf35bbf766bde2b3bb992d911cb41b94c2c65d04227606abc0c33b2612c",
+    "desktop-cleanup.json": "c2aea3b238c81847a1f922df102736d912b8fbaf12cdc2c6c70383cb264402c3",
+    "desktop-connected-narrow.png": "e05e891500562a6f65928b52869bf1d7452209fbe3f95aeb4da6ae463bbcbede",
+    "desktop-connected.png": "bd2e4de226b4eb231592b43a73781a2958745003e59df12cffe908ce770c6449",
+    "desktop-content.json": "50be5118370f383c43273b8d7f5ac57bb96211a66ff9969c790f2da3a43c57b1",
+    "desktop-input-binding.json": "f1bc131adf4e973c80a3ef24796826c508e54cc5c60d7a77b206405e44edfe9b",
+    "desktop-regression.json": "080d8d0f1c6e0726bee0ad1c5ed67bd41edbd98908a9168514a9e70ac175989e",
+    "desktop-runtime-chat.json": "495fedf7d1568205780198d523ad247ad984a3b799a5f7aabea44819e5cacc82",
+    "desktop-username-editor-dark-narrow.png": "ab92896a5d3bc3e2ea4d5f721808c8e3e7d7a806ebc2baa96e42a17d286fc1bc",
+    "desktop-username-editor.png": "25b274c5bbc3a27d6ee3ca12d47987b5178507c84fa722e1b07c3c31a3a20d80",
+    "forward-health.json": "6df5dbe27c8b1a3ee4b68ea6d611db90315250f22f8025c6cdd10abd530e36a2",
+    "gateway-receipt.json": "6756cffe757b4e6a7ef92048b6b23d121d98111ecbe0c704b2e30bacb02b8c29",
+    "gateway-test.log": "02b985def5c78d4d98e9ace84f1cc42b34bc4e2b30e2501d0e28d04e4bb70dfb",
+    "i18n-check.log": "50bf438c64a3e5a69c3a42deb58e881414e9071467b47f39e08ca8d1da169372",
+    "independent-review.json": "2b95b4019509c7d5f8a193dc8cb67addd700a8df742f89e7a89c8e2c3e0bd9ca",
+    "install-receipt.json": "f146d9c38c1bb240d4b46bf54701e754f6b8dd15325740821ec0ad7e87899ff5",
+    "joined-cleanup.json": "642480ecf1493dc71d637b4626f4997cfd90900f0247bb5ce58af4269d2e7070",
+    "joined-events.jsonl": "c3701cb1a4f46dd2b96bd7786d4df4841293d5c756d44296bdfd3898570dce55",
+    "joined-final.log": "d9fc0362d32f8b1f9f5de1c95118ce79f911e389592af9fb8889d69dc41d8dfe",
+    "joined-result.json": "cd82c9004905575766f16d83fc680677e15889cbb5fea88bfe193f742b767c6d",
+    "mysql-test.log": "52eb8af94ea366c2007c9697d9e180c01f2d632f20a344fc6f44e4a50df631d6",
+    "platform-bundle-linux-smoke-cleanup.json": "8cca0b2f782d7182e89b2210638c2954c3192546e063f56c65b81fcebd2e6c28",
+    "platform-bundle-linux-smoke.json": "6a819cb435838676b4e5b6873a74eb8862e00f0f4c404bc5baec4ee460a71ddb",
+    "platform-bundle-manifest.json": "49f43c6e99687ac82b8b396163cd0ffe077c7f02103fc33e551e107b1032059d",
+    "platform-test.log": "98831c1e5de7cba73e3612fd218a04c3d194dddd68374f61a7a4be8fad3c9f09",
+    "postgres-test.log": "0835ea1ba286724cd1b8bc5c269ec67f6aa8b5290ff3013ea63892e68da41971",
+    "source-inputs.json": "0207953e15bc1758a98a65f4ce4230bd5d5ee8d2889da1b4b325622a2f63ca1f"
+  },
+  "recordedAt": "2026-11-30T21:45:52.442964+08:00"
+}

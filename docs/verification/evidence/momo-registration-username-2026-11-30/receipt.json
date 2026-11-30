@@ -1,0 +1,119 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "purpose": "Required registration username shared by desktop, platform console and the same native New API user",
+  "passed": true,
+  "baseCommit": "f8ec05bf6461757835a798edce5201a652468581",
+  "branch": "codex/upstream-v0.1.187",
+  "workingTreeDirty": true,
+  "username": {
+    "requiredOnRegistration": true,
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9_]{2,19}$",
+    "trim": true,
+    "preserveCase": true,
+    "login": "MoMo email/password; native New API same user by username or email",
+    "resetDoesNotRename": true,
+    "existingUsersNotRenamed": true
+  },
+  "joint": {
+    "result": "joined-result.json",
+    "sameSourceInputs": true,
+    "sourceInputCount": 32,
+    "sourceInputs": "source-inputs.json",
+    "gatewaySha256": "df06f1c5a4e86c8e4994b5366c25e919ac0cc5d8116bc771e0ec93ef0e61454c",
+    "nativeUsernameAndEmailLoginSameUser": true,
+    "platformAndNativeNamesMatch": true,
+    "desktopUsername": "desktop_fixture",
+    "consoleNameSurvivesReset": true,
+    "samePersonalWallet": true,
+    "remaining": "999951",
+    "used": "49",
+    "actualElectronRuntimeChat": true,
+    "desktopCleanupConfirmed": true
+  },
+  "validation": {
+    "clientAndIpc": {
+      "passed": 39,
+      "failed": 0
+    },
+    "gateAndSettingsDom": {
+      "passed": 25,
+      "failed": 0
+    },
+    "platformAndGatewayTargeted": {
+      "passed": 32,
+      "failed": 0
+    },
+    "typesAndBuilds": [
+      "platform check",
+      "console typecheck",
+      "console build",
+      "platform bundle build",
+      "desktop tsc",
+      "Vite UI build",
+      "macOS arm64 package",
+      "desktop content inventory"
+    ],
+    "linuxPlatform": "platform-linux-smoke.json",
+    "gatewayDatabases": "gateway-test-receipt.json",
+    "independentReview": {
+      "completed": true,
+      "fixedFindings": [
+        "Registration identity marker must be written only after native success",
+        "Username operation conflict must offer a clear new-code recovery path"
+      ],
+      "lastReview": "reset retains prior four-element fingerprint; register uses username-bound five-element fingerprint"
+    }
+  },
+  "deployment": {
+    "passed": true,
+    "release": "/opt/momo/releases/account-username-20261130-717185a7",
+    "backup": "/var/backups/momo/account-username-20261130-717185a7",
+    "gatewaySha256": "717185a7aeb6c38976becb4dbbfa7bd1f67c37ab6fabdb426c1386603e2b76fb",
+    "platformSha256": "77748a75dc70a50071e38237a733eff167ba89b2210c05b590333b358368ab8e",
+    "runtimePidUnchanged": "17242",
+    "time": "2026-11-30 20:45:28 +0800",
+    "checks": "read-only; no real user registration, login or model test"
+  },
+  "desktop": {
+    "passed": true,
+    "installedApp": "/Users/zizimutou/Applications/MoMo bot.app",
+    "archiveSha256": "a6777da494edaca677eb832ac00a78bbd94cff3a59942f1032bb00677f8e565a",
+    "previousArchiveSha256": "3c4c9527fecd038138c87920ebf610465a3cca6bccfbd6d57364682e2d9154a2",
+    "backup": "/Users/zizimutou/Library/Application Support/MoMo bot/upgrade-backups/2026-11-30-registration-username",
+    "beforePids": [
+      92277
+    ],
+    "afterPids": [
+      6771
+    ],
+    "profileChanged": false,
+    "checks": "artifact hash and actual process startup; no real user verification",
+    "time": "2026-11-30T20:45:49.366083+08:00"
+  },
+  "limitations": [
+    "All registration, login, wallet and model mutations used disposable fixtures with synthetic identities and model upstream.",
+    "Live server checks were read-only; no real user account or wallet was used for acceptance.",
+    "Packaged application content and process startup checked; joint workflow used production components and isolated Electron utility runtime, not the full packaged main process.",
+    "OS safeStorage independent-account verification remains deferred; application unsigned and unnotarized.",
+    "Go three-database run preceded the final reset fingerprint compatibility patch; only SQLite was rerun after that patch.",
+    "Actual external model connectivity, payments and enterprise replacement are outside this feature acceptance."
+  ],
+  "files": {
+    "console-password.json": "7f0d92919c2f1a219297cce3f80055b17e471d42adbb202b54b90750d1221ded",
+    "deployment-receipt.json": "43475818da02ec0f8b5187345ae10d3b8f077d28922103768a7b900db4955eb6",
+    "desktop-account.png": "c4912598039e3b81e27b754efc4c91d4715de8d4a0aa64ce0070cb7da4df2bd3",
+    "desktop-cleanup.json": "c2aea3b238c81847a1f922df102736d912b8fbaf12cdc2c6c70383cb264402c3",
+    "desktop-content.json": "11a76be758e06b103432a02bf91388d2126180065035e368358e5320e1de65f7",
+    "desktop-runtime-cleanup.json": "5a8c8782643a2c1a5e4cd564ff7eeb3f5e32239f014874332120a2c5ee72e289",
+    "gateway-test-receipt.json": "02f937bcc0eb7c0162a328fcd10f780e0a0b238e36d924855ff6ff11637fc4f8",
+    "install-receipt.json": "0606dfe4f362e35a37c1dce72e97ed8b7171e251e5e63544919f33fb233b4cf7",
+    "joined-result.json": "40923c47dfeb007a1b8f8af5f92d711b05b64d04f82d7491692e94aea5889589",
+    "platform-bundle-manifest.json": "2950e847014de55a4c60f31645e9de6156f5262502d81fac7acc41e1c2f29cc3",
+    "platform-linux-cleanup.json": "e4826e0b5e9874d700b9828b139ae43a8a382cb4494cabdd920d8595f09a9b09",
+    "platform-linux-smoke.json": "081fb45becb78568e11e5960804410c1e7d7e10d19dcea91250026b9b7dc9540",
+    "registration.png": "9c2ef921ba7ad3c3d86bdb6ec5b529c89c65e50d1d86f5c5c0a151d5069e8a00",
+    "source-inputs.json": "be59ff615ce3e93f7f9d4489dc08f8a28fd8d34d65d8f4f1f0f27fbb1afe06d3"
+  },
+  "recordedAt": "2026-11-30T20:47:39.087314+08:00"
+}

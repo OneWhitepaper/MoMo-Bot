@@ -32,14 +32,14 @@ async function freePort() {
   await new Promise(resolve => listener.close(resolve)); return port;
 }
 const redact = text => String(text).replace(/\b(?:sk-|omd_|omg_|omb_install_|momo_runtime_)[A-Za-z0-9_.-]{16,}/g, "[REDACTED]");
-const inputFiles = ["scripts/verify-momo-account.mjs", "electron/preload.cjs", "electron/momo-account-main.mjs", "electron/momo-account.mjs", "server/personal-desktop-models.ts", "server/host/personal-desktop-models.ts", "src/components/MomoAccountSettings.tsx"];
+const inputFiles = ["scripts/verify-momo-account.mjs", "electron/preload.cjs", "electron/momo-account-main.mjs", "electron/momo-account.mjs", "server/personal-desktop-models.ts", "server/host/personal-desktop-models.ts", "src/components/MomoAccountSettings.tsx", "src/components/MomoAuthGate.tsx", "src/App.tsx"];
 const inputHashes = () => Object.fromEntries(inputFiles.map(file => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
 
-export async function runMomoAccountUi({ platformOrigin, relayOrigin, takeOtp, fundWallet, email = "desktop-electron@example.test", model = "gpt-4o",
+export async function runMomoAccountUi({ platformOrigin, relayOrigin, takeOtp, fundWallet, email = "desktop-electron@example.test", username = "desktop_fixture", model = "gpt-4o",
   expectedReply = "synthetic response", evidenceDirectory, electronBinary = createRequire(import.meta.url)("electron"), runtimeDirectory = join(root, "dist-server"), interactive = false, timeoutMs = interactive ? 7_200_000 : 120_000 }) {
   fixtureOrigin(platformOrigin); fixtureOrigin(relayOrigin);
   assert.equal(typeof takeOtp, "function"); assert.equal(typeof fundWallet, "function");
-  assert.match(email, /^[A-Za-z0-9_.+-]+@example\.test$/); assert.ok(isAbsolute(electronBinary) && isAbsolute(runtimeDirectory));
+  assert.match(email, /^[A-Za-z0-9_.+-]+@example\.test$/); assert.match(username, /^[A-Za-z0-9][A-Za-z0-9_]{2,19}$/); assert.ok(isAbsolute(electronBinary) && isAbsolute(runtimeDirectory));
   assert.ok(existsSync(join(runtimeDirectory, "desktop-entry.mjs")), "Build the candidate server before this isolated Electron fixture.");
   const output = mkdtempSync(join(evidenceDirectory ?? (process.platform === "darwin" ? "/tmp" : tmpdir()), "momo-account-ui-"));
   const home = process.platform === "darwin" ? mkdtempSync("/tmp/momo-account-home-") : join(output, "home");
@@ -54,7 +54,7 @@ export async function runMomoAccountUi({ platformOrigin, relayOrigin, takeOtp, f
     server: { host: "127.0.0.1", port: 0 }, plugins: [react(), tailwindcss(), {
       name: "momo-account-fixture",
       resolveId(id) { if (id === "virtual:momo-account-fixture") return `\0${id}`; },
-      load(id) { if (id === "\0virtual:momo-account-fixture") return `import React from 'react'; import {createRoot} from 'react-dom/client'; import {MomoAccountSettings} from '/src/components/MomoAccountSettings.tsx'; import {setLocale,loadLocale} from '/src/lib/i18n.ts'; import '/src/styles.css'; ${interactive ? "await loadLocale('zh'); setLocale('zh');" : "setLocale('en');"} createRoot(document.getElementById('root')).render(React.createElement('main',{className:'mx-auto max-w-xl p-4'},${interactive ? `React.createElement('p',{className:'mb-4 text-[13px] leading-relaxed text-ink-secondary'},${JSON.stringify(`测试邮箱：${email}。点击发送验证码后，验证码会在系统提示框显示，请手动输入。登录后自动加入合成测试额度，模型使用假上游；关闭窗口即结束本次隔离演示。`)}),` : ""}React.createElement(MomoAccountSettings)));`; },
+      load(id) { if (id === "\0virtual:momo-account-fixture") return `import React from 'react'; import {createRoot} from 'react-dom/client'; import {MomoAccountSettings} from '/src/components/MomoAccountSettings.tsx'; import {MomoAuthGate} from '/src/components/MomoAuthGate.tsx'; import {setLocale,loadLocale} from '/src/lib/i18n.ts'; import '/src/styles.css'; ${interactive ? "await loadLocale('zh'); setLocale('zh');" : "setLocale('en');"} createRoot(document.getElementById('root')).render(React.createElement('main',{className:'mx-auto max-w-xl p-4'},${interactive ? `React.createElement('p',{className:'mb-4 text-[13px] leading-relaxed text-ink-secondary'},${JSON.stringify(`测试邮箱：${email}。点击创建账号并设置测试密码，发送验证码后验证码会在系统提示框显示，请手动输入。登录后自动加入合成测试额度，模型使用假上游；关闭窗口即结束本次隔离演示。`)}),` : ""}React.createElement(MomoAuthGate,null,React.createElement('main',{'data-momo-main':true},React.createElement(MomoAccountSettings)))));`; },
       configureServer(server) { server.middlewares.use((req, res, next) => {
         if (req.url !== "/__momo.html") return next();
         void server.transformIndexHtml(req.url, '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Isolated MoMo account</title></head><body class="bg-app"><div id="root"></div><script type="module" src="/@id/virtual:momo-account-fixture"></script></body></html>')
@@ -68,7 +68,7 @@ export async function runMomoAccountUi({ platformOrigin, relayOrigin, takeOtp, f
     await ui.listen();
     const preview = `${ui.resolvedUrls.local[0]}__momo.html`;
     const configFile = join(privateDirectory, "fixture.json");
-    writeFileSync(configFile, JSON.stringify({ platformOrigin, relayOrigin, email, model, expectedReply, preview, output, home, profile, privateDirectory, interactive }), { mode: 0o600 });
+    writeFileSync(configFile, JSON.stringify({ platformOrigin, relayOrigin, email, username, model, expectedReply, preview, output, home, profile, privateDirectory, interactive, password: randomBytes(24).toString("base64url") }), { mode: 0o600 });
     child = spawn(electronBinary, [fileURLToPath(import.meta.url), flag, configFile], { cwd: home,
       env: { PATH: dirname(process.execPath), HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home,
         XDG_CONFIG_HOME: home, XDG_CACHE_HOME: home, XDG_DATA_HOME: home, APPDATA: home, LOCALAPPDATA: home, DISPLAY: process.env.DISPLAY, SystemRoot: process.env.SystemRoot },
@@ -135,6 +135,7 @@ if (process.versions.electron && process.argv.includes(flag)) {
   const { app, BrowserWindow, dialog, ipcMain, session, utilityProcess } = await import("electron");
   const { createMomoAccountMain, installMomoAccountIpc } = await import("../electron/momo-account-main.mjs");
   const local = createRequire(import.meta.url)("../electron/local-origin.cjs");
+  const { desktopCapabilities } = createRequire(import.meta.url)("../electron/capabilities.cjs");
   const { DESKTOP_MUTATION_HEADER } = createRequire(import.meta.url)("../electron/desktop-server-auth.cjs");
   const previewOrigin = new URL(config.preview).origin;
   app.setPath("home", config.home); app.setPath("userData", config.profile); app.setPath("sessionData", config.profile);
@@ -211,10 +212,10 @@ if (process.versions.electron && process.argv.includes(flag)) {
     for (const stream of [runtime.stdout, runtime.stderr]) stream?.on("data", data => appendFileSync(join(config.output, "runtime.log"), redact(data)));
     const identity = await pollServerIdentity({ port, pid: () => runtime.pid, bootTimeoutMs: 40_000, isExited: () => runtimeStopped });
     assert.equal(identity.outcome, "ready"); account.runtimeReady(); await account.start();
-    const client = config.interactive ? () => ({ ...account.client(), sendCode: async email => {
+    const client = config.interactive ? () => ({ ...account.client(), sendPasswordCode: async (email, purpose) => {
       const controls = account.client();
-      if (email.trim().toLowerCase() !== config.email) return controls.sendCode("");
-      const next = await controls.sendCode(email);
+      if (email.trim().toLowerCase() !== config.email) return controls.sendPasswordCode("", purpose);
+      const next = await controls.sendPasswordCode(email, purpose);
       if (next.status === "email-sent" && !next.problem && !exiting) {
         const { otp } = await requestParent("otp", { email: config.email });
         if (!exiting && win && !win.isDestroyed()) await dialog.showMessageBox(win, { type: "info", title: "MoMo bot · 测试邮箱", message: `验证码：${otp}`, detail: `这是 ${config.email} 的隔离测试邮箱。请关闭提示框后，手动输入这组八位验证码。`, buttons: ["返回填写"] });
@@ -224,6 +225,10 @@ if (process.versions.electron && process.argv.includes(flag)) {
     installMomoAccountIpc({ ipcMain, client, guard: (channel, handler) => local.localOnly(channel, (event, ...args) => {
       assert.equal(event.sender, win.webContents); assert.equal(event.senderFrame, win.webContents.mainFrame); return handler(event, ...args);
     }) });
+    ipcMain.handle("desktop:capabilities", event => {
+      assert.equal(event.sender, win.webContents);
+      return desktopCapabilities({ remote: false, platform: process.platform, env: {}, packaged: false });
+    });
     session.defaultSession.webRequest.onBeforeRequest((details, done) => {
       const url = new URL(details.url); done({ cancel: ![previewOrigin, config.platformOrigin, config.relayOrigin, runtimeOrigin].includes(url.origin) && !["data:", "devtools:", "about:", "ws:"].includes(url.protocol) });
     });
@@ -250,13 +255,47 @@ if (process.versions.electron && process.argv.includes(flag)) {
       console.log("MOMO_ACCOUNT_UI_READY " + JSON.stringify(ready));
       return;
     }
-    await input('input[type="email"]', config.email); await click("Send code");
+    assert.equal(await evaluate("!!document.querySelector('[data-momo-main]')"), false);
+    await evaluate("document.documentElement.dataset.skin='daylight'");
+    writeFileSync(join(config.output, "login.png"), (await win.webContents.capturePage()).toPNG());
+    win.setSize(390, 760); await evaluate("document.documentElement.dataset.skin='midnight'");
+    await until(() => evaluate("document.documentElement.scrollWidth<=innerWidth"), "narrow login layout fits");
+    writeFileSync(join(config.output, "login-dark-narrow.png"), (await win.webContents.capturePage()).toPNG());
+    win.setSize(740, 780); await evaluate("document.documentElement.dataset.skin='daylight'");
+    await click("Create account"); await waitText("Create your MoMo account");
+    await input('input[name="username"]', config.username);
+    await input('input[name="email"]', config.email);
+    writeFileSync(join(config.output, "registration.png"), (await win.webContents.capturePage()).toPNG());
+    await input('input[name="password"]', config.password);
+    await input('input[name="confirmation"]', config.password);
+    await click("Send code");
     await until(async () => (await state()).status === "email-sent", "real platform email code accepted");
     const { otp } = await requestParent("otp", { email: config.email });
-    await input('input[autocomplete="one-time-code"]', otp); await click("Verify code");
+    await input('input[autocomplete="one-time-code"]', otp); await click("Create account");
     const zero = await until(async () => { const current = await state(); return current.status === "signed-in" && current.wallet?.status === "ready" && current; }, "zero-wallet account signed in");
     assert.equal(zero.modelsReady, false); assert.equal(zero.wallet?.status, "ready"); assert.equal(BigInt(zero.wallet.quota.remaining), 0n);
-    await waitText("Models unavailable"); safeRecord("zero-wallet.json", zero);
+    assert.equal(zero.problem, "insufficient-quota");
+    assert.equal(zero.user.name, config.username);
+    await waitText("Insufficient quota");
+    assert.equal(await evaluate("!!document.querySelector('[data-momo-main]')"), true);
+    assert.equal(await evaluate("!!document.querySelector('[data-momo-auth-page]')"), false);
+    safeRecord("zero-wallet.json", zero);
+    const repairedUsername = "desktop_repaired";
+    await click("Change username");
+    await input('input[name="username"]', repairedUsername);
+    writeFileSync(join(config.output, "username-editor.png"), (await win.webContents.capturePage()).toPNG());
+    win.setSize(390, 760); await evaluate("document.documentElement.dataset.skin='midnight'");
+    await until(() => evaluate("document.documentElement.scrollWidth<=innerWidth"), "narrow username editor fits");
+    await evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+    writeFileSync(join(config.output, "username-editor-dark-narrow.png"), (await win.webContents.capturePage()).toPNG());
+    win.setSize(740, 780); await evaluate("document.documentElement.dataset.skin='daylight'");
+    await input('input[name="currentPassword"]', config.password); await click("Save username");
+    const renamed = await until(async () => { const current = await state(); return current.user?.name === repairedUsername && current; }, "username synchronized from native identity");
+    await waitText("Username updated across MoMo and New API.");
+    assert.equal(renamed.user.id, zero.user.id); assert.equal(renamed.wallet.account.id, zero.wallet.account.id);
+    assert.deepEqual(renamed.wallet.quota, zero.wallet.quota);
+    assert.equal(await evaluate("!!document.querySelector('input[name=currentPassword]')"), false);
+    assert.equal(readFileSync(join(config.profile, "momo-account.bin")).includes(Buffer.from(config.password)), false);
     await requestParent("fund", { accountId: zero.wallet.account.id }); await click("Refresh");
     const connected = await until(async () => { const current = await state(); return current.modelsReady && current; }, "personal capability acknowledged by real runtime");
     assert.equal(connected.user.email, config.email); assert.ok(connected.models.includes(config.model));
@@ -285,15 +324,22 @@ if (process.versions.electron && process.argv.includes(flag)) {
     win.setSize(390, 760); await until(() => evaluate("document.documentElement.scrollWidth<=innerWidth"), "narrow layout fits");
     writeFileSync(join(config.output, "connected-narrow.png"), (await win.webContents.capturePage()).toPNG());
     await click("Sign out"); await waitText("Sign in to MoMo");
-    assert.equal((await state()).status, "signed-out"); assert.equal(existsSync(join(config.profile, "momo-account.bin")), false);
+    assert.equal((await state()).status, "signed-out");
+    assert.equal(await evaluate("!!document.querySelector('[data-momo-main]')"), false);
+    assert.equal(await evaluate("!!document.querySelector('[data-momo-auth-page]')"), true);
+    await input('input[name="email"]', config.email); await input('input[name="password"]', config.password); await click("Sign in");
+    await until(async () => (await state()).status === "signed-in", "password re-login"); await waitText("Models ready");
+    await click("Sign out"); await waitText("Sign in to MoMo");
+    await until(() => !existsSync(join(config.profile, "momo-account.bin")), "sign-out completed encrypted credential cleanup");
+    assert.equal(existsSync(join(config.profile, "momo-account.bin")), false);
     assert.equal((await fetcher("/api/instances")).instances.some(value => value.instanceId === instance.instanceId), false);
     await win.loadURL(`${config.platformOrigin}/`);
     assert.equal(await evaluate("typeof window.ogb?.momoAccount"), "undefined"); assert.equal(await evaluate("typeof require"), "undefined");
     const denied = await fetch(`${runtimeOrigin}/api/bots`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"name":"Unauthorized fixture write"}' });
     assert.equal(denied.status, 403);
-    safeRecord("receipt.json", { passed: true, email: config.email, accountId: zero.wallet.account.id, model: config.model, instanceId: instance.instanceId, runtimeOrigin, utilityPid: runtime.pid,
+    safeRecord("receipt.json", { passed: true, email: config.email, username: config.username, repairedUsername, usernameRepairSynchronized: true, accountId: zero.wallet.account.id, model: config.model, instanceId: instance.instanceId, runtimeOrigin, utilityPid: runtime.pid,
       zeroWalletSignedIn: true, actualPrivateCapabilityAck: true, actualRuntimeChat: true, logoutRemovedRuntimeModel: true, logoutDeletedCredential: true, remotePageBridgeAbsent: true,
-      unauthenticatedMutationStatus: denied.status, acknowledgements, credentialStorage: "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted", renderer: "MomoAccountSettings", preload: "electron/preload.cjs", client: "createMomoAccountMain", runtime: "actual Electron utilityProcess + built desktop-entry.mjs" });
+      unauthenticatedMutationStatus: denied.status, acknowledgements, credentialStorage: "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted", renderer: "MomoAuthGate + MomoAccountSettings", passwordRegistration: true, passwordRelogin: true, signedOutMainAbsent: true, preload: "electron/preload.cjs", client: "createMomoAccountMain", runtime: "actual Electron utilityProcess + built desktop-entry.mjs" });
     await shutdown(0);
   }).catch(async error => {
     if (win && !win.isDestroyed()) { try { writeFileSync(join(config.output, "failure.png"), (await win.webContents.capturePage()).toPNG()); } catch {} }

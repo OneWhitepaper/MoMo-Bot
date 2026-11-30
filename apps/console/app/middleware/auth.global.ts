@@ -1,16 +1,14 @@
 import { isOperatorPage } from '~/utils/operator-console'
 import { oidcPageAllowed } from '~/utils/oidc'
-import { errorStatus } from '~/utils/platform'
+import { errorStatus, safeReturnPath } from '~/utils/platform'
 import { safePortalLoginNext } from '~/utils/workspace-portal'
 import { isRechargePage, rechargeLoginPath, rechargeReceiptsEnabled } from '~/utils/recharge-receipts'
 
 export default defineNuxtRouteMiddleware(async (to) => {
-  const { loadSession, oidcEnabled, invalidateOperatorSession, session } = usePlatform()
+  const { loadSession, invalidateOperatorSession, session } = usePlatform()
   if (to.path === '/login') {
-    if (oidcEnabled.value) {
-      const existing = await loadSession().catch(() => null)
-      if (existing?.oidc) return navigateTo('/workspaces')
-    }
+    const existing = await loadSession().catch(() => null)
+    if (existing) return navigateTo(existing.oidc ? '/workspaces' : safeReturnPath(to.query.next))
     return
   }
   const portalNext = safePortalLoginNext(to.path, to.fullPath)

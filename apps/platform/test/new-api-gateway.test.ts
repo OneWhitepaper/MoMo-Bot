@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { constants, generateKeyPairSync, privateDecrypt } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -151,4 +152,98 @@ test("bounds a stalled response and rejects oversized or malformed wire data", a
   for (const account of ["large", "broken", "bad-ratio"]) {
     await assert.rejects(gateway.readAccount(account), gatewayError("unavailable"));
   }
+});
+
+test("native password verification uses its own origin and preserves encrypted login and challenges", async t => {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  let result: unknown = { success: true, data: { access_token: "synthetic-session-token", token_type: "Bearer", user: { id: 7, email: "fixture@example.test", status: 1 } } };
+  let status = 200;
+  const managementOrigin = await fixture(t, (req, res) => {
+    assert.equal(req.headers.authorization, `Bearer ${serviceCredential}`);
+    json(res, 200, { external_account_id: "acct-one", wallet_id: "7", email: "fixture@example.test" });
+  });
+  const relayOrigin = await fixture(t, async (req, res) => {
+    assert.equal(req.headers.authorization, undefined);
+    if (req.url === "/api/user/login/encryption-key") return json(res, 200, { success: true, data: { enabled: true, kid: "fixture-key", public_key: publicKey.export({ type: "spki", format: "pem" }) } });
+    assert.equal(req.url, "/api/user/login");
+    let text = ""; for await (const chunk of req) text += String(chunk);
+    const body = JSON.parse(text);
+    assert.equal(body.password, undefined);
+    assert.equal(body.username, "fixture@example.test");
+    assert.equal(body.encryption_key_id, "fixture-key");
+    assert.equal(privateDecrypt({ key: privateKey, oaepHash: "sha256", padding: constants.RSA_PKCS1_OAEP_PADDING }, Buffer.from(body.password_encrypted, "base64")).toString(), "synthetic-password");
+    json(res, status, result);
+  });
+  const gateway = createNewApiGateway({ origin: managementOrigin, serviceCredential, relayOrigin });
+  assert.deepEqual(await gateway.readIdentity("acct-one"), { externalAccountId: "acct-one", walletId: "7", email: "fixture@example.test" });
+  assert.deepEqual(await gateway.nativeSignIn("fixture@example.test", "synthetic-password"), { id: "7", email: "fixture@example.test" });
+  result = { success: true, data: { require_2fa: true } };
+  await assert.rejects(gateway.nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError("additional_verification_required"));
+  result = { success: false, message: "synthetic-sensitive-message" };
+  await assert.rejects(gateway.nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError("invalid_credentials"));
+  status = 429;
+  await assert.rejects(gateway.nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError("rate_limited"));
+  await assert.rejects(createNewApiGateway({ origin: managementOrigin, serviceCredential }).nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError("unavailable"));
+});
+
+test("native login classifies explicit challenges separately from unknown responses and HTTP failures", async t => {
+  const session = { access_token: "synthetic-session-token", token_type: "Bearer", user: { id: 7, email: "fixture@example.test", status: 1 } };
+  let status = 200, encryptionStatus = 200;
+  let result: unknown;
+  const origin = await fixture(t, (req, res) => {
+    if (req.url === "/api/user/login/encryption-key") return json(res, encryptionStatus, { success: true, data: { enabled: false } });
+    json(res, status, result);
+  });
+  const gateway = createNewApiGateway({ origin, serviceCredential, relayOrigin: origin });
+  for (const [name, data] of [
+    ["current", { require_verification: true }],
+    ["legacy", { require_2fa: true }],
+    ["current with mixed session fields", { ...session, require_verification: true, require_2fa: "unknown" }],
+    ["legacy with mixed session fields", { ...session, require_2fa: true, require_verification: "unknown" }],
+  ] as const) await t.test(`requires completion of ${name} challenge`, async () => {
+    result = { success: true, data };
+    await assert.rejects(gateway.nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError("additional_verification_required"));
+  });
+  for (const data of [{}, null, { require_verification: false }, { require_2fa: "true" }, { ...session, token_type: "unknown" }, { ...session, user: { ...session.user, email: "" } }]) {
+    await t.test("rejects an unrecognized success response as unavailable", async () => {
+      result = { success: true, data };
+      await assert.rejects(gateway.nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError("unavailable"));
+    });
+  }
+  for (const [responseStatus, error] of [[400, "unavailable"], [401, "invalid_credentials"], [403, "unavailable"], [404, "unavailable"], [429, "rate_limited"], [500, "unavailable"], [503, "unavailable"]] as const) {
+    for (const phase of ["encryption", "login"] as const) await t.test(`${phase} HTTP ${responseStatus} is ${error}`, async () => {
+      status = phase === "login" ? responseStatus : 200;
+      encryptionStatus = phase === "encryption" ? responseStatus : 200;
+      result = { success: false, message: "synthetic-sensitive-message" };
+      await assert.rejects(gateway.nativeSignIn("fixture@example.test", "synthetic-password"), gatewayError(error));
+    });
+  }
+});
+
+test("managed identity registers, resets and renames usernames with purpose-specific payloads", async t => {
+  const identity = { external_account_id: "acct-one", wallet_id: "7", email: "fixture@example.test", username: "MoMoFixture" };
+  const requests: unknown[] = [];
+  let status = 200, response: unknown = identity;
+  const origin = await fixture(t, async (req, res) => {
+    assert.equal(req.headers.authorization, `Bearer ${serviceCredential}`);
+    if (req.method === "PUT") {
+      let body = ""; for await (const chunk of req) body += String(chunk);
+      requests.push(JSON.parse(body));
+    }
+    json(res, status, response);
+  });
+  const gateway = createNewApiGateway({ origin, serviceCredential });
+  assert.deepEqual(await gateway.readIdentity("acct-one"), { externalAccountId: "acct-one", walletId: "7", email: "fixture@example.test", username: "MoMoFixture" });
+  await gateway.updateIdentity("acct-one", { operationId: "register-one", email: identity.email, password: "synthetic-password", purpose: "register", username: "MoMoFixture" });
+  await gateway.updateIdentity("acct-one", { operationId: "reset-one", email: identity.email, password: "synthetic-password-two", purpose: "reset" });
+  await gateway.updateIdentity("acct-one", { operationId: "rename-one", purpose: "rename", username: "RepairedName" });
+  assert.deepEqual(requests, [
+    { operation_id: "register-one", email: identity.email, password: "synthetic-password", purpose: "register", username: "MoMoFixture" },
+    { operation_id: "reset-one", email: identity.email, password: "synthetic-password-two", purpose: "reset" },
+    { operation_id: "rename-one", purpose: "rename", username: "RepairedName" },
+  ]);
+  status = 409; response = { error: { code: "username_conflict" } };
+  await assert.rejects(gateway.updateIdentity("acct-one", { operationId: "register-two", email: identity.email, password: "synthetic-password", purpose: "register", username: "MoMoFixture" }), gatewayError("username_conflict"));
+  status = 400; response = { error: { code: "invalid_username" } };
+  await assert.rejects(gateway.updateIdentity("acct-one", { operationId: "register-three", email: identity.email, password: "synthetic-password", purpose: "register", username: "bad-name" }), gatewayError("invalid_username"));
 });
