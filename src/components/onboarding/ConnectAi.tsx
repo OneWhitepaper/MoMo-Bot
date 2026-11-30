@@ -49,6 +49,7 @@ function OtherWay({ instance, open, onToggle }: { instance: InstanceInfo; open: 
 export function ConnectAi({ hosted = false, tested, onChoose }: { hosted?: boolean; tested: WelcomeAiNow | null; onChoose?: (instanceId: string) => void }) {
   const { state, dispatch } = useStore();
   const organisation = organisationSignIn(window.ogb, { hosted });
+  const personal = !hosted && !window.ogb?.remoteClient?.active && window.ogb?.momoAccount;
   const [failed, setFailed] = useState(false);
   const [checking, setChecking] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -135,6 +136,7 @@ export function ConnectAi({ hosted = false, tested, onChoose }: { hosted?: boole
         </>
       )}
       {failed && <p role="alert" className="mt-2 text-[13px] text-danger">{t("onboarding.engines.error")}</p>}
+      {personal && <div className="mt-3"><button type="button" className="ui-button" onClick={() => dispatch({ type: "toggleAppSettings", open: true, section: "account" })}>{t("momoAccount.signIn")}</button></div>}
 
       {(organisation || others.length > 0) && (
         <div className="mt-3 w-full divide-y divide-hairline/40 overflow-hidden rounded-2xl bg-card text-left">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CloudAccountState, CloudPlanSnapshot } from "../../../electron/cloud-account.mjs";
+import type { MomoAccountState } from "../../../shared/momo-account";
 import { cloudPlanLabel, cloudPlanView } from "@/lib/cloud-plan";
 import { t } from "@/lib/i18n";
 import { profileForSession, type SessionState } from "@/lib/session";
@@ -13,6 +14,7 @@ export interface AccountSummary {
   /** "Pro", "Free"; null where this page can't read the plan */
   plan: string | null;
   paid: boolean;
+  personal?: boolean;
 }
 
 function fromAccount(account: CloudAccountState | null): AccountSummary {
@@ -32,11 +34,21 @@ function fromPlan(plan: CloudPlanSnapshot | null): AccountSummary {
 
 /** Who is signed in to MausBot on this device, as far as this page may know. */
 export function useAccountSummary(): AccountSummary {
-  const account = typeof window === "undefined" || window.ogb?.remoteClient?.active ? undefined : window.ogb?.cloudAccount;
-  const planBridge = account ? undefined : typeof window === "undefined" ? undefined : window.ogb?.cloudPlan;
+  const personal = typeof window === "undefined" || window.ogb?.remoteClient?.active ? undefined : window.ogb?.momoAccount;
+  const account = personal || typeof window === "undefined" || window.ogb?.remoteClient?.active ? undefined : window.ogb?.cloudAccount;
+  const planBridge = personal || account ? undefined : typeof window === "undefined" ? undefined : window.ogb?.cloudPlan;
   const [summary, setSummary] = useState<AccountSummary>({ signedIn: null, email: null, plan: null, paid: false });
   useEffect(() => {
     let alive = true;
+    if (personal) {
+      let revision = 0;
+      const accept = (next: MomoAccountState) => {
+        if (alive) { revision++; setSummary({ signedIn: next.status === "signed-in", email: next.user?.email ?? null, plan: null, paid: false, personal: true }); }
+      };
+      const off = personal.onState(accept), initial = revision;
+      void personal.state().then(next => { if (revision === initial) accept(next); }).catch(() => {});
+      return () => { alive = false; off(); };
+    }
     if (account) {
       const off = account.onState((next) => { if (alive) setSummary(fromAccount(next)); });
       void account.state().then((next) => { if (alive) setSummary(fromAccount(next)); }).catch(() => {});
@@ -47,8 +59,8 @@ export function useAccountSummary(): AccountSummary {
       return () => { alive = false; };
     }
     return () => { alive = false; };
-  }, [account, planBridge]);
-  return summary;
+  }, [personal, account, planBridge]);
+  return personal && summary.signedIn === null ? { ...summary, personal: true } : summary;
 }
 
 /** The name and photo the chrome shows for you, and the server session they came from. */
@@ -67,6 +79,7 @@ export function useYou(): { profile: { name?: string; email?: string; avatarUrl?
 export function accountLine(summary: AccountSummary, { browser, place, openSource }: { browser: boolean; place: string; openSource: boolean }): string {
   if (browser) return t("settings.account.signedInTo", { place });
   if (openSource) return t("settings.account.onThisDevice");
+  if (summary.personal && summary.signedIn === null) return t("momoAccount.loading");
   if (summary.signedIn === false) return t("settings.account.notSignedIn");
   return [summary.plan, summary.email].filter(Boolean).join(" · ") || t("settings.account.signedIn");
 }

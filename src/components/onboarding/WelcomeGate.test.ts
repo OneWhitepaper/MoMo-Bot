@@ -76,6 +76,20 @@ afterEach(() => {
 });
 
 describe("who gets the welcome flow", () => {
+  it("steps aside for the local MoMo account settings and resumes after they close", () => {
+    vi.stubGlobal("window", { ogb: { ...LOCAL_PAGE.ogb, momoAccount: {} } });
+    store.state = { ...store.state, appSettingsOpen: true, appSettingsSection: "account" };
+    expect(gate(LOCAL_VIEWER).tree).toBeNull();
+    store.state = { ...store.state, appSettingsOpen: false };
+    expect(gate(LOCAL_VIEWER).tree?.type).toBe(WelcomeFlow);
+    store.state = { ...store.state, appSettingsOpen: true };
+    vi.stubGlobal("window", LOCAL_PAGE);
+    expect(gate(LOCAL_VIEWER).tree?.type).toBe(WelcomeFlow);
+    store.state = { ...store.state, welcomeOpen: true };
+    vi.stubGlobal("window", { ogb: { momoAccount: {}, remoteClient: { active: true } } });
+    expect(gate(LOCAL_VIEWER).tree?.type).toBe(WelcomeFlow);
+  });
+
   it("opens the desktop flow for the desktop app's own window, exactly as before", () => {
     vi.stubGlobal("window", LOCAL_PAGE);
     const { tree } = gate(LOCAL_VIEWER);

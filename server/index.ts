@@ -270,6 +270,7 @@ import {
 import { EventBus } from "./harness/bus.ts"; import { publicReplyEvent } from "./harness/public-reply.ts";
 import { ENGINE_LIST_REUSE_MS, engineMemory, enginesByUse, ProviderRegistry } from "./harness/registry.ts"; import { afterFirstEngineRead, holdUntilFirstEngineRead } from "./first-engine-read.ts"; import { HANDOFF_BROWSER_NOTE, HANDOFF_BROWSER_ONLY, handoffSurface, StoppedHandoffs, stoppedHandoffResult } from "./host/handoff-browser.ts";
 import { ManagedDesktopProviders } from "./managed-desktop.ts";
+import { createPersonalDesktopModelsHost } from "./host/personal-desktop-models.ts";
 import { mainThread, wasOldestThread } from "./main-thread.ts";
 import { computerKindForResource, ManagedDesktopPolicy, type ComputerKind } from "./managed-policy.ts"; import { nudgeCloudTeamPolicy, remoteAccessPaths, startCloudTeamPolicy, stopCloudTeamPolicy } from "./cloud-team-policy.ts"; import { startCloudTeamRoster, stopCloudTeamRoster } from "./cloud-team-roster.ts"; import { createTeamWelcomeStore } from "./team-welcome.ts"; import { teamOnboarding, teamSignInFor } from "./host/team-join-host.ts";
 import { hostedModelPolicy, HOSTED_MODEL_POLICY_HEADER, HOSTED_MODEL_SETUP_ERROR, HOSTED_PROVIDER_SETTINGS_ERROR } from "./hosted-models.ts";
@@ -1633,6 +1634,14 @@ const managedDesktop = new ManagedDesktopProviders({
     bus.attach(ids.flatMap(id => { const instance = registry.get(id); return instance ? [instance] : []; }));
     broadcast({ kind: "config", ...configStatus() });
     resyncOpenCodeProviderKeys();
+  },
+});
+const personalModels = createPersonalDesktopModelsHost({
+  parent: utilityParentPort, started: companyRuntimeStarted, registry, store: () => store, changing: () => providerInstancesChanging,
+  remember: secret => heldSecrets.remember(secret, "password"), revoke: revokeEngineCapabilities, beforeReplace: ids => stopCompanyInstances(ids, "MoMo bot account"),
+  afterReplace: ids => {
+    registry.forgetSnapshots(); bus.attach(ids.flatMap(id => registry.get(id) ?? []));
+    if (!companyShutdown) { broadcast({ kind: "config", ...configStatus() }); void refreshUnsetModelSelections().catch(() => {}); }
   },
 });
 const cloudModels = CLOUD_HOME?.enrollment ? createCloudHomeModelSource({
@@ -11710,6 +11719,9 @@ async function describeInstances() {
     if (HOSTED_WORKSPACE) return { ...described, readOnly: true,
       install: undefined, authentication: undefined, cli: undefined, cliCandidates: [],
     };
+    if (personalModels.owns(instance.instanceId)) return { ...described, readOnly: true,
+      install: undefined, authentication: undefined, cli: undefined, cliCandidates: [],
+    };
     if (cloudModels?.owns(instance.instanceId)) return { ...described, readOnly: true,
       install: undefined, authentication: undefined, cli: undefined, cliCandidates: [],
     };
@@ -11739,13 +11751,13 @@ async function describeInstances() {
 }
 
 let companyShutdown = false;
-async function stopCompanyInstances(ids: string[]) {
+async function stopCompanyInstances(ids: string[], connectionName = "Company connection") {
   if (!ids.length) return;
   if (companyShutdown) {
     for (const id of ids) { providerAuthSessions.clearInstance(id); bus.detach(id); }
     return;
   }
-  const cause = "turn interrupted — the Company connection changed";
+  const cause = `turn interrupted — the ${connectionName} changed`;
   const selected = new Set(ids);
   for (const id of ids) providerInstancesChanging.add(id);
   const direct = store.bots.flatMap(bot => store.tasks(bot.id)
@@ -11762,9 +11774,9 @@ async function stopCompanyInstances(ids: string[]) {
     if (directTurnGenerationByThread.get(threadId) !== generation) continue;
     stopScreenPoller(botId, threadId); releaseLocalVmThread(threadId);
     watchdog.settle(threadId); closeOpenApprovals(threadId); directTurnBots.delete(threadId);
-    routines?.failThread(threadId, "Company connection changed while this thread was running", { stopReason: "interrupted" });
+    routines?.failThread(threadId, `${connectionName} changed while this thread was running`, { stopReason: "interrupted" });
     if (store.taskByThread(botId, threadId)) {
-      store.appendMessage(threadId, { role: "bot", kind: "activity", tool: { name: "Company connection changed — choose whether to reconnect or use a personal model", ok: false } });
+      store.appendMessage(threadId, { role: "bot", kind: "activity", tool: { name: `${connectionName} changed — choose whether to reconnect or use a personal model`, ok: false } });
       store.setTaskActivity(botId, threadId, "idle");
     }
   }
@@ -11793,6 +11805,7 @@ async function stopCompanyInstances(ids: string[]) {
 }
 
 async function persistProviderInstance(instanceId: string, instances: NonNullable<AppConfig["instances"]>) {
+  if (personalModels.owns(instanceId)) throw Object.assign(new Error("MoMo bot models are managed by your account sign-in."), { status: 403 });
   if (cloudModels?.owns(instanceId)) throw Object.assign(new Error(CLOUD_MODEL_UNAVAILABLE), { status: 403 });
   if (HOSTED_WORKSPACE) throw Object.assign(new Error(HOSTED_PROVIDER_SETTINGS_ERROR), { status: 403 });
   const before = instanceConfigs(cfg)[instanceId];
@@ -12242,7 +12255,7 @@ const postiz = createPostiz({ cfg: () => cfg, mcpOAuth, persistMcpServers: persi
 const instanceRoutes = createInstanceRoutes({
   store, cfg, registry, sessions, providerAuthSessions,
   hostedModels: HOSTED_WORKSPACE,
-  readOnlyInstance: id => cloudModels?.owns(id) === true,
+  readOnlyInstance: id => cloudModels?.owns(id) === true || personalModels.owns(id),
   providerConfigBusy: { get: () => providerConfigBusy, set: (busy) => { providerConfigBusy = busy; } },
   providerInstancesChanging, describeInstances, persistProviderInstance, configStatus, broadcast, testCliBinary,
   cliProbeEnvironment, threadBusy, botForThread, activeGroupTurnForBot, checkInstance: testedAi.check,
@@ -15208,6 +15221,7 @@ const gracefulShutdown = createGracefulShutdown({
     () => {
       followupsReady = false;
       companyShutdown = true;
+      void personalModels.close();
       clearInterval(workspaceRevalidationTimer);
       runtimeSnapshotClient?.close();
       void cloudModels?.close();
@@ -15235,7 +15249,7 @@ const gracefulShutdown = createGracefulShutdown({
       tunnelListener?.close(); void tailnetShare.close(); phoneRelay?.stop(); stopCloudHomeConnectedApps();
     },
     () => phoneScreen.closeAll(),
-    async () => { await cloudModels?.close(); await managedDesktop.close(); await registry.disposeAll(); },
+    async () => { await cloudModels?.close(); await personalModels.close(); await managedDesktop.close(); await registry.disposeAll(); },
     async () => { await dataEngine.closeAll().catch((error) => console.warn("data: close failed", error)); },
     async () => {
       const temporaries = [...temporaryBrowserSessions.keys()].map((botId) => forgetTemporaryBrowser(botId));
@@ -15280,4 +15294,4 @@ const gracefulShutdown = createGracefulShutdown({
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => gracefulShutdown());
-installCrashGuard({ failTurn: (turn) => watchdog.fail(turn.threadId), redact: redactSecretsInText, shutdown: (code) => { /* Fatal: no flush of what memory holds (ledgers, journals, sessions, bus, registries); running turns stay "running" in the runtime store, so the next start reruns them. Engines are stopped so none is orphaned. */ companyShutdown = true; try { noteTurnsCutByShutdown(); } catch { /* best effort */ } void Promise.race([registry.disposeAll(), new Promise((done) => setTimeout(done, 5_000))]).catch(() => {}).finally(() => { releaseDataDirLeaseAtExit(); process.exit(code); }); } }); threadMaps.start(keepThreadEntry(store, threadBusy));
+installCrashGuard({ failTurn: (turn) => watchdog.fail(turn.threadId), redact: redactSecretsInText, shutdown: (code) => { /* Fatal: no flush of what memory holds (ledgers, journals, sessions, bus, registries); running turns stay "running" in the runtime store, so the next start reruns them. Engines are stopped so none is orphaned. */ companyShutdown = true; void personalModels.close(); try { noteTurnsCutByShutdown(); } catch { /* best effort */ } void Promise.race([registry.disposeAll(), new Promise((done) => setTimeout(done, 5_000))]).catch(() => {}).finally(() => { releaseDataDirLeaseAtExit(); process.exit(code); }); } }); threadMaps.start(keepThreadEntry(store, threadBusy));

@@ -215,6 +215,13 @@ Admin server, including cancellation, revocation and unchanged normal startup.
 The [personal Cloud account smoke](cloud-account.md) checks optional browser
 sign-in, server-verified Pro status and sign-out in a disposable Electron profile.
 
+The [MoMo personal desktop account fixture](momo-desktop-account.md) checks the
+existing platform email OTP, personal wallet, finite New API model credential,
+actual Electron account panel and private utility runtime, a model-backed chat,
+settlement and sign-out in disposable profiles and databases. Its mailbox,
+wallet funding, model upstream and encrypted-store adapter are synthetic;
+it does not qualify OS safeStorage or the full packaged main process.
+
 The [rail of Clouds](cloud-rail.md) checks the session's list of Clouds, which
 pages may read the rail, opening a place by its id, hiding the rail, and buying
 another Cloud, with a loopback Admin and the real app in a disposable preview.

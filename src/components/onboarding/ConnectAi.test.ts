@@ -82,6 +82,20 @@ afterEach(async () => {
 });
 
 describe("connecting an AI on the first screen", () => {
+  it("opens the existing account settings from the first-run AI screen only for a local MoMo account bridge", async () => {
+    const momoAccount = {} as NonNullable<Window["ogb"]>["momoAccount"];
+    window.ogb = { momoAccount, remoteClient: { active: false } } as NonNullable<Window["ogb"]>;
+    await show();
+    const signIn = () => [...host.querySelectorAll("button")].find(button => button.textContent === "Sign in to MoMo");
+    expect(signIn()).toBeTruthy();
+    await act(async () => signIn()!.click());
+    expect(f.dispatch).toHaveBeenCalledWith({ type: "toggleAppSettings", open: true, section: "account" });
+    await show({ hosted: true }); expect(signIn()).toBeUndefined();
+    window.ogb = { momoAccount, remoteClient: { active: true } } as NonNullable<Window["ogb"]>;
+    await show(); expect(signIn()).toBeUndefined();
+    delete window.ogb;
+  });
+
   it("says when it could not check the AIs, keeps what it already lists, and checks again", async () => {
     // Was a step of scripts/verify-onboarding-ui.ts, whose fixture no longer reaches this step (its AI already works).
     await show();

@@ -32,7 +32,7 @@ export function parseDesktopPolicy(value) {
     computers: Object.fromEntries(COMPUTERS.map(key => [key, computers[key]])), remoteAccess };
 }
 /** Replies are correlated to the exact owned utility process, not just an id. */
-export function createManagedDesktopRelay({ timeoutMs = 15_000 } = {}) {
+export function createManagedDesktopRelay({ timeoutMs = 15_000, messageType = "openmausbot:managed-desktop", resultType = "openmausbot:managed-desktop-result" } = {}) {
   const pending = new Map();
   const settle = (id, error) => {
     const entry = pending.get(id); if (!entry) return;
@@ -49,7 +49,7 @@ export function createManagedDesktopRelay({ timeoutMs = 15_000 } = {}) {
   return {
     send(proc, connection) {
       if (!proc) return connection ? Promise.reject(new Error("The local bot runtime is not available.")) : Promise.resolve();
-      return post(proc, { type: "openmausbot:managed-desktop", connection });
+      return post(proc, { type: messageType, connection });
     },
     sendPolicy(proc, policy) {
       return proc ? post(proc, { type: "openmausbot:managed-desktop-policy", policy }) : Promise.resolve();
@@ -59,7 +59,7 @@ export function createManagedDesktopRelay({ timeoutMs = 15_000 } = {}) {
     },
     receive(proc, raw) {
       const message = raw?.data ?? raw;
-      if (message?.type !== "openmausbot:managed-desktop-result") return false;
+      if (message?.type !== resultType) return false;
       if (pending.get(message.requestId)?.proc === proc && typeof message.ok === "boolean") settle(message.requestId, !message.ok);
       return true;
     },

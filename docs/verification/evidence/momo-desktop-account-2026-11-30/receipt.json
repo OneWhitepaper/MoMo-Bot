@@ -1,0 +1,175 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "source": {
+    "base": "baa083cc4f1cf9973ac95ab1df1803fb1a77e9bc",
+    "files": {
+      "electron/main.mjs": "81543966a37a36ec815dc8707f0480ec1e13a69804f3117c4a05bcd92f7de5c0",
+      "electron/managed-desktop.mjs": "e03ee2d70107cd2f59da57433680a25583b904955547265f1fee85348b02b991",
+      "electron/momo-account-main.mjs": "4cea0d66253acbc57b44f73def78fd1ef2302ce4860e56b39c3e2f2a0951734e",
+      "electron/momo-account-main.node-test.mjs": "8d8857e3ddd7faf0eee62174ebbad3ad3b831545def7f68210a42b8125c20639",
+      "electron/momo-account.d.mts": "a1e220361f7b917308d32632905388dbd02677726c3f181c191205967d2b199f",
+      "electron/momo-account.mjs": "8326fcfc8ceec3c61d2613523eef98fa7d8b4d31f6ceaa4ecf430bd1ea3112d6",
+      "electron/momo-account.node-test.mjs": "95246558686c25b49eca95df19bfc2bc0fc31fe044659209706cc6f906096e5f",
+      "electron/preload.cjs": "d949ebd0971d1e19af2ac0ab588bad710839258688bdcf6809cd905e363faca2",
+      "scripts/platform-runtime/personal-account-fixture.ts": "e712bb74793f1ca6f1057b9206e1166cd43325a2a6d7bdbb24538396576f4d9c",
+      "scripts/verify-momo-account.d.mts": "793e84bb5b5ce564394e3c99e1c9008bfb0fa09f0586536b8faa48d3ea3e2bb1",
+      "scripts/verify-momo-account.mjs": "34813463bd2951b8f2894a8390cb9e145b1cab82ad500ec4cbbc1f91dcc2f7f0",
+      "server/host/personal-desktop-models.test.ts": "d136d275f3243bdeabc810dae862039d50604ecf250ac953b652b720db601968",
+      "server/host/personal-desktop-models.ts": "2c1d97b534a500d7efe4688232de0d8b96c0c95503c4487c5b6376b79bae0619",
+      "server/index.ts": "f3df200b74ac1506282711a035d69118ce576a22574f6b9464912e9e8cfbb67f",
+      "server/personal-desktop-models.test.ts": "b2ae9d738aaf35649f6c69cb43cb0c50d4eb140091bcaf2f899d2f315c04bc40",
+      "server/personal-desktop-models.ts": "6f242f7696c336cf6f9eebe1e455451a32d9fb51e3e010a9eedad036f428f774",
+      "shared/momo-account.ts": "2060bcd3982fad28d9c54df09bf0a623c1d8824e77d66a7bde9e93f5545ea623",
+      "src/components/EmailCodeInput.tsx": "eb72cfda877f8649d7ef9cf1f2c36477ec60b647054df3cf6bde9141d3a4edf5",
+      "src/components/MomoAccountSettings.dom.test.ts": "463fadbfd6638860e2259f3db84e88609007210cf26208396e11ca872431ff0a",
+      "src/components/MomoAccountSettings.tsx": "927eac7e105ff0912efdb2771d4a663ec48305ba403a4096bad67efb2c35e47b",
+      "src/components/SidebarProfileMenu.tsx": "340fd821bdef1e51bf97f5b60b0a09bb60aa7d29ad75b2f646c8e69dea387909",
+      "src/components/cloud-buy/SignInScreen.tsx": "9b45a9e675a13809c6c4a8dde344df93f59a1adc7ecfef7629efc91e9bb55730",
+      "src/components/onboarding/ConnectAi.test.ts": "befa6cf361f7011b8e6e546968c025d83d399436b0a7e95f9689263dc7ae3085",
+      "src/components/onboarding/ConnectAi.tsx": "1e17c165b1f570a89a49503a119d9ba128dcde8e8b56ea4b49a66c7b70c3c987",
+      "src/components/onboarding/WelcomeGate.test.ts": "d0ffb18709f4bc59b7a82fe2d2b1167a0dba77ebbff6257ddee8ee7292f315cd",
+      "src/components/onboarding/WelcomeGate.tsx": "093ab2e3ca165131acaa0b551ac17f69cbd8d16aabe1b1ffbfd3826ef2a5a2ad",
+      "src/components/settings/SettingsNav.tsx": "a32e77eacf268c066fd329dd58ad8eb846ab3bae0b5697bb0e46fe9d1b97da8d",
+      "src/components/settings/account-summary.ts": "5dbb3cff3ba0d5161ddfd369e4a22221737c8493234c09ad92cdf0c7f3f1e470",
+      "src/components/settings/momo-account-summary.dom.test.ts": "91d136a113029bcc1d73341b658dfe3b07f2dfe4858881a0b17bdc5edada40f4",
+      "src/components/settings/pages/AccountPages.tsx": "032ef0d6c775c045d8fc584fd9d02010c1aec5c71b84c7fcb5b0fdef8b33e746",
+      "src/lib/momo-account.ts": "6cfec5cb8b8fa4486799f55cb0a3f886611e1ad55dae8e61f6bd8a34278c191f",
+      "src/locales/en.json": "f12535a567777d98e8ab93a3b05c7e5fd11ddffbdb642437d69a2fba4a9c78d8",
+      "src/locales/zh.json": "86962803e8b1dfb81b420cb32c5ca1f785e91d942b9d9325b06a529bd1589ec4",
+      "src/types/ogb.d.ts": "f5ee15d8495d142a97cb2f4ac2fc23de4d8b130ac78c3e146b9dfb90fb314a69"
+    }
+  },
+  "platform": {
+    "passed": true,
+    "binarySha256": "b3e0eae808e66abd566b82f37ebf6bbaf235e078c8cd6d7497ab74a7a8128843",
+    "gatewayEvidence": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-management-fixture-RdTU1x",
+    "platformEvidence": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-WR0KAI",
+    "models": [
+      "claude-3-5-sonnet-20241022",
+      "gpt-4o"
+    ],
+    "remaining": "999951",
+    "used": "49",
+    "desktop": {
+      "passed": true,
+      "email": "desktop-electron@example.test",
+      "accountId": "431c0e38-78d0-43cf-9559-23b3da5277e6",
+      "model": "gpt-4o",
+      "instanceId": "momo.personal.e16aa2be36db41807c5e4f76.openai-compat",
+      "runtimeOrigin": "http://127.0.0.1:64662",
+      "utilityPid": 71393,
+      "zeroWalletSignedIn": true,
+      "actualPrivateCapabilityAck": true,
+      "actualRuntimeChat": true,
+      "logoutRemovedRuntimeModel": true,
+      "logoutDeletedCredential": true,
+      "remotePageBridgeAbsent": true,
+      "unauthenticatedMutationStatus": 403,
+      "acknowledgements": [
+        {
+          "requestId": "13e85444-bff4-45e4-a65d-bc4f56b9fab4",
+          "ok": true
+        },
+        {
+          "requestId": "92d523c2-5142-462e-9cec-6a760439fbe2",
+          "ok": true
+        },
+        {
+          "requestId": "2ebe68ab-238c-4d77-94be-6a4019d41565",
+          "ok": true
+        },
+        {
+          "requestId": "dcdb9c75-adda-4e62-bad7-d0eaa9a75da1",
+          "ok": true
+        },
+        {
+          "requestId": "52fe05ab-b757-427b-abf7-060b6b2ac6ad",
+          "ok": true
+        }
+      ],
+      "credentialStorage": "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted",
+      "renderer": "MomoAccountSettings",
+      "preload": "electron/preload.cjs",
+      "client": "createMomoAccountMain",
+      "runtime": "actual Electron utilityProcess + built desktop-entry.mjs",
+      "evidenceDirectory": "/tmp/momo-account-ui-r7fY5G"
+    }
+  },
+  "electron": {
+    "passed": true,
+    "email": "desktop-electron@example.test",
+    "accountId": "431c0e38-78d0-43cf-9559-23b3da5277e6",
+    "model": "gpt-4o",
+    "instanceId": "momo.personal.e16aa2be36db41807c5e4f76.openai-compat",
+    "runtimeOrigin": "http://127.0.0.1:64662",
+    "utilityPid": 71393,
+    "zeroWalletSignedIn": true,
+    "actualPrivateCapabilityAck": true,
+    "actualRuntimeChat": true,
+    "logoutRemovedRuntimeModel": true,
+    "logoutDeletedCredential": true,
+    "remotePageBridgeAbsent": true,
+    "unauthenticatedMutationStatus": 403,
+    "acknowledgements": [
+      {
+        "requestId": "13e85444-bff4-45e4-a65d-bc4f56b9fab4",
+        "ok": true
+      },
+      {
+        "requestId": "92d523c2-5142-462e-9cec-6a760439fbe2",
+        "ok": true
+      },
+      {
+        "requestId": "2ebe68ab-238c-4d77-94be-6a4019d41565",
+        "ok": true
+      },
+      {
+        "requestId": "dcdb9c75-adda-4e62-bad7-d0eaa9a75da1",
+        "ok": true
+      },
+      {
+        "requestId": "52fe05ab-b757-427b-abf7-060b6b2ac6ad",
+        "ok": true
+      }
+    ],
+    "credentialStorage": "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted",
+    "renderer": "MomoAccountSettings",
+    "preload": "electron/preload.cjs",
+    "client": "createMomoAccountMain",
+    "runtime": "actual Electron utilityProcess + built desktop-entry.mjs"
+  },
+  "electronCleanup": {
+    "childStopped": true,
+    "runtimePidGone": true,
+    "cleanupConfirmed": true,
+    "privateHomeRemoved": true,
+    "privateRuntimeRemoved": true
+  },
+  "platformCleanup": [
+    {
+      "event": "server_closed",
+      "pid": 71339,
+      "port": 64655
+    },
+    {
+      "event": "container_removed",
+      "containerId": "8c65f5edcfdf26130546537956976a13aba2e94af07f1075c07c5f64a4c3cf8b"
+    }
+  ],
+  "package": {
+    "status": "inspected",
+    "appVersion": "0.1.174",
+    "archiveSha256": "fbf329476553ca254088644f0bacdf33f4991647d03ec844c9ccd35b78c00b9b",
+    "location": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/momo-desktop-login/package/mac-arm64/MoMo bot.app",
+    "started": false,
+    "signed": false,
+    "notarized": false
+  },
+  "limits": [
+    "Synthetic mailbox, wallet funding and model upstream",
+    "Synthetic AES store adapter; OS safeStorage remains deferred",
+    "Real account panel and production controller tested; full packaged main not started",
+    "No live server or daily application data mutated"
+  ]
+}

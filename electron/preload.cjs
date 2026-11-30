@@ -469,6 +469,19 @@ const bridge = {
       return () => ipcRenderer.removeListener("workspaces:open-settings", handler);
     },
   },
+  momoAccount: process.argv.includes("--momo-platform-account=1") ? {
+    state: () => ipcRenderer.invoke("momo-account:state"),
+    sendCode: email => ipcRenderer.invoke("momo-account:sendCode", typeof email === "string" ? email : ""),
+    verify: code => ipcRenderer.invoke("momo-account:verify", typeof code === "string" ? code : ""),
+    cancel: () => ipcRenderer.invoke("momo-account:cancel"),
+    refresh: () => ipcRenderer.invoke("momo-account:refresh"),
+    signOut: () => ipcRenderer.invoke("momo-account:signOut"),
+    onState: callback => {
+      const handler = (_event, state) => callback(state);
+      ipcRenderer.on("momo-account:state-changed", handler);
+      return () => ipcRenderer.removeListener("momo-account:state-changed", handler);
+    },
+  } : undefined,
   cloudAccount: cloudEnabled ? {
     state: () => ipcRenderer.invoke("cloud-account:state"),
     begin: () => ipcRenderer.invoke("cloud-account:begin"),
