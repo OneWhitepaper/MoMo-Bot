@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "binarySha256": "b3e0eae808e66abd566b82f37ebf6bbaf235e078c8cd6d7497ab74a7a8128843",
+  "gatewayEvidence": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-management-fixture-SCs1wL",
+  "platformEvidence": "/var/folders/d8/tb_9ybdj5xzg_l5451f5209c0000gn/T/momo-runtime-platform-XHBAfm",
+  "models": [
+    "claude-3-5-sonnet-20241022",
+    "gpt-4o"
+  ],
+  "remaining": "999951",
+  "used": "49",
+  "desktop": {
+    "passed": true,
+    "email": "desktop-electron@example.test",
+    "accountId": "2d8cb681-2a56-40c1-9982-5e2bb2ced5e5",
+    "model": "gpt-4o",
+    "instanceId": "momo.personal.a08288d5f75c5260fce32b15.openai-compat",
+    "runtimeOrigin": "http://127.0.0.1:53899",
+    "utilityPid": 18923,
+    "zeroWalletSignedIn": true,
+    "actualPrivateCapabilityAck": true,
+    "actualRuntimeChat": true,
+    "logoutRemovedRuntimeModel": true,
+    "logoutDeletedCredential": true,
+    "remotePageBridgeAbsent": true,
+    "unauthenticatedMutationStatus": 403,
+    "acknowledgements": [
+      {
+        "requestId": "7383e0c3-db4e-4310-b80a-a5b3ee781927",
+        "ok": true
+      },
+      {
+        "requestId": "225dfa70-cea7-42f2-b7e9-a5d01e98c910",
+        "ok": true
+      },
+      {
+        "requestId": "36c12722-d62a-4b0c-b85f-fa0e4b08a8e9",
+        "ok": true
+      },
+      {
+        "requestId": "43aca8ba-dd37-4139-ac23-d91f1ad381a6",
+        "ok": true
+      },
+      {
+        "requestId": "2e44019a-84c8-4290-bff6-2ed1278a889d",
+        "ok": true
+      }
+    ],
+    "credentialStorage": "synthetic-aes-256-gcm in isolated profile; OS safeStorage is unaccepted",
+    "renderer": "MomoAccountSettings",
+    "preload": "electron/preload.cjs",
+    "client": "createMomoAccountMain",
+    "runtime": "actual Electron utilityProcess + built desktop-entry.mjs",
+    "evidenceDirectory": "/tmp/momo-account-ui-1A3qUl"
+  }
+}

@@ -9,7 +9,7 @@ import type { PhoneRelayStatus } from "./phone-relay.ts";
 export function desktopOwnedRefusal(status: number, body: unknown): string | null {
   const error = (body as { error?: unknown } | null)?.error;
   if (status !== 403 || typeof error !== "string" || !error.includes("must come from the desktop app")) return null;
-  return `The MoMo bot desktop app runs this server, so a command here needs you signed in first: run ${cliCommand("login")} once and press Allow in the app. To pair a phone or another computer, use Settings → Phone & devices in the app.`;
+  return `The MoMo bot desktop app runs this server, so a command here needs you signed in first: run ${cliCommand("login")} once and press Allow in the app. To pair a phone or another computer, use Settings → Devices in the app.`;
 }
 
 /** A clock time a code works until: "11:22", or "tomorrow 11:22" / a date when it runs past today. */
@@ -50,7 +50,7 @@ export function pairingBlock(input: {
   const scanInvite = input.phone === "android" && Boolean(input.inviteUrl);
   lines.push(`Link           ${input.link}`);
   lines.push("");
-  lines.push("  Desktop app   ＋ → Connect to a server, paste the link");
+  lines.push("  Desktop app   ＋ → Connect to another computer, paste the link");
   lines.push(scanInvite ? "  Phone         scan with a compatible pairing app, or open the link above in your browser" : "  Phone         scan with your camera to open the link in a browser");
   lines.push("");
   lines.push(qrToString(scanInvite ? input.inviteUrl! : input.link));

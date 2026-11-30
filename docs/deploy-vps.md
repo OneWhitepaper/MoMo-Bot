@@ -64,7 +64,7 @@ It runs the newest release, pinned by its version; once a `stable` channel is pu
 cd /opt/openmausbot && sudo docker compose exec omb openmausbot pair --label "First admin"
 ```
 
-Open the link it prints, or paste it into the desktop app under **＋ → Connect to a server**. To sign in with an emailed code instead, run the installer with `--email you@example.com`.
+Open the link it prints, or paste it into the desktop app under **＋ → Connect to another computer**. To sign in with an emailed code instead, run the installer with `--email you@example.com`.
 
 - **Update:** `sudo /opt/openmausbot/update.sh`, which backs the data up, checks the new version's health and puts the old one back if it fails. The installer places it once this repository has it and prints the command when it finishes; until then, running the install command again moves to the newest release. `update.sh` pins the version by digest in `.env`, and a later run of the installer keeps that pin.
 - **Repair:** run the install command again. It checks the server, rewrites its own files and leaves `.env` and `data/` alone. That also moves an install made before Caddy got its own container: Caddy then shared the server's network, and HTTPS went down whenever the server restarted without it.
@@ -275,12 +275,12 @@ npx openmausbot pair --label "Kitchen iPad"
 Pairing code   RR8Y-BLR6-H939   works once, until 10:59 · everything
 Link           https://c-7f3a9c.openmausbot.com/pair#code=RR8Y-BLR6-H939
 
-  Desktop app   ＋ → Connect to a server, paste the link
+  Desktop app   ＋ → Connect to another computer, paste the link
   Phone         scan with your camera or the MausBot app
 ```
 
 - **A browser:** open the link. The code is filled in; press **Connect**. That browser is paired for 30 days, renewed on use as above.
-- **The desktop app:** choose **＋ → Connect to a server** and paste the link, or type the address and the code. The rail at the window's left edge switches between your own machine and every server you added.
+- **The desktop app:** choose **＋ → Connect to another computer** and paste the link, or type the address and the code. The rail at the window's left edge switches between your own machine and every server you added.
 - **The phone:** scan the QR code from the iOS app's pairing screen, or paste the whole link into its address field. A code from `pair --phone` can chat, approve, and read; creating bots, changing models, and connecting apps stay with you in the server's UI.
 
 Worth knowing: a code works **once**, for **10 minutes** (`--ttl 24h` keeps it open up to a day, for a device you set up later; it is still single use, and a server restart ends every open code); the link only works on that address (typing the code by hand: open `…/pair` and enter it); five wrong codes in five minutes from one address lock pairing there for five minutes; `--phone` mints a code for a device that may chat and approve but not change settings or pair others.
@@ -584,35 +584,42 @@ published image with `./update.sh --replace-local-build`. Building needs about 6
 on a smaller server, add swap first or use the published image. Engines you install
 from **Settings → Engines** live on the data volume and survive either way.
 
-### Paths A and C (npm with the service above): the same steps by hand
+### Fixed-prefix MoMo npm service
 
-There is no one-command updater for an npm install yet. Do what the script
-does: copy the data first, install one named version, check it, and keep the
-way back. Take the stable version number from
-[`stable.json`](https://raw.githubusercontent.com/milind-soni/OpenMausBot/channels/stable.json)
-(`"version"`), and note the one you run now (`openmausbot --version`). From
-the administrator shell, replacing `X.Y.Z`:
+The MoMo updater uses a reviewed local archive, with an explicit version and
+SHA-256 digest. From a trusted checkout on the Linux server, run:
 
 ```sh
-sudo systemctl stop openmausbot
-sudo -iu maus sh -c 'umask 077; tar czf ~/openmausbot-before-update.tgz -C ~ .openmausbot && chmod 600 ~/openmausbot-before-update.tgz'
-sudo -iu maus npm install --global --prefix /home/maus/.local openmausbot@X.Y.Z
-sudo systemctl start openmausbot
-curl -sf http://127.0.0.1:8799/api/health && sudo -iu maus openmausbot doctor
+sudo ./deploy/update-npm.sh --version X.Y.Z --archive /absolute/path/momobot-X.Y.Z.tgz --sha256 YOUR_RECORDED_SHA256
 ```
 
-If the install fails, or the last line does not end with the server answering
-and an engine ready, go back (replace `OLD` with the version you noted):
+It only accepts `/etc/systemd/system/momobot.service`, with no overrides, a
+named unprivileged service account, `~/.local/bin/momobot`, the package at
+`~/.local/lib/node_modules/momobot`, data at `~/.momobot` and port 8799. The
+unit must run `momobot serve --tunnel` or `momobot serve --tailscale`, use its
+account's home as its working directory, and set only `HOME` and `PATH` as
+shown in the fixed-prefix service example. The upstream `openmausbot.service`
+example earlier on this page needs a deliberate MoMo installation before this
+helper applies. The helper does not manage source checkouts or the personal
+archive-based `momo-runtime.service`.
 
-```sh
-sudo systemctl stop openmausbot
-sudo -iu maus npm install --global --prefix /home/maus/.local openmausbot@OLD
-sudo -iu maus sh -c 'mv ~/.openmausbot ~/.openmausbot-failed-update && tar xzf ~/openmausbot-before-update.tgz -C ~'
-sudo systemctl start openmausbot
-```
+The script requires systemd cgroup v2, curl, jq and sha256sum. It verifies the
+selected archive and stages it as the service user before downtime, then stops
+the service, copies its data, and starts the chosen version. It verifies the
+local process and that an engine is still ready if one was ready before. A
+failed start or health check restores the previous package and data. Keep the
+printed backup paths private because they can contain credentials. It never
+selects an upstream feed, moving tag or npm registry package.
 
-A service restart by itself does not update the installed package. For
-foreground `npx` usage, name the release: `npx --yes openmausbot@X.Y.Z serve --tunnel`.
+If the machine shuts down or the update is interrupted, the next run reports
+the unfinished update and the backup location. To restore the old version and
+the workspace from before the update, run
+`sudo ./deploy/update-npm.sh --rollback`. Data written by the failed version
+is saved alongside the backup. Update between runs to avoid interrupting work.
+
+For custom units and other layouts, follow the manual tarball update procedure
+in [MoMo self-hosting](self-hosting.md#updating), retaining the previous reviewed
+archive and a consistent stopped data backup.
 
 ### How far behind a server may fall
 
@@ -726,7 +733,7 @@ Read this before putting anything else in front of the server.
 
 **Pairing code refused.** It expired (10 minutes, or its `--ttl`) or was used. Mint a new one. "Too many wrong codes. Try again at 11:19." means wait until then.
 
-**More errors** (from the desktop's Connect to a server sheet and the CLI's Reach line) are in the [troubleshooting table](self-hosting.md#troubleshooting).
+**More errors** (from the desktop's Connect to another computer sheet and the CLI's Reach line) are in the [troubleshooting table](self-hosting.md#troubleshooting).
 
 **A bot says the engine is not signed in.** Sign that engine in again on the server.
 

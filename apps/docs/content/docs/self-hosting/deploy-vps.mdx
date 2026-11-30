@@ -50,3 +50,11 @@ Stop the service before taking a filesystem backup. Copy its full data directory
 ## Update manually
 
 Choose a revision from the [MoMo bot repository](https://github.com/OneWhitepaper/MoMo-Bot). Back up and stop the server, rebuild the chosen revision with the commands above, then start it with the same configuration and data directory. Verify it in the desktop app before removing the prior build and backup.
+
+For a separately installed fixed-prefix npm service, `deploy/update-npm.sh` accepts a reviewed local release archive and recorded digest:
+
+```bash
+sudo ./deploy/update-npm.sh --version X.Y.Z --archive /absolute/path/momobot-X.Y.Z.tgz --sha256 YOUR_RECORDED_SHA256
+```
+
+This helper only supports the standard `/etc/systemd/system/momobot.service`, with no overrides, `~/.local/bin/momobot`, `~/.momobot`, port 8799 and `serve --tunnel` or `serve --tailscale`. It requires systemd cgroup v2, curl, jq and sha256sum. It stages the selected archive, stops and backs up the workspace, and restores the old package and data if readiness fails. After an interrupted update, follow its recovery report and run `sudo ./deploy/update-npm.sh --rollback`. Keep backup paths private. It does not manage this source checkout or the personal archive-based `momo-runtime.service`.

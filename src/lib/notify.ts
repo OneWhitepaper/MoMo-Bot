@@ -1,6 +1,6 @@
 import type { FeedNotification } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
-import { finishedNotificationsEnabled, notificationSoundsEnabled } from "./notification-preferences";
+import { finishedNotificationsEnabled, notificationSoundsEnabled, reportNotificationsEnabled } from "./notification-preferences";
 
 export type NotifyFrame = FeedNotification;
 
@@ -42,7 +42,7 @@ export function showNotification(
   visibleThreadId?: string | null,
 ) {
   if (typeof Notification === "undefined") return;
-  if (frame.kind === "done" && !finishedNotificationsEnabled()) return;
+  if (frame.kind === "done" && !(frame.routine ? reportNotificationsEnabled() : finishedNotificationsEnabled())) return;
   const spend = frame.kind === "spend";
   if (!spend && document.hasFocus() && visibleThreadId === frame.threadId) return;
   if (Notification.permission !== "granted") return;

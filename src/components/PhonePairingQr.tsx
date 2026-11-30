@@ -4,6 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 
 import { t } from "@/lib/i18n";
 import { copyText } from "@/lib/copy-text";
+import { productName } from "@/lib/brand";
+import { HostFirewallNote, wifiOnlyCode } from "./HostFirewallNote";
 import type { PhoneSetupController } from "./PhoneSetupFlow";
 
 /** A fresh code while this screen is open; the previous one stays valid to its two-minute end, so a phone mid-scan
@@ -47,8 +49,8 @@ export function PhonePairingQr({ c, signedIn }: { c: PhoneSetupController; signe
       <div className="rounded-2xl bg-white p-3.5 transition-opacity duration-150" aria-label={t("phone.code.qrAria")}>
         <QRCodeSVG key={state.pairing?.token} value={c.pairingLink} size={320} level="L" marginSize={1} bgColor="#ffffff" fgColor="#111111" />
       </div>
-      <p className="mt-4 text-[13px] text-ink-secondary">{t("phone.code.installAndScan")}</p>
-      <p className="mt-1 text-[12px] text-ink-tertiary">{t("phone.code.notCamera")}</p>
+      <p className="mt-4 text-[13px] text-ink-secondary">{t("phone.code.installAndScan", { app: productName() })}</p>
+      <p className="mt-1 text-[12px] text-ink-tertiary">{t("phone.code.notCamera", { app: productName() })}</p>
       <div className="mt-5 w-full px-2">
         <RouteRow on={Boolean(lan)} label={t("phone.code.e2e.wifi")} value={lan ?? ""} />
         <RouteRow on={Boolean(state.tailnetName)} label={t("phone.code.e2e.tailscale")} value={state.tailnetName ?? t("phone.code.e2e.tailscaleOff")} />
@@ -63,6 +65,8 @@ export function PhonePairingQr({ c, signedIn }: { c: PhoneSetupController; signe
           {t("phone.code.publicNetwork", { network: state.publicNetwork })}
         </p>
       )}
+      {/* With the relay or an HTTPS address in the QR the phone pairs through it whatever the firewall says. */}
+      {wifiOnlyCode(state) && <HostFirewallNote state={state} />}
       <p className="mt-4 flex items-start gap-1.5 px-2 text-left text-[12px] text-ink-tertiary">
         <Lock size={12} className="mt-0.5 shrink-0" />
         {t("phone.code.e2e.encrypted")}

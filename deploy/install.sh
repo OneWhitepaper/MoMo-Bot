@@ -6,6 +6,11 @@
 #   ... | sudo sh -s -- --check --domain maus.example.com    only checks the server; changes nothing
 #   ... | sudo sh -s -- --uninstall                          stops the server; keeps your data
 #   ... | sudo sh -s -- --domain maus.example.com <code>     also connects the server to MoMo bot with a one-time code
+#   ... | sudo OMB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain maus.example.com   also gives it its licence (kept in .env)
+#
+# A licence can also be put in later: the server reads license.key in its data folder (and OMB_LICENSE_KEY), checks the
+# file once a minute and takes a newer licence without a restart. From a file, so the licence stays out of your history:
+#   cd /opt/momobot && sudo docker compose exec -T omb sh -c 'umask 077; cat > "$OMB_DATA_DIR/license.key"' < licence.txt
 #
 # Nothing runs until the last line calls main, so a download that is cut off part-way runs nothing. It sends no
 # telemetry. The addresses it contacts are the ones the checks name: the image registries, Let's Encrypt, files from the MoMo bot repository, and cloudflare.com/cdn-cgi/trace to learn this server's public address.
@@ -43,6 +48,7 @@ settings() {
   DOMAIN=""
   EMAIL=""
   CODE=""
+  LICENSE_KEY="${OMB_LICENSE_KEY:-}"
   INSTALL_DOCKER="${OMB_INSTALL_DOCKER:-}"
   SANDBOX=yes
   FAILED=0
@@ -80,6 +86,8 @@ usage() {
   say "  --dir PATH         where the install lives (default /opt/momobot)"
   say "  --no-sandbox       do not prepare this server for the bots' sandbox (only for a server you alone sign in to)"
   say "  <code>             connect to the Cloud origin set in MOMO_CLOUD_URL using a one-time code"
+  say ""
+  say "  A licence goes in as OMB_LICENSE_KEY after sudo: ... | sudo OMB_LICENSE_KEY=\"\$(cat licence.txt)\" sh -s -- --domain ..."
 }
 
 parse() {
@@ -134,6 +142,12 @@ parse() {
       *) fail "Set MOMO_CLOUD_URL to your Cloud origin before passing a connection code." ;;
     esac
   fi
+  case "$LICENSE_KEY" in
+    "") ;;
+    *[!A-Za-z0-9._-]*) fail "OMB_LICENSE_KEY doesn't look like a MausBot licence. Copy it again: it is one line starting with omb1." ;;
+    omb1.?*.?*) ;;
+    *) fail "OMB_LICENSE_KEY doesn't look like a MausBot licence. Copy it again: it is one line starting with omb1." ;;
+  esac
   case "$INSTALL_DIR" in
     /?*) ;;
     *) fail "--dir needs a full path, like /opt/momobot." ;;
@@ -461,6 +475,47 @@ check_clock() {
   fi
 }
 
+registry_token() {
+  curl -fsS --max-time 15 "https://ghcr.io/token?scope=repository:$IMAGE_REPO:pull" 2>/dev/null | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' | head -n 1
+}
+
+registry_get() { # path-under-the-repository media-types: the registry's answer, the pull token on curl's standard input
+  printf 'header = "Authorization: Bearer %s"\n' "$REGISTRY_TOKEN" | curl -K - -fsSL --max-time 20 -H "Accept: $2" "https://ghcr.io/v2/$IMAGE_REPO/$1" 2>/dev/null
+}
+
+# Whether the image a tag or digest names runs the bots' sandbox (OMB_IMAGE=server in its settings), read from the
+# registry without downloading it: yes, no, or nothing when the registry did not say.
+registry_sandbox() { # tag or sha256:digest
+  [ -n "$REGISTRY_TOKEN" ] || REGISTRY_TOKEN=$(registry_token || true)
+  [ -n "$REGISTRY_TOKEN" ] || return 0
+  case "$(uname -m)" in aarch64 | arm64) platform=arm64 ;; *) platform=amd64 ;; esac
+  answer=$(registry_get "manifests/$1" "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" | tr -d ' \n\r\t') || return 0
+  case "$answer" in
+    *'"manifests":['*)
+      # An index: one manifest per platform. Each entry ends with its platform, so the entries split at "},{".
+      digest=$(printf '%s' "$answer" | sed 's/},{/}\
+{/g' | grep "\"architecture\":\"$platform\"" | grep '"os":"linux"' | sed -n 's/.*"digest":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p' | head -n 1)
+      [ -n "$digest" ] || return 0
+      answer=$(registry_get "manifests/$digest" "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" | tr -d ' \n\r\t') || return 0
+      ;;
+  esac
+  config=$(printf '%s' "$answer" | sed -n 's/.*"config":{[^}]*"digest":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
+  [ -n "$config" ] || return 0
+  case "$(registry_get "blobs/$config" "application/vnd.oci.image.config.v1+json, application/vnd.docker.container.image.v1+json")" in
+    '') ;;
+    *'"OMB_IMAGE=server"'*) echo yes ;;
+    *) echo no ;;
+  esac
+}
+
+# Says, before anything is downloaded, when the version chosen would run without the bots' sandbox.
+note_sandbox() { # tag or sha256:digest
+  [ "$SANDBOX" = yes ] || return 0
+  if [ "$(registry_sandbox "$1" || true)" = no ]; then
+    note "This version has no bots' sandbox, so bots would run beside the server, able to read its settings, keys and each other's files. That is only for a server you alone sign in to; run this again once a version with the sandbox is out."
+  fi
+}
+
 check_version() {
   chosen="${OMB_INSTALL_IMAGE:-}"
   IMAGE=${chosen:-$(env_value OMB_IMAGE)}
@@ -477,6 +532,12 @@ check_version() {
     ok "version: $IMAGE, as asked"
   else
     ok "version: the one already installed ($IMAGE)"
+  fi
+  if command -v curl >/dev/null 2>&1; then
+    case "$IMAGE" in
+      "ghcr.io/$IMAGE_REPO:"*) REGISTRY_TOKEN=""; note_sandbox "${IMAGE#ghcr.io/$IMAGE_REPO:}" ;;
+      "ghcr.io/$IMAGE_REPO@sha256:"*) REGISTRY_TOKEN=""; note_sandbox "${IMAGE#ghcr.io/$IMAGE_REPO@}" ;;
+    esac
   fi
 }
 
@@ -570,6 +631,8 @@ services:
       OMB_SIGNIN_SMTP_FROM:
       OMB_CONTROL_PLANE_URL:
       OMB_PHONE_RELAY:
+      # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
+      OMB_LICENSE_KEY:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot"]
       interval: 30s
@@ -659,6 +722,7 @@ ENV
   fi
   set_env DOMAIN "$DOMAIN"
   set_env OMB_IMAGE "$IMAGE"
+  if [ -n "$LICENSE_KEY" ]; then set_env OMB_LICENSE_KEY "$LICENSE_KEY"; fi
   if [ -n "$EMAIL" ]; then
     current=$(env_value OMB_SIGNIN_EMAILS)
     case ",$(printf '%s' "$current" | tr -d ' ')," in
@@ -966,8 +1030,24 @@ run_install() {
   fi
   if [ "$DOCKER_STATE" = missing ]; then offer_docker; fi
   install_server
+  report_licence
   if [ -n "$CODE" ]; then connect_server; fi
   finish
+}
+
+# When a licence was given, whether the server took it, in one line from its own edition notice. Never the licence:
+# the notice names what is wrong with a key, not the key, and a line that held it anyway is not printed.
+report_licence() {
+  [ -n "$LICENSE_KEY" ] || return 0
+  edition=$(compose exec -T omb curl -sf http://127.0.0.1:8799/api/edition 2>/dev/null || true)
+  case "$edition" in
+    *'"edition":"enterprise"'*) ok "The licence was accepted." ;;
+    *'"notice":"'*)
+      reason=$(printf '%s' "$edition" | tr -d '\r\n' | sed -n 's/.*"notice":"\([^"]*\)".*/\1/p' | cut -c1-300)
+      case "$reason" in *"$LICENSE_KEY"*) reason="see: cd $INSTALL_DIR && sudo docker compose logs omb" ;; esac
+      note "The licence was not accepted: $reason"
+      ;;
+  esac
 }
 
 run_check() {

@@ -30,6 +30,8 @@ services:
       OMB_WEBHOOK_PUBLIC_URL: ${OMB_WEBHOOK_PUBLIC_URL:-${OMB_PUBLIC_URL:-http://localhost:${OMB_HTTP_PORT:-8080}}}
       OMB_CONTROL_PLANE_URL: ${OMB_CONTROL_PLANE_URL:-}
       OMB_PHONE_RELAY: ${OMB_PHONE_RELAY:-}
+      # The licence; a license.key in the data folder (/data/.openmausbot) is read too, and the newer one wins.
+      OMB_LICENSE_KEY: ${OMB_LICENSE_KEY:-}
     healthcheck:
       test:
         - CMD

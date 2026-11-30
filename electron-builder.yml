@@ -27,6 +27,7 @@ files:
   - "!electron/fixtures"
   - "!electron/fixtures/**"
   - "!electron/updater-test-fixture.mjs"
+  - "!electron/app-install-test-fixture.mjs"
   - "!electron/resources/speech-helper"
   - "!electron/resources/speech-helper.swift"
   - "!electron/resources/speech-helper-Info.plist"
@@ -66,6 +67,9 @@ extraResources:
     to: licenses/models-dev-LICENSE.txt
   - from: third_party/opencode/LICENSE
     to: licenses/opencode-LICENSE.txt
+  # Orca (MIT): the Google cookies a sign-in import never copies.
+  - from: third_party/orca/LICENSE
+    to: licenses/orca-LICENSE.txt
   # Code adapted from T3 Code (MIT): the bots' browser egress gate, the Antigravity runtime, citations.
   - from: third_party/t3-code/LICENSE
     to: licenses/t3-code-LICENSE.txt
@@ -129,6 +133,9 @@ mac:
     NSMicrophoneUsageDescription: MoMo bot uses the microphone for voice dictation into the composer.
     NSSpeechRecognitionUsageDescription: MoMo bot transcribes your voice on-device to type messages for you.
     NSAccessibilityUsageDescription: MoMo bot uses Accessibility when you let a bot control this Mac.
+    NSRemindersFullAccessUsageDescription: MoMo bot lets your bots read and create Reminders on this Mac with your approval.
+    # macOS 13 and older still read the legacy Reminders key.
+    NSRemindersUsageDescription: MoMo bot lets your bots read and create Reminders on this Mac with your approval.
     NSLocalNetworkUsageDescription: MoMo bot connects to your phones and your other computers on this network and on Tailscale.
     NSBonjourServices:
       - _openmausbot._tcp

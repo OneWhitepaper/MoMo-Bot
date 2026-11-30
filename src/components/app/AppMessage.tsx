@@ -11,9 +11,11 @@ import { AppDone, AppHeader, AppInfo, AppOpenButton, AppPlaceholder, AppStrip, A
 import { AppFrame, type AppFrameHandle, type AppFrameProblem } from "./AppFrame";
 import type { AppSelection } from "./app-frame-host";
 import { PageCitationButton } from "../CitationUI";
-import { appendDraftAttachments } from "@/lib/drafts";
+import { appendComposerDraft, appendDraftAttachments } from "@/lib/drafts";
+import { returnFocusToComposer } from "../AskCard";
 import { useCanWriteIn } from "@/lib/cloud-guest";
 import { closePage, onPageOpened, openPage, openPageFor } from "@/lib/open-page";
+import { useSaveAsApp } from "./SaveAsApp";
 import { PAGE_HEIGHT, PAGE_PREVIEW_HEIGHT, PageFullScreen, PageNotes, PagePaneContext, PageToolbar, usePagePin, usePagePoint, usePageSave, usePageShare, usePageVersion } from "./PageTools";
 
 const WIDTH = "max-w-[760px]";
@@ -200,10 +202,17 @@ function AppRow({ botId, botName, threadId, message, payload, pool, room }: {
     const off = onPageOpened(() => { if (openPageFor(threadId)?.appId !== message.id) setFullScreen(false); });
     return () => { off(); closePage(threadId, message.id); };
   }, [paneOpen, threadId, message.id, rev]);
+  const draft = (text: string) => {
+    appendComposerDraft(`bot:${botId}:${threadId}`, text);
+    if (!pane) { point.stop(); setFullScreen(false); }
+    returnFocusToComposer();
+  };
+  const onDraft = page && !room ? { onDraft: draft } : {};
   const share = usePageShare(threadId, message.id, message.publishedPage);
   const save = usePageSave(threadId, message.id, payload.title);
   const pin = usePagePin({ botId, threadId, messageId: message.id }, payload.title);
-  const tools = { version, point, share, save, room, pin, ready: Boolean(current), fullScreen: { open: fullScreen, pane: Boolean(pane), toggle: () => { point.stop(); setFullScreen((open) => !open); } } };
+  const saveApp = useSaveAsApp({ botId, threadId, messageId: message.id }, room || !page || !payload.doc);
+  const tools = { version, point, share, save, room, pin, saveApp, ready: Boolean(current), fullScreen: { open: fullScreen, pane: Boolean(pane), toggle: () => { point.stop(); setFullScreen((open) => !open); } } };
 
   const reloadNow = () => {
     setProblem(null);
@@ -281,8 +290,8 @@ function AppRow({ botId, botName, threadId, message, payload, pool, room }: {
     message.text ? <div dir="auto" className={cn("line-clamp-6 whitespace-pre-wrap text-[13px] leading-[18px] text-ink-secondary", compact ? "px-4 pt-3" : bordered ? "px-4 pb-3" : "pb-2")}>{message.text}</div> : null
   ) : (
     <div data-app-box className={cn("relative w-full", compact && "overflow-hidden", bordered && !compact && "border-t border-ink/[0.08]", point.pointing && "ring-2 ring-inset ring-accent/60")}
-      // The whole card opens the page, so the keyboard must not reach what the preview shows underneath it.
-      inert={(compact && Boolean(current) && !point.pointing) || undefined}
+      // The keyboard must not reach a preview that is covered: by the settling cover, or in a room by the card's opener.
+      inert={(compact && Boolean(current) && (Boolean(room) || undecided) && !point.pointing) || undefined}
       style={{ height: boxHeight }}>
       {titled && <div data-page-title title={payload.title} className={CARD_TITLE}><bdi dir="auto">{payload.title}</bdi></div>}
       {current ? (
@@ -300,6 +309,7 @@ function AppRow({ botId, botName, threadId, message, payload, pool, room }: {
           onTeardownRequested={onTeardownRequested}
           {...(page ? { maxHeight: PAGE_HEIGHT.cap } : {})}
           {...(!room ? { onSelection: setSelection } : {})}
+          {...onDraft}
         />
       ) : (
         <AppPlaceholder height={boxHeight - (titled ? CARD_TITLE_HEIGHT : 0)} loading={slot.live} open={slot.live ? undefined : reloadNow} />
@@ -348,8 +358,9 @@ function AppRow({ botId, botName, threadId, message, payload, pool, room }: {
               onInfo={() => setInfoOpen((open) => !open)}
               onReload={docKey ? reloadNow : undefined}
               reloading={fetching && Boolean(current)}
+              {...(pane && current && !point.pointing ? { open: { pressed: fullScreen, onClick: tools.fullScreen.toggle } } : {})}
             />
-            {current && !point.pointing && (
+            {room && current && !point.pointing && (
               <button type="button" data-page-open onClick={tools.fullScreen.toggle} aria-pressed={fullScreen}
                 aria-label={t(fullScreen ? "chat.preview.closePage" : "chat.preview.openPage")}
                 className="absolute inset-0 cursor-pointer rounded-2xl transition-colors duration-[120ms] hover:bg-ink/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus motion-reduce:transition-none" />
@@ -390,7 +401,7 @@ function AppRow({ botId, botName, threadId, message, payload, pool, room }: {
       )}
       {page && fullScreen && current && (
         <PageFullScreen {...tools} title={payload.title} doc={current} botId={botId} threadId={threadId} handle={wide} close={() => { point.stop(); setFullScreen(false); }} pane={pane}
-          {...(!room ? { onSelection: setSelection } : {})} />
+          {...(!room ? { onSelection: setSelection } : {})} {...onDraft} />
       )}
     </div>
   );

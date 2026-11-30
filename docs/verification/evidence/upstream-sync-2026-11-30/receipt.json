@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "classification": "local-compatibility-candidate",
+  "branch": "codex/upstream-v0.1.187",
+  "version": "0.1.187",
+  "baseline": "b13b13a923c37f652ac67a2bd5030c12f401e10d",
+  "momoCheckpoint": "3fc17baa5",
+  "upstream": "238f2c67eae3018c17ee4ac2431f7a818d279fff",
+  "integration": "full-history merge with MoMo compatibility adaptations",
+  "implementationInputs": {
+    "algorithm": "SHA-256 over sorted JSON inventory of tracked implementation, tests, config and license bytes; docs excluded",
+    "files": 9517,
+    "sha256": "8a35c465d1149ebb15b0b43efa8b0c3880603f14c309053e7f67d0f0258e7edd",
+    "localInventory": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/source-inputs.json"
+  },
+  "desktop": {
+    "appPath": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/package/mac-arm64/MoMo bot.app",
+    "version": "0.1.187",
+    "architecture": "arm64",
+    "asarSha256": "1db181dcc37199a271217a653a5505782d9e9f5433c1207511a49741162258b2",
+    "asarFiles": 365,
+    "uiTreeSha256": "d7de6318787908da1e93dda1fc1f820fc2fe62438f38203746abedad841d9481",
+    "serverTreeSha256": "cc5ac99c067b0907b8df1d22c7ff20cebd04b5e781348271b2ca253bd8bfeb6f",
+    "serverFiles": 2343,
+    "licenseFiles": [
+      "MoMo-bot-LICENSE.txt",
+      "MoMo-bot-NOTICE.txt",
+      "cloudflared-LICENSE.txt",
+      "cloudflared-README.md",
+      "models-dev-LICENSE.txt",
+      "opencode-LICENSE.txt",
+      "orca-LICENSE.txt",
+      "t3-code-LICENSE.txt",
+      "1password-sdk-LICENSE.txt",
+      "hpke-core-LICENSE.txt",
+      "hpke-common-LICENSE.txt"
+    ],
+    "fullContentReport": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/desktop-content.json",
+    "electronVersion": "43.7.9",
+    "signed": false,
+    "notarized": false,
+    "fullPackagedMainLaunched": false
+  },
+  "accountFlow": {
+    "passed": true,
+    "remaining": "999951",
+    "used": "49",
+    "nativeGatewaySha256": "b3e0eae808e66abd566b82f37ebf6bbaf235e078c8cd6d7497ab74a7a8128843",
+    "sourceAndRuntimeBinding": {
+      "source": {
+        "scripts/verify-momo-account.mjs": "fa9997793642800478a48973b06e5876b7abcc28d621a9e9f13c52ddbdac993f",
+        "electron/preload.cjs": "7050d23e4971cd8a54257d4a8a422f4b22a064b34377aecb4ff5c322da47dc5e",
+        "electron/momo-account-main.mjs": "4cea0d66253acbc57b44f73def78fd1ef2302ce4860e56b39c3e2f2a0951734e",
+        "electron/momo-account.mjs": "8326fcfc8ceec3c61d2613523eef98fa7d8b4d31f6ceaa4ecf430bd1ea3112d6",
+        "server/personal-desktop-models.ts": "6f242f7696c336cf6f9eebe1e455451a32d9fb51e3e010a9eedad036f428f774",
+        "server/host/personal-desktop-models.ts": "2c1d97b534a500d7efe4688232de0d8b96c0c95503c4487c5b6376b79bae0619",
+        "src/components/MomoAccountSettings.tsx": "927eac7e105ff0912efdb2771d4a663ec48305ba403a4096bad67efb2c35e47b"
+      },
+      "runtimeEntry": "3b4e80124f0e55e3a3f8b71a45e2b788d47a6bdfa5cdd1b766ba76c2a32167e6",
+      "runtimeBundle": "9a8a60703b28aac5bce5baf7de6e7b33153f23bf61e015e415bfec0ba9fae48b"
+    },
+    "desktopCleanup": {
+      "childStopped": true,
+      "runtimePidGone": true,
+      "cleanupConfirmed": true,
+      "privateHomeRemoved": true,
+      "privateRuntimeRemoved": true
+    },
+    "platformClosed": true,
+    "platformContainerRemoved": true,
+    "gatewayPidGone": true,
+    "privateFixtureHomeRemoved": true,
+    "publicMutationStatus": 403,
+    "oldKeyStatus": 401,
+    "syntheticDependencies": [
+      "email delivery",
+      "wallet funding",
+      "model upstream",
+      "AES credential-storage adapter"
+    ]
+  },
+  "checks": [
+    {
+      "command": "pnpm typecheck",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/typecheck.log",
+      "exitCode": 0,
+      "sha256": "9d34a7f9875f1031b8c664612a410fd9acb76c3e2ea7b09152aaa2e67a63db18"
+    },
+    {
+      "command": "pnpm lint",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/lint.log",
+      "exitCode": 0,
+      "sha256": "d73bcbd56b24384aba32321efe259d4b5c0bf7d8859696ae02c68e7220ae6194"
+    },
+    {
+      "command": "pnpm platform:check",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/platform-check.log",
+      "exitCode": 0,
+      "sha256": "c4d3e71e1ccdd92c96d8234e3c0edbb877c74b1818536b97ae70e33a065441c1"
+    },
+    {
+      "command": "pnpm console:check",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-console-check.log",
+      "exitCode": 0,
+      "sha256": "57fba663c9d2327ec8f73c322d4f4a4d6946fca89d6a4bc6110bfe3a29cf53e2"
+    },
+    {
+      "command": "pnpm i18n:check",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-locales.log",
+      "exitCode": 0,
+      "sha256": "6d5c8a03ab8db46134bcf6cd3b8f4469c63b07d002a00eb8f029266c45cd64d4"
+    },
+    {
+      "command": "pnpm build",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-build.log",
+      "exitCode": 0,
+      "sha256": "3375cbdfafb811ed0309416a665d96ea407eeb565da31db223582f0e1058f019"
+    },
+    {
+      "command": "pnpm build:server",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-build-server.log",
+      "exitCode": 0,
+      "sha256": "62cbbf2207b96b6addb33210e2c7d5bbc472e8d310e2ee3c62cab6deb7739438"
+    },
+    {
+      "command": "pnpm build:companion",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-build-companion.log",
+      "exitCode": 0,
+      "sha256": "127323eec5689bc664662fb2839b802731a6d54790e3f06fcef9ef96077cb53e"
+    },
+    {
+      "command": "packaged runtime smoke",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-packaged-smoke.log",
+      "exitCode": 0,
+      "sha256": "33254d4d53fb27eb97f26256ba48df856a0083680534a78b6631f8f0de2608fd"
+    },
+    {
+      "command": "personal-account-fixture --ui",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-account-flow.log",
+      "exitCode": 0,
+      "sha256": "f1b0547ffb610a18e94bfb60f737ea2e56c48413e1e12cdcae80549696d51ce1"
+    },
+    {
+      "command": "electron-builder --mac --arm64 --dir --publish never",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-desktop-package.log",
+      "exitCode": 0,
+      "sha256": "42010265dc72816842552547902195be3c64b0caf33ef04106d656fa85664f31"
+    },
+    {
+      "command": "desktop-content-check",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/final-desktop-content.log",
+      "exitCode": 0,
+      "sha256": "7b3fdc7322d41f12f0d04069635f4ba67e97e320c18936caba39b3ce89a39621"
+    },
+    {
+      "command": "server follow-up regression group",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/server-tests-2.log",
+      "exitCode": 0,
+      "sha256": "6a3673d32a00e74c3ccc105e2b885c65f25afb6aab623914ef5d5b0d8962cf76"
+    },
+    {
+      "command": "OpenAI / routines / license regressions",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/server-tests-3.log",
+      "exitCode": 0,
+      "sha256": "d33958a84e3102eebd74fef81bc7c5d55e3ccdb8b61110c4419fb88151998a16"
+    },
+    {
+      "command": "desktop UI follow-up regressions",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/desktop-ui-fix2-tests.log",
+      "exitCode": 0,
+      "sha256": "046c9e3acdf4fe1bfbf611d403b2a48ff51b936b1f6c6c5e9590083e666c534f"
+    },
+    {
+      "command": "desktop app installation and links",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/desktop-app-install-tests.log",
+      "exitCode": 0,
+      "sha256": "5ac1c4a1e12eca2f835dbc68184462e8eef24791d7b5ba56374c39cbb6ed20e3"
+    },
+    {
+      "command": "announcement page follow-up",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/desktop-announcement-fix-tests.log",
+      "exitCode": 0,
+      "sha256": "9c71292ad30fe65bc8c86cd65abc4a7add2a4bb909acbef971158448fcd5d1da"
+    },
+    {
+      "command": "last server locale regressions",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/locales-final-tests.log",
+      "exitCode": 0,
+      "sha256": "bd4096d13ea3009ddee0cf726dfbe417b79963674f25ec2f619f408b9828b50e"
+    },
+    {
+      "command": "desktop inspector temporary bundles",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/desktop-inspector-tests.log",
+      "exitCode": 0,
+      "sha256": "d47c76f2a3290ec4906dfdef48654d756479cf433819c270bcb9906faafd3eae"
+    },
+    {
+      "command": "guard / locale batch before last German keys; other seven groups passed",
+      "path": "/Users/zizimutou/.codex/worktrees/desktop-account-login/MoMo-bot/.omb-scratch/upstream-review-2026-11-30/root-tests-final.log",
+      "exitCode": 1,
+      "sha256": "89b3a0e28e2c70be09c318b9acf4025536815a7dcbf2682fa8fde105fe476234"
+    }
+  ],
+  "review": {
+    "spec": "PASS",
+    "quality": "PASS for compatibility source and scoped evidence; not whole-product qualification",
+    "report": "independent-review.md"
+  },
+  "preserved": {
+    "momoBrand": true,
+    "personalAccount": true,
+    "newApi": true,
+    "enterpriseLicenseValidation": true,
+    "automaticUpstreamUpdates": false,
+    "automaticExternalDeployment": false
+  },
+  "dataFormat": {
+    "writes": 2,
+    "reads": 2,
+    "oldCandidateReads": 1,
+    "downgradeRequiresMatchingPreUpdateData": true
+  },
+  "limitations": [
+    "No production deployment or live-data mutation",
+    "Prior personal server 24-hour candidate remains running unchanged",
+    "No real model upstream, SMTP or payment acceptance",
+    "No enterprise admin license or hosted identity service",
+    "C2 hosted-auth and payment P1 denied operations were not retried",
+    "OS safeStorage and separate macOS user acceptance remains deferred",
+    "No real Linux systemd npm upgrade/rollback run",
+    "No all-engines, all-apps or all-OS end-to-end qualification"
+  ]
+}

@@ -113,12 +113,18 @@ export async function inspectMacCandidate(app) {
     assert.equal(bytes.length, info.size);
     files.push({ path: entry.slice(1), bytes: bytes.length, sha256: digest(bytes) });
   }
-  for (const name of ['package.json', 'electron/main.mjs', 'electron/preload.cjs', 'electron/managed-desktop.mjs', 'electron/resources/app-icon.png']) {
+  for (const name of ['package.json', 'electron/boot.mjs', 'electron/main-compile-cache.mjs', 'electron/main.mjs', 'electron/preload.cjs', 'electron/managed-desktop.mjs', 'electron/resources/app-icon.png']) {
     assert.ok(files.some(file => file.path === name && file.bytes > 0), `Missing desktop entry: ${name}`);
   }
   const metadata = JSON.parse(asar.extractFile(archive, 'package.json', false).toString('utf8'));
   assert.equal(metadata.name, 'momobot'); assert.equal(metadata.productName, 'MoMo bot');
-  assert.equal(metadata.main, 'electron/main.mjs'); assert.equal(metadata.private, true);
+  assert.equal(metadata.main, 'electron/boot.mjs'); assert.equal(metadata.private, true);
+  const boot = asar.extractFile(archive, metadata.main, false).toString('utf8');
+  assert.match(boot, /import module from ["']node:module["']/u);
+  assert.match(boot, /import \{ mainCompileCacheDir, settleCompileCache \} from ["']\.\/main-compile-cache\.mjs["']/u);
+  const enableCache = /module\.enableCompileCache\(root\)/u.exec(boot);
+  const loadMain = /await import\(["']\.\/main\.mjs["']\)/u.exec(boot);
+  assert.ok(enableCache && loadMain && enableCache.index < loadMain.index, 'Desktop boot must enable the compile cache before loading main');
   assert.equal(typeof metadata.version, 'string');
   assert.match(metadata.version, /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u);
   const archiveSha256 = digest(await readFile(archive));
@@ -128,7 +134,7 @@ export async function inspectMacCandidate(app) {
   const ui = await inspectUi(join(resources, 'ui'));
   const bundle = await inspectBundle(app, resources, metadata.version);
   const licenses = {};
-  for (const name of ['MoMo-bot-LICENSE.txt', 'MoMo-bot-NOTICE.txt', 'cloudflared-LICENSE.txt', 'cloudflared-README.md', 'models-dev-LICENSE.txt', 'opencode-LICENSE.txt', 't3-code-LICENSE.txt', '1password-sdk-LICENSE.txt', 'hpke-core-LICENSE.txt', 'hpke-common-LICENSE.txt']) {
+  for (const name of ['MoMo-bot-LICENSE.txt', 'MoMo-bot-NOTICE.txt', 'cloudflared-LICENSE.txt', 'cloudflared-README.md', 'models-dev-LICENSE.txt', 'opencode-LICENSE.txt', 'orca-LICENSE.txt', 't3-code-LICENSE.txt', '1password-sdk-LICENSE.txt', 'hpke-core-LICENSE.txt', 'hpke-common-LICENSE.txt']) {
     const path = join(resources, 'licenses', name);
     licenses[name] = (await boundedFile(path, 4 * 1024 ** 2)).record.sha256;
   }

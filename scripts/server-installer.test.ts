@@ -13,6 +13,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+const TOKEN = "t0ken-of-the-registry";
 const IMAGE = "ghcr.io/onewhitepaper/momo-bot:v0.1.151";
 const CODE = "ABCD-1234-EFGH";
 const BOX_PASSED = '{"box":"bwrap","total":31,"passed":31,"failed":[],"results":[{"id":"config-hidden","ok":true},{"id":"messages-db-hidden","ok":true}]}';
@@ -62,6 +63,16 @@ esac`,
   curl: `echo "curl $*" >> "$FAKE_LOG"
 blocked() { case " \${FAKE_BLOCKED:-} " in *" $1 "*) return 0 ;; esac; return 1; }
 case "$*" in
+  *"-K - -fsSL"*) cat >> "$FAKE_LOG.stdin"
+    case "$*" in
+      */manifests/sha256:*) printf '%s' "\${FAKE_MANIFEST:-}" ;;
+      */manifests/*) printf '%s' "\${FAKE_INDEX:-}" ;;
+      */blobs/*) printf '%s' "\${FAKE_CONFIG:-}" ;;
+    esac ;;
+  *"-K -"*) cat >> "$FAKE_LOG.stdin"
+    if blocked ghcr.io; then exit 7; fi
+    case "$*" in */manifests/stable) printf '%s' "$FAKE_STABLE" ;; *) printf '%s' "$FAKE_RELEASE_STATUS" ;; esac ;;
+  *"ghcr.io/token?"*) printf '{"token":"%s"}\\n' "${TOKEN}" ;;
   *cdn-cgi/trace*) printf 'fl=1\\nip=%s\\nts=1\\n' "$FAKE_PUBLIC_IP" ;;
   "-sSI "*) printf 'HTTP/2 405\\r\\ndate: Tue, 10 Nov 2026 12:00:00 GMT\\r\\n' ;;
   *--resolve*) printf '%s' "\${FAKE_HTTPS:-}" ;;
@@ -95,6 +106,7 @@ case "$*" in
   "image inspect -f {{index .Config.Labels "*) echo "\${FAKE_IMAGE_VERSION-v0.1.151}" ;;
   "compose exec -T omb node dist-server/bot-box/box-check.js --public=none") echo "$FAKE_BOX_CHECK"; case "$FAKE_BOX_CHECK" in *'"failed":[]'*) ;; *) exit 1 ;; esac ;;
   "inspect --format {{.State.Health.Status}} c1") echo "$FAKE_HEALTH" ;;
+  "compose exec -T omb curl -sf http://127.0.0.1:8799/api/edition") printf '%s' "\${FAKE_EDITION:-}" ;;
 esac`,
 };
 
@@ -320,7 +332,41 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(result.stdout).toContain(`Your data: ${result.install}/data`);
   });
 
-  it("keeps the connection code out of installer output and hands it to the configured connector", () => {
+  it("says, before anything is downloaded, when the version it would install has no bots' sandbox", () => {
+    const digest = (n: string) => `sha256:${n.repeat(64)}`;
+    const registry = (config: string) => ({ env: {
+      FAKE_INDEX: JSON.stringify({ manifests: [
+        { mediaType: "application/vnd.oci.image.manifest.v1+json", digest: digest("a"), size: 1, platform: { architecture: "arm64", os: "linux" } },
+        { mediaType: "application/vnd.oci.image.manifest.v1+json", digest: digest("b"), size: 1, platform: { architecture: "amd64", os: "linux" } },
+        { mediaType: "application/vnd.oci.image.manifest.v1+json", digest: digest("c"), size: 1, platform: { architecture: "unknown", os: "unknown" } },
+      ] }, null, 2),
+      FAKE_MANIFEST: JSON.stringify({ config: { mediaType: "application/vnd.oci.image.config.v1+json", digest: digest("d"), size: 1 }, layers: [] }),
+      FAKE_CONFIG: JSON.stringify({ config: { Env: ["PATH=/usr/bin", "HOME=/data", ...(config ? [config] : [])] } }),
+    } });
+    const without = run(["--check", "--domain", "maus.example.com"], registry(""));
+    expect(without.stdout).toContain("  ok    version: ghcr.io/onewhitepaper/momo-bot:v0.1.151, as asked\n  note  This version has no bots' sandbox");
+    expect(without.calls.filter((call) => call.includes("-fsSL")).map((call) => call.replace(/^.* (\S+)$/, "$1"))).toEqual([
+      "https://ghcr.io/v2/onewhitepaper/momo-bot/manifests/v0.1.151",
+      `https://ghcr.io/v2/onewhitepaper/momo-bot/manifests/${digest("b")}`,
+      `https://ghcr.io/v2/onewhitepaper/momo-bot/blobs/${digest("d")}`,
+    ]);
+    expect(run(["--check", "--domain", "maus.example.com"], registry("OMB_IMAGE=server")).stdout).not.toContain("no bots' sandbox");
+    // Asked for no sandbox, or a registry that does not say: nothing to add.
+    expect(run(["--check", "--domain", "maus.example.com", "--no-sandbox"], registry("")).stdout).not.toContain("no bots' sandbox");
+    expect(run(["--check", "--domain", "maus.example.com"]).stdout).not.toContain("no bots' sandbox");
+  });
+
+  it("keeps an explicitly selected release and never looks up moving channels", () => {
+    const result = run(["--check", "--domain", "maus.example.com"], { env: { OMB_INSTALL_GITHUB_TOKEN: "ghs_unused123", FAKE_STABLE: "200" } });
+    expect(result.stdout).toContain(`  ok    version: ${IMAGE}, as asked`);
+    expect(result.calls.some(call => /releases\/latest|manifests\/stable/.test(call))).toBe(false);
+    expect(result.calls.join("\n")).not.toContain("ghs_unused123");
+    const missing = run(["--check", "--domain", "maus.example.com"], { env: { OMB_INSTALL_IMAGE: "" } });
+    expect(missing.fixes).toEqual(["Set OMB_INSTALL_IMAGE to a MoMo bot image, for example ghcr.io/onewhitepaper/momo-bot:v0.1.151, or build from this checkout with Docker Compose."]);
+    expect(missing.calls.some(call => /releases\/latest|manifests\/stable/.test(call))).toBe(false);
+  });
+
+  it("keeps the registry's token and the one-time code out of its output, and the token off every command line", () => {
     const connector = mkdtempSync(join(tmpdir(), "omb-server-install-connector-"));
     dirs.push(connector);
     writeFileSync(join(connector, "install.sh"), `# stands in for mausbot-connector's installer\necho "$MAUSBOT_ADMIN_URL $MAUSBOT_INSTALL_DIR $# $2" > "${connector}/ran"\nprintf '%s' "$1" > "${connector}/code"\n`);
@@ -351,6 +397,49 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain("MoMo bot is installed and running here, but the connector's installer could not be downloaded from https://admin.example.test. Nothing needs reinstalling");
     expect(existsSync(join(missing.install, "data"))).toBe(true);
+  });
+
+  it("passes a licence given as OMB_LICENSE_KEY to the server through .env, never prints it, and keeps it on a re-run", () => {
+    const licence = "omb1.eyJ2IjoxfQ.c2lnbmF0dXJlLW9ubHktZm9yLXRlc3Rz";
+    const first = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: licence } });
+    expect(first.status).toBe(0);
+    const env = join(first.install, ".env");
+    expect(readFileSync(env, "utf8")).toContain(`\nOMB_LICENSE_KEY=${licence}\n`);
+    expect(statSync(env).mode & 0o777).toBe(0o600);
+    expect(readFileSync(join(first.install, "compose.yaml"), "utf8")).toMatch(/^ {6}OMB_LICENSE_KEY:$/m);
+    expect(first.all).not.toContain(licence);
+    const second = run([], { env: { FAKE_RELEASE: "v0.1.152" } }, { dir: first.dir });
+    expect(second.status).toBe(0);
+    expect(readFileSync(env, "utf8").split("\n").filter((line) => line.startsWith("OMB_LICENSE_KEY="))).toEqual([`OMB_LICENSE_KEY=${licence}`]);
+    // The paste fallback the installer's header names: license.key in the server's data folder, written as the server's
+    // user, readable by it alone, from a file rather than the command line.
+    expect(script).toContain(`sudo docker compose exec -T omb sh -c 'umask 077; cat > "$OMB_DATA_DIR/license.key"' < licence.txt`);
+  });
+
+  it("says in one line whether the server took the licence, from its own notice, never echoing the licence", () => {
+    const licence = "omb1.eyJ2IjoxfQ.c2lnbmF0dXJlLW9ubHktZm9yLXRlc3Rz";
+    const refused = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: licence,
+      FAKE_EDITION: '{"edition":"oss","features":[],"notice":"enterprise layer disabled: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key"}' } });
+    expect(refused.status).toBe(0);
+    expect(refused.stdout).toContain("  note  The licence was not accepted: enterprise layer disabled: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key\n");
+    expect(refused.all).not.toContain(licence);
+    const accepted = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: licence, FAKE_EDITION: '{"edition":"enterprise","customer":"Acme","features":["admin"]}' } });
+    expect(accepted.stdout).toContain("  ok    The licence was accepted.\n");
+    const leaky = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: licence, FAKE_EDITION: `{"edition":"oss","features":[],"notice":"bad key ${licence}"}` } });
+    expect(leaky.all).not.toContain(licence);
+    expect(leaky.stdout).toContain("The licence was not accepted: see: cd ");
+    const none = run(["--domain", "maus.example.com"], { env: { FAKE_EDITION: '{"edition":"oss","features":[],"notice":"x"}' } });
+    expect(none.docker.some((call) => call.includes("/api/edition"))).toBe(false);
+  });
+
+  it("refuses an OMB_LICENSE_KEY that is not a licence before changing anything, without echoing it", () => {
+    for (const bad of ["not-a-licence", "omb1.only-one-part", "omb1.a.b; rm -rf /", "omb1.a.b\nOMB_IMAGE=evil"]) {
+      const result = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: bad } });
+      expect(result.status, bad).toBe(1);
+      expect(result.stderr).toContain("OMB_LICENSE_KEY doesn't look like a MausBot licence.");
+      expect(result.all).not.toContain(bad);
+      expect(existsSync(result.install), bad).toBe(false);
+    }
   });
 
   it("run again, it repairs its own files and keeps the person's settings and data", () => {
@@ -591,7 +680,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     const settings = (text: string) => [...text.matchAll(/^ {6}(OMB_[A-Z_]+:.*)$/gm)].map((match) => match[1]);
     expect(settings(written)).toEqual(settings(manual));
     // The sign-in lists and mail server are passed only when .env sets them: an empty one would still be set.
-    for (const name of ["OMB_SIGNIN_EMAILS", "OMB_SIGNIN_MEMBER_EMAILS", "OMB_SIGNIN_SMTP_URL", "OMB_SIGNIN_SMTP_FROM", "OMB_PHONE_RELAY"]) expect(settings(written)).toContain(`${name}:`);
+    for (const name of ["OMB_SIGNIN_EMAILS", "OMB_SIGNIN_MEMBER_EMAILS", "OMB_SIGNIN_SMTP_URL", "OMB_SIGNIN_SMTP_FROM", "OMB_PHONE_RELAY", "OMB_LICENSE_KEY"]) expect(settings(written)).toContain(`${name}:`);
     for (const line of ['test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot"]', "init: true", "shm_size: 512m", '- "80:80"', '- "443:443"',
       "- edge:/run/openmausbot", "type: tmpfs"]) {
       expect(written).toContain(line);

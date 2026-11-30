@@ -135,7 +135,7 @@ momobot computers sleep BOT            put it to sleep; it wakes when the bot ne
   connect: `momobot connect [URL] [--code CODE] --out FILE [--label NAME] [--client] [--force]
   Get a token for a workspace you reach over the network, saved to FILE (only you can read it). For yourself at a
   terminal, momobot login is simpler. On a server you started with momobot serve the code is made for you;
-  for the desktop app or a server elsewhere, get one from Settings → Phone & devices.
+  for the desktop app or a server elsewhere, get one from Settings → Devices.
   Then use it: --url URL --token-file FILE (or OPENMAUSBOT_URL and OPENMAUSBOT_TOKEN).`,
   mcp: "momobot mcp\n  Serve the MoMo bot MCP tools on stdin and stdout, for an agent (docs/mcp-server.md).",
   token: "momobot token create NAME --out FILE … | token list | token revoke ID   (see help token create)",

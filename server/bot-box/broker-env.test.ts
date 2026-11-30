@@ -30,9 +30,9 @@ describe("the broker's rewrite of a spawn's environment", () => {
     const rewritten = brokerRewrite(input, token, 18080);
     expect(rewritten.env.ANTHROPIC_API_KEY).toBe(token);
     expect(rewritten.env.ANTHROPIC_AUTH_TOKEN).toBe(token);
-    expect(rewritten.grants.anthropic).toEqual({ upstream: input.ANTHROPIC_BASE_URL, headers: { "x-api-key": input.ANTHROPIC_API_KEY } });
-    expect(rewritten.grants["anthropic-token"]).toEqual({ upstream: input.ANTHROPIC_BASE_URL, headers: { authorization: `Bearer ${input.ANTHROPIC_AUTH_TOKEN}` } });
-    expect(rewritten.env.ANTHROPIC_BASE_URL).toBe(`http://127.0.0.1:18080/b/${token}/anthropic-token`);
+    expect(rewritten.grants.anthropic).toEqual({ upstream: input.ANTHROPIC_BASE_URL, headers: { "x-api-key": input.ANTHROPIC_API_KEY, authorization: `Bearer ${input.ANTHROPIC_AUTH_TOKEN}` } });
+    expect(rewritten.grants["anthropic-token"]).toBeUndefined();
+    expect(rewritten.env.ANTHROPIC_BASE_URL).toBe(`http://127.0.0.1:18080/b/${token}/anthropic`);
     expect(JSON.stringify(rewritten.env)).not.toContain(input.ANTHROPIC_API_KEY);
     expect(JSON.stringify(rewritten.env)).not.toContain(input.ANTHROPIC_AUTH_TOKEN);
     expect(input.ANTHROPIC_BASE_URL).toBe("https://relay.example.test/anthropic");
@@ -44,8 +44,8 @@ describe("the broker's rewrite of a spawn's environment", () => {
     expect(rewritten.env.GEMINI_API_KEY).toBe(token);
     expect(rewritten.env.GOOGLE_API_KEY).toBe(token);
     expect(rewritten.grants.gemini).toEqual({ upstream: input.GOOGLE_GEMINI_BASE_URL, headers: { "x-goog-api-key": input.GEMINI_API_KEY } });
-    expect(rewritten.grants.google).toEqual({ upstream: input.GOOGLE_GEMINI_BASE_URL, headers: { "x-goog-api-key": input.GOOGLE_API_KEY } });
-    expect(rewritten.env.GOOGLE_GEMINI_BASE_URL).toBe(`http://127.0.0.1:18080/b/${token}/google`);
+    expect(rewritten.grants.google).toBeUndefined();
+    expect(rewritten.env.GOOGLE_GEMINI_BASE_URL).toBe(`http://127.0.0.1:18080/b/${token}/gemini`);
     expect(JSON.stringify(rewritten.env)).not.toContain(input.GEMINI_API_KEY);
     expect(JSON.stringify(rewritten.env)).not.toContain(input.GOOGLE_API_KEY);
     const looped = { ...input, GOOGLE_GEMINI_BASE_URL: `http://127.0.0.1:18080/b/${token}/google` };
@@ -68,5 +68,20 @@ describe("the broker's rewrite of a spawn's environment", () => {
     expect(usableUpstream("https://host/v1/", "https://d")).toBe("https://host/v1");
     expect(usableUpstream(undefined, "https://d")).toBe("https://d");
     expect(BROKERED_PROVIDERS.map((provider) => provider.name)).toEqual(["anthropic", "anthropic-token", "openai", "gemini", "google"]);
+  });
+
+  it("two keys behind one base URL share one grant with both headers, and neither stays raw in the box", () => {
+    // A Claude endpoint for a non-Anthropic address sets both; Ollama answers only the bearer.
+    const { env, grants } = brokerRewrite({
+      ANTHROPIC_API_KEY: "ol-real", ANTHROPIC_AUTH_TOKEN: "ol-real", ANTHROPIC_BASE_URL: "https://ollama.com",
+      GEMINI_API_KEY: "gm-real", GOOGLE_API_KEY: "gg-real",
+    }, token, 3);
+    expect(grants.anthropic).toEqual({ upstream: "https://ollama.com", headers: { "x-api-key": "ol-real", authorization: "Bearer ol-real" } });
+    expect(grants.gemini).toEqual({ upstream: "https://generativelanguage.googleapis.com", headers: { "x-goog-api-key": "gm-real" } });
+    expect(Object.keys(grants).sort()).toEqual(["anthropic", "gemini"]);
+    expect(env).toEqual({
+      ANTHROPIC_API_KEY: token, ANTHROPIC_AUTH_TOKEN: token, ANTHROPIC_BASE_URL: `http://127.0.0.1:3/b/${token}/anthropic`,
+      GEMINI_API_KEY: token, GOOGLE_API_KEY: token, GOOGLE_GEMINI_BASE_URL: `http://127.0.0.1:3/b/${token}/gemini`,
+    });
   });
 });
